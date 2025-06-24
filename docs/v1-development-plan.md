@@ -5,7 +5,7 @@
 **产品名称**: Orange.ai - AI视频生成平台  
 **开发周期**: 4天 (极限开发)  
 **技术栈**: React + FastAPI + PostgreSQL + Redis + MiniMax API  
-**部署目标**: Docker容器化部署，支持1000+并发用户  
+**部署目标**: 支持1000+并发用户  
 
 ## ✅ 功能范围确认
 
@@ -37,7 +37,6 @@
 
 - [ ] **项目环境搭建** (1.5小时)
   - 创建前后端项目结构
-  - Docker环境配置
   - PostgreSQL + Redis 数据库搭建
   - 基础CI/CD流水线配置
 
@@ -229,7 +228,6 @@
   - 视频生成测试
 
 - [ ] **部署上线** (1.5小时)
-  - Docker镜像构建
   - 生产环境部署
   - 域名配置和SSL
   - 监控告警配置
@@ -316,7 +314,6 @@
 ### 部署架构
 ```yaml
 deployment:
-  containerization: "Docker + Docker Compose"
   web_server: "Nginx (负载均衡 + SSL)"
   application: "Gunicorn + Uvicorn"
   database: "PostgreSQL (主从复制)"

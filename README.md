@@ -132,101 +132,25 @@ Orange.ai 是一个现代化的AI视频生成平台，让全球用户都能轻�
 
 ## 📦 快速开始
 
-### 一键启动
-```bash
-# 启动所有服务
-./run-in-docker.sh start
-
-# 查看服务状态
-./run-in-docker.sh status
-```
+### 本地开发环境设置
+需要安装Python 3.12和相关依赖，详见开发文档。
 
 ### 访问地址
 - **API服务**: http://localhost:8000
 - **API文档**: http://localhost:8000/docs  
 - **健康检查**: http://localhost:8000/health
 
-## 💡 重要说明：关于IDE导入错误
-
-### ⚠️ 看到导入错误？这是正常的！
-
-如果您在IDE中看到类似这样的错误：
-```
-无法解析导入 "fastapi"
-无法解析导入 "sqlalchemy"
-无法解析导入 "pydantic"
-```
-
-**不用担心！这些错误不影响开发和运行。**
-
-### 为什么会有这些错误？
-
-1. **容器化开发**: 项目使用Docker容器运行Python 3.12环境
-2. **本地环境**: 您的系统可能是较老的Python版本，没有安装相关依赖  
-3. **IDE限制**: IDE无法直接访问Docker容器内的Python环境
-
-### 解决方案
-
-我们已经配置了以下方案来处理这个问题：
-
-#### ✅ 方案1: 禁用IDE类型检查（推荐）
-项目已配置IDE设置来禁用导入错误检查：
-- `backend/.vscode/settings.json` - VS Code配置
-- `backend/pyrightconfig.json` - Pyright配置
-
-#### ✅ 方案2: 使用Docker开发工具
-```bash
-# 进入容器Shell进行开发
-./run-in-docker.sh shell
-
-# 在容器内验证导入
-python -c "import fastapi; print('✅ FastAPI可用')"
-```
-
-#### ✅ 方案3: 专注功能开发
-- IDE仅用于编辑代码
-- 所有运行和测试都在Docker容器内进行
-- 代码在容器中运行正常即可
-
-## 🛠️ 开发工具
-
-### 开发助手脚本
-```bash
-./run-in-docker.sh help    # 查看所有可用命令
-./run-in-docker.sh start   # 启动服务
-./run-in-docker.sh logs    # 查看日志
-./run-in-docker.sh shell   # 进入容器
-./run-in-docker.sh format  # 格式化代码
-```
-
 ### 技术栈
-- **后端**: FastAPI 0.104.1 + Python 3.12
-- **数据库**: PostgreSQL 15 + SQLAlchemy 2.0.23  
+- **后端**: FastAPI + Python 3.12
+- **数据库**: PostgreSQL 15 + SQLAlchemy 2.0
 - **缓存**: Redis 7
 - **认证**: JWT + bcrypt
-- **容器**: Docker + Docker Compose
-
-## 📋 项目状态
-
-### ✅ Day 1 完成情况
-- [x] 基础架构搭建 (Docker + PostgreSQL + Redis)
-- [x] 用户认证系统 (注册、登录、JWT、邮箱验证)
-- [x] 数据库设计 (完整表结构)
-- [x] API框架 (FastAPI + 自动文档)
-- [x] 开发环境 (Python 3.12 + 现代依赖)
-
-### 🚀 服务状态
-- ✅ 后端API服务正常运行
-- ✅ API文档可正常访问  
-- ✅ 数据库连接正常
-- ✅ Redis缓存服务正常
 
 ## 📖 文档
 
-- [开发指南](DEVELOPMENT.md) - 详细的开发说明和FAQ
-- [项目状态](PROJECT_STATUS.md) - 当前开发进度
 - [产品需求文档](docs/PRD.md) - 完整的产品规划
 - [系统架构文档](docs/v1-architecture.md) - 技术架构设计
+- [开发计划](docs/v1-development-plan.md) - 开发进度规划
 
 ## 🎯 核心特性（规划中）
 
@@ -242,16 +166,9 @@ python -c "import fastapi; print('✅ FastAPI可用')"
 
 **功能优于形式，实用优于完美**
 
-- 代码在Docker中正常运行比IDE无警告更重要
+- 代码功能实现比IDE配置更重要
 - 用户体验比开发体验更重要  
 - 快速迭代比完美配置更重要
-
----
-
-需要帮助？查看 [开发指南](DEVELOPMENT.md) 或进入容器调试：
-```bash
-./run-in-docker.sh shell
-```
 
 ## 📁 项目结构
 
@@ -266,8 +183,7 @@ OrangeAI/
 │   │   ├── tasks/          # 异步任务
 │   │   └── utils/          # 工具函数
 │   ├── alembic/           # 数据库迁移
-│   ├── requirements.txt    # Python依赖
-│   └── Dockerfile         # Docker配置
+│   └── requirements.txt    # Python依赖
 ├── frontend/               # 前端应用
 │   ├── src/
 │   │   ├── components/    # React组件
@@ -276,13 +192,11 @@ OrangeAI/
 │   │   ├── store/         # Redux Store
 │   │   ├── i18n/          # 国际化
 │   │   └── utils/         # 工具函数
-│   ├── package.json       # Node.js依赖
-│   └── Dockerfile         # Docker配置
+│   └── package.json       # Node.js依赖
 ├── docs/                   # 项目文档
 │   ├── PRD.md             # 产品需求文档
 │   ├── v1-architecture.md  # 系统架构
 │   └── v1-development-plan.md # 开发计划
-├── docker-compose.yml      # Docker编排
 └── README.md              # 项目说明
 ```
 
@@ -338,25 +252,21 @@ OrangeAI/
    - 存储: 100GB+ SSD
    - 网络: 100Mbps+
 
-2. **Docker部署**
-   ```bash
-   # 生产环境配置
-   docker-compose -f docker-compose.prod.yml up -d
-   ```
+2. **应用部署**
+   - 配置Python 3.12环境
+   - 安装依赖包
+   - 配置数据库和Redis
+   - 启动应用服务
 
 3. **域名和SSL**
-   ```bash
-   # 配置域名解析
-   # 申请SSL证书
-   # 配置Nginx反向代理
-   ```
+   - 配置域名解析
+   - 申请SSL证书
+   - 配置Nginx反向代理
 
 4. **监控配置**
-   ```bash
-   # Prometheus监控
-   # Grafana仪表板
-   # 告警配置
-   ```
+   - Prometheus监控
+   - Grafana仪表板
+   - 告警配置
 
 ## 📈 路线图
 

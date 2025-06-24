@@ -77,8 +77,7 @@ coverage/
 .pytest_cache/
 .coverage.*
 
-# Docker
-.dockerignore
+
 
 # OS generated files
 .DS_Store

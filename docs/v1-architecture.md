@@ -780,99 +780,21 @@ class LogService:
 
 ## 🚀 部署架构
 
-### 1. Docker容器化
-```yaml
-# docker-compose.yml
-version: '3.8'
+### 1. 性能优化策略
 
-services:
-  nginx:
-    image: nginx:alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/nginx.conf
-      - ./ssl:/etc/nginx/ssl
-    depends_on:
-      - frontend
-      - backend
-    restart: always
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    environment:
-      - REACT_APP_API_URL=https://api.orange.ai
-      - REACT_APP_PAYPAL_CLIENT_ID=${PAYPAL_CLIENT_ID}
-    restart: always
-
-  backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    environment:
-      - DATABASE_URL=${DATABASE_URL}
-      - REDIS_URL=${REDIS_URL}
-      - MINIMAX_API_KEY=${MINIMAX_API_KEY}
-      - PAYPAL_CLIENT_SECRET=${PAYPAL_CLIENT_SECRET}
-    depends_on:
-      - postgres
-      - redis
-    restart: always
-
-  worker:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    command: celery -A app.tasks worker --loglevel=info
-    environment:
-      - DATABASE_URL=${DATABASE_URL}
-      - REDIS_URL=${REDIS_URL}
-      - MINIMAX_API_KEY=${MINIMAX_API_KEY}
-    depends_on:
-      - postgres
-      - redis
-    restart: always
-
-  postgres:
-    image: postgres:15
-    environment:
-      - POSTGRES_DB=orangeai
-      - POSTGRES_USER=${DB_USER}
-      - POSTGRES_PASSWORD=${DB_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    restart: always
-
-  redis:
-    image: redis:7-alpine
-    command: redis-server --appendonly yes
-    volumes:
-      - redis_data:/data
-    restart: always
-
-volumes:
-  postgres_data:
-  redis_data:
-```
-
-### 2. 性能优化策略
-
-#### 2.1 前端优化
+#### 1.1 前端优化
 - **代码分割**: 按路由和功能模块进行代码分割
 - **懒加载**: 非关键组件延迟加载
 - **缓存策略**: 静态资源长期缓存，API数据合理缓存
 - **CDN加速**: 静态资源通过CDN分发
 
-#### 2.2 后端优化
+#### 1.2 后端优化
 - **数据库连接池**: 使用连接池管理数据库连接
 - **Redis缓存**: 热点数据Redis缓存
 - **异步处理**: 视频生成等耗时操作异步处理
 - **API限流**: 防止恶意请求和过载
 
-#### 2.3 存储优化
+#### 1.3 存储优化
 - **OSS存储**: 视频文件存储在阿里云OSS
 - **CDN分发**: 视频文件通过CDN加速访问
 - **缩略图优化**: 自动生成多尺寸缩略图

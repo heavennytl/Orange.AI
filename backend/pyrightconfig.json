@@ -5,28 +5,37 @@
     "exclude": [
         "**/__pycache__",
         "**/*.pyc",
-        ".venv"
+        ".venv",
+        "tests",
+        "alembic"
     ],
-    "reportMissingImports": "none",
+    "reportMissingImports": "warning",
     "reportMissingModuleSource": "none",
-    "reportImportCycles": "none",
-    "reportUnusedImport": "none",
+    "reportImportCycles": "warning",
+    "reportUnusedImport": "warning",
     "reportUnusedClass": "none",
     "reportUnusedFunction": "none",
-    "reportUnusedVariable": "none",
+    "reportUnusedVariable": "warning",
     "pythonVersion": "3.12",
     "pythonPlatform": "Linux",
+    "venvPath": "/opt",
+    "venv": "venv",
     "executionEnvironments": [
         {
             "root": "app",
             "pythonVersion": "3.12",
+            "pythonPath": "/opt/venv/bin/python",
             "extraPaths": [
                 ".",
-                "/usr/local/lib/python3.12/site-packages"
+                "/opt/venv/lib/python3.12/site-packages",
+                "/app",
+                "/app/app"
             ]
         }
     ],
-    "typeCheckingMode": "off",
-    "useLibraryCodeForTypes": false,
-    "verboseOutput": false
+    "typeCheckingMode": "basic",
+    "useLibraryCodeForTypes": true,
+    "verboseOutput": false,
+    "autoSearchPaths": true,
+    "stubPath": "/opt/venv/lib/python3.12/site-packages"
 } 

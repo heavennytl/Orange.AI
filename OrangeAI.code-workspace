@@ -1,0 +1,31 @@
+{
+    "folders": [
+        {
+            "name": "OrangeAI",
+            "path": "."
+        }
+    ],
+    "settings": {
+        "python.defaultInterpreterPath": "/opt/venv/bin/python",
+        "python.analysis.extraPaths": [
+            "./backend",
+            "./backend/app"
+        ],
+        "python.analysis.typeCheckingMode": "basic",
+        "python.analysis.autoSearchPaths": true,
+        "python.terminal.activateEnvironment": false,
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "cursorpyright.analysis.autoSearchPaths": true,
+        "cursorpyright.analysis.extraPaths": [
+            "./backend",
+            "./backend/app"
+        ]
+    },
+    "extensions": {
+        "recommendations": [
+            "ms-python.python",
+            "ms-python.pylint",
+            "ms-python.black-formatter"
+        ]
+    }
+}
