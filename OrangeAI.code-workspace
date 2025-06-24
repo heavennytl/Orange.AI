@@ -6,14 +6,24 @@
         }
     ],
     "settings": {
-        "python.defaultInterpreterPath": "/opt/venv/bin/python",
+        "python.defaultInterpreterPath": "./venv/bin/python",
+        "python.pythonPath": "./venv/bin/python",
+        "pylint.args": [
+            "--load-plugins=pylint_django",
+            "--django-settings-module=backend.app.config"
+        ],
+        "python.linting.enabled": true,
+        "python.linting.pylintEnabled": true,
+        "python.formatting.provider": "black",
+        "python.linting.flake8Enabled": false,
+        "python.linting.pycodestyleEnabled": false,
         "python.analysis.extraPaths": [
             "./backend",
             "./backend/app"
         ],
         "python.analysis.typeCheckingMode": "basic",
         "python.analysis.autoSearchPaths": true,
-        "python.terminal.activateEnvironment": false,
+        "python.terminal.activateEnvironment": true,
         "terminal.integrated.defaultProfile.linux": "bash",
         "cursorpyright.analysis.autoSearchPaths": true,
         "cursorpyright.analysis.extraPaths": [
@@ -24,8 +34,11 @@
     "extensions": {
         "recommendations": [
             "ms-python.python",
+            "ms-python.flake8",
             "ms-python.pylint",
-            "ms-python.black-formatter"
+            "bradlc.vscode-tailwindcss",
+            "esbenp.prettier-vscode",
+            "ms-vscode.vscode-typescript-next"
         ]
     }
 }
