@@ -1,0 +1,68 @@
+import os
+from typing import List
+
+class Settings:
+    # 应用基础配置
+    APP_NAME: str = "Orange.ai"
+    VERSION: str = "1.0.0"
+    DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
+    
+    # 服务器配置
+    HOST: str = os.getenv("HOST", "0.0.0.0")
+    PORT: int = int(os.getenv("PORT", "8000"))
+    
+    # CORS配置
+    ALLOWED_ORIGINS: List[str] = [
+        "http://localhost:3000",
+        "http://localhost:8000",
+        "http://frontend:3000",
+        "https://orange.ai",
+        "https://www.orange.ai"
+    ]
+    
+    # 数据库配置
+    DATABASE_URL: str = os.getenv(
+        "DATABASE_URL", 
+        "postgresql://orangeai:password@localhost:5432/orangeai"
+    )
+    
+    # Redis配置
+    REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    
+    # JWT配置
+    SECRET_KEY: str = os.getenv("SECRET_KEY", "your-secret-key-change-in-production")
+    ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    
+    # MiniMax API配置
+    MINIMAX_API_KEY: str = os.getenv("MINIMAX_API_KEY", "")
+    MINIMAX_BASE_URL: str = "https://api.minimax.chat"
+    
+    # PayPal配置
+    PAYPAL_CLIENT_ID: str = os.getenv("PAYPAL_CLIENT_ID", "")
+    PAYPAL_CLIENT_SECRET: str = os.getenv("PAYPAL_CLIENT_SECRET", "")
+    PAYPAL_MODE: str = os.getenv("PAYPAL_MODE", "sandbox")  # sandbox or live
+    
+    # 阿里云OSS配置
+    ALIYUN_OSS_ACCESS_KEY_ID: str = os.getenv("ALIYUN_OSS_ACCESS_KEY_ID", "")
+    ALIYUN_OSS_ACCESS_KEY_SECRET: str = os.getenv("ALIYUN_OSS_ACCESS_KEY_SECRET", "")
+    ALIYUN_OSS_BUCKET: str = os.getenv("ALIYUN_OSS_BUCKET", "orange-ai")
+    ALIYUN_OSS_ENDPOINT: str = os.getenv("ALIYUN_OSS_ENDPOINT", "oss-cn-hangzhou.aliyuncs.com")
+    
+    # 邮件配置
+    SMTP_HOST: str = os.getenv("SMTP_HOST", "smtp.aliyun.com")
+    SMTP_PORT: int = int(os.getenv("SMTP_PORT", "465"))
+    SMTP_USER: str = os.getenv("SMTP_USER", "")
+    SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
+    FROM_EMAIL: str = os.getenv("FROM_EMAIL", "noreply@orange.ai")
+    
+    # 文件上传配置
+    MAX_FILE_SIZE: int = 20 * 1024 * 1024  # 20MB
+    ALLOWED_IMAGE_EXTENSIONS: List[str] = ["jpg", "jpeg", "png"]
+    
+    # 业务配置
+    VIDEO_GENERATION_CREDIT_COST: int = 30
+    FREE_TIER_LIFETIME_QUOTA: int = 2
+
+settings = Settings()

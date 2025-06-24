@@ -1,0 +1,63 @@
+# Web框架
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+python-multipart==0.0.6
+
+# 数据库
+sqlalchemy==2.0.23
+alembic==1.13.1
+psycopg2-binary==2.9.9
+asyncpg==0.29.0
+
+# 缓存和消息队列
+redis==5.0.1
+celery==5.3.4
+
+# 阿里云OSS
+oss2==2.17.0
+
+# HTTP客户端
+httpx==0.25.2
+requests==2.31.0
+
+# 认证和安全
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.1.2
+
+# 数据验证
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# 日志和监控
+structlog==23.2.0
+prometheus-client==0.19.0
+
+# 工具库
+python-dateutil==2.8.2
+pytz==2023.3
+
+# 图片处理
+Pillow==10.1.0
+python-ffmpeg==1.0.16
+
+# 邮件服务
+fastapi-mail==1.4.1
+
+# 支付集成
+paypalrestsdk==1.13.3
+
+# 国际化
+babel==2.12.1
+
+# 性能监控
+python-dotenv==0.21.1
+aiofiles==22.1.0
+jinja2==3.1.2
+
+# 安全增强
+cryptography==39.0.2
+
+# 测试
+pytest==7.2.2
+pytest-asyncio==0.20.3 

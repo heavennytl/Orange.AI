@@ -1,0 +1,188 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from sqlalchemy.orm import Session
+from pydantic import BaseModel, EmailStr
+from typing import Optional
+
+from app.database import get_db
+from app.core.auth import AuthService
+from app.models.user import User, EmailToken
+from app.services.auth_service import AuthBusinessService
+
+router = APIRouter()
+security = HTTPBearer()
+
+# Pydantic模型
+class UserRegister(BaseModel):
+    email: EmailStr
+    password: str
+    full_name: Optional[str] = None
+    language: str = "en"
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    refresh_token: str
+    token_type: str = "bearer"
+
+class UserResponse(BaseModel):
+    id: int
+    email: str
+    full_name: Optional[str]
+    language: str
+    is_active: bool
+    email_verified: bool
+
+    class Config:
+        from_attributes = True
+
+@router.post("/register", response_model=dict)
+def register(user_data: UserRegister, db: Session = Depends(get_db)):
+    """用户注册"""
+    auth_service = AuthBusinessService(db)
+    
+    # 检查邮箱是否已存在
+    existing_user = auth_service.get_user_by_email(user_data.email)
+    if existing_user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email already registered"
+        )
+    
+    # 创建用户
+    user = auth_service.create_user(user_data)
+    
+    # 发送邮箱验证邮件
+    auth_service.send_email_verification(user.email)
+    
+    return {
+        "message": "User created successfully. Please check your email for verification.",
+        "user_id": user.id
+    }
+
+@router.post("/login", response_model=Token)
+def login(user_data: UserLogin, db: Session = Depends(get_db)):
+    """用户登录"""
+    auth_service = AuthBusinessService(db)
+    
+    # 验证用户
+    user = auth_service.authenticate_user(user_data.email, user_data.password)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password"
+        )
+    
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Inactive user"
+        )
+    
+    # 创建令牌
+    access_token = AuthService.create_access_token(data={"sub": str(user.id)})
+    refresh_token = AuthService.create_refresh_token(data={"sub": str(user.id)})
+    
+    return Token(
+        access_token=access_token,
+        refresh_token=refresh_token
+    )
+
+@router.get("/me", response_model=UserResponse)
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials = Depends(security),
+    db: Session = Depends(get_db)
+):
+    """获取当前用户信息"""
+    auth_service = AuthBusinessService(db)
+    
+    # 验证令牌
+    payload = AuthService.verify_token(credentials.credentials)
+    sub = payload.get("sub")
+    if not sub:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid token"
+        )
+    user_id = int(sub)
+    
+    # 获取用户
+    user = auth_service.get_user_by_id(user_id)
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+    
+    return UserResponse.from_orm(user)
+
+@router.post("/verify-email")
+def verify_email(token: str, db: Session = Depends(get_db)):
+    """邮箱验证"""
+    auth_service = AuthBusinessService(db)
+    
+    try:
+        # 验证令牌
+        payload = AuthService.verify_token(token, "email_verify")
+        email = payload.get("email")
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid token"
+            )
+        
+        # 验证邮箱
+        auth_service.verify_user_email(email)
+        
+        return {"message": "Email verified successfully"}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired token"
+        )
+
+@router.post("/forgot-password")
+def forgot_password(email: EmailStr, db: Session = Depends(get_db)):
+    """忘记密码"""
+    auth_service = AuthBusinessService(db)
+    
+    # 检查用户是否存在
+    user = auth_service.get_user_by_email(email)
+    if user:
+        # 发送密码重置邮件
+        auth_service.send_password_reset(email)
+    
+    # 无论用户是否存在都返回成功，避免暴露用户信息
+    return {"message": "If the email exists, a password reset link has been sent"}
+
+@router.post("/reset-password")
+def reset_password(
+    token: str, 
+    new_password: str, 
+    db: Session = Depends(get_db)
+):
+    """重置密码"""
+    auth_service = AuthBusinessService(db)
+    
+    try:
+        # 验证令牌
+        payload = AuthService.verify_token(token, "password_reset")
+        email = payload.get("email")
+        if not email:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid token"
+            )
+        
+        # 重置密码
+        auth_service.reset_user_password(email, new_password)
+        
+        return {"message": "Password reset successfully"}
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid or expired token"
+        )
