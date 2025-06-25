@@ -1,0 +1,64 @@
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #000000;
+  color: #ffffff;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.App {
+  min-height: 100vh;
+}
+
+/* Ant Design 暗色主题样式覆盖 */
+.ant-card {
+  background-color: #1a1a1a !important;
+  border-color: #333 !important;
+}
+
+.ant-input,
+.ant-input-password input {
+  background-color: #2a2a2a !important;
+  border-color: #404040 !important;
+  color: #ffffff !important;
+}
+
+.ant-input:focus,
+.ant-input-password input:focus {
+  border-color: #FF8C00 !important;
+  box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2) !important;
+}
+
+.ant-select-selector {
+  background-color: #2a2a2a !important;
+  border-color: #404040 !important;
+  color: #ffffff !important;
+}
+
+.ant-select-arrow {
+  color: #ffffff !important;
+}
+
+.ant-form-item-label > label {
+  color: #ffffff !important;
+}
+
+.ant-checkbox-wrapper {
+  color: #ffffff !important;
+}
+
+.ant-typography {
+  color: inherit !important;
+} 

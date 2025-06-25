@@ -2,39 +2,45 @@
 数据库配置和连接管理
 """
 
-from typing import Generator
-
 from sqlalchemy import create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 
 from app.config import settings
 
 # 创建数据库引擎
 engine = create_engine(
     settings.DATABASE_URL,
+    poolclass=StaticPool,
     pool_pre_ping=True,
     echo=settings.DEBUG,
 )
 
 # 创建会话工厂
-SessionLocal = sessionmaker(
-    autocommit=False,
-    autoflush=False,
-    bind=engine,
-)
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# 创建Base类
+Base = declarative_base()
 
 
-def create_tables():
-    """创建所有数据表"""
-    from app.models.user import Base
-
-    Base.metadata.create_all(bind=engine)
-
-
-def get_db() -> Generator[Session, None, None]:
-    """获取数据库会话"""
+def get_db():
+    """获取数据库会话依赖"""
     db = SessionLocal()
     try:
         yield db
     finally:
         db.close()
+
+
+def create_tables():
+    """创建所有表"""
+    # 确保导入所有模型以注册到Base.metadata
+    from app.models import (
+        user,
+        subscription,
+        payment,
+        video_task,
+    )  # noqa: F401
+
+    Base.metadata.create_all(bind=engine)
