@@ -9,7 +9,7 @@
         "tests",
         "alembic"
     ],
-    "reportMissingImports": "warning",
+    "reportMissingImports": "none",
     "reportMissingModuleSource": "none",
     "reportImportCycles": "warning",
     "reportUnusedImport": "warning",
@@ -18,24 +18,8 @@
     "reportUnusedVariable": "warning",
     "pythonVersion": "3.12",
     "pythonPlatform": "Linux",
-    "venvPath": "/opt",
-    "venv": "venv",
-    "executionEnvironments": [
-        {
-            "root": "app",
-            "pythonVersion": "3.12",
-            "pythonPath": "/opt/venv/bin/python",
-            "extraPaths": [
-                ".",
-                "/opt/venv/lib/python3.12/site-packages",
-                "/app",
-                "/app/app"
-            ]
-        }
-    ],
     "typeCheckingMode": "basic",
     "useLibraryCodeForTypes": true,
     "verboseOutput": false,
-    "autoSearchPaths": true,
-    "stubPath": "/opt/venv/lib/python3.12/site-packages"
+    "autoSearchPaths": true
 } 

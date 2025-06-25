@@ -1,0 +1,590 @@
+from typing import Optional, Dict, Any
+from datetime import datetime, timezone
+from sqlalchemy.orm import Session
+from sqlalchemy import desc, func
+
+from app.models.video_task import VideoTask, TaskStatus, VideoFile
+from app.models.user import User
+from app.services.minimax_service import minimax_service
+from app.services.file_service import file_service
+from app.utils.logger import logger
+
+
+class VideoServiceError(Exception):
+    """视频服务异常类"""
+
+    pass
+
+
+class VideoService:
+    """视频生成服务类"""
+
+    def __init__(self):
+        """初始化视频服务"""
+        self.default_credits_cost = 30  # 默认积分消耗
+        self.max_queue_size = 5  # 用户最大排队任务数
+
+    async def create_video_task(
+        self,
+        db: Session,
+        user_id: int,
+        task_type: str,
+        prompt: str,
+        model: str = "video-01",
+        duration: int = 6,
+        resolution: str = "720P",
+        camera_movements: Optional[list] = None,
+        first_frame_image_url: Optional[str] = None,
+        prompt_optimizer: bool = True,
+    ) -> VideoTask:
+        """创建视频生成任务
+
+        Args:
+            db: 数据库会话
+            user_id: 用户ID
+            task_type: 任务类型
+            prompt: 提示词
+            model: 模型名称
+            duration: 视频时长
+            resolution: 分辨率
+            camera_movements: 运镜方式
+            first_frame_image_url: 首帧图片URL
+            prompt_optimizer: 是否启用提示词优化
+
+        Returns:
+            创建的视频任务对象
+        """
+        try:
+            # 1. 验证用户存在
+            user = db.query(User).filter(User.id == user_id).first()
+            if not user:
+                raise ValueError("用户不存在")
+
+            # 2. 检查用户积分是否足够
+            if user.credits < self.default_credits_cost:
+                raise ValueError(
+                    f"积分不足，需要{self.default_credits_cost}积分，"
+                    f"当前余额{user.credits}积分"
+                )
+
+            # 3. 检查用户排队任务数量
+            queue_count = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status.in_(
+                        [
+                            TaskStatus.PREPARING,
+                            TaskStatus.QUEUEING,
+                            TaskStatus.PROCESSING,
+                        ]
+                    ),
+                )
+                .count()
+            )
+
+            if queue_count >= self.max_queue_size:
+                raise ValueError(
+                    f"排队任务过多，最多同时进行{self.max_queue_size}个任务"
+                )
+
+            # 4. 检查是否存在相同的任务(防重复提交)
+            existing_task = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.task_type == task_type,
+                    VideoTask.prompt == prompt,
+                    VideoTask.status.in_(
+                        [
+                            TaskStatus.PREPARING,
+                            TaskStatus.QUEUEING,
+                            TaskStatus.PROCESSING,
+                        ]
+                    ),
+                )
+                .first()
+            )
+
+            if existing_task:
+                raise ValueError("存在相同的进行中任务，请勿重复提交")
+
+            # 5. 扣除用户积分
+            user.credits -= self.default_credits_cost
+            user.total_credits_used += self.default_credits_cost
+
+            # 6. 创建任务记录
+            video_task = VideoTask(
+                user_id=user_id,
+                task_type=task_type,
+                status=TaskStatus.PREPARING,
+                model=model,
+                prompt=prompt,
+                duration=duration,
+                resolution=resolution,
+                camera_movements=camera_movements,
+                first_frame_image_url=first_frame_image_url,
+                prompt_optimizer=prompt_optimizer,
+                credits_consumed=self.default_credits_cost,
+            )
+
+            db.add(video_task)
+            db.commit()
+            db.refresh(video_task)
+
+            logger.info(
+                f"视频任务创建成功: task_id={video_task.id}, "
+                f"user_id={user_id}, type={task_type}"
+            )
+
+            return video_task
+
+        except Exception as e:
+            db.rollback()
+            logger.error(f"创建视频任务失败: {str(e)}")
+            raise VideoServiceError(f"创建视频任务失败: {str(e)}")
+
+    async def submit_to_minimax(self, db: Session, task: VideoTask) -> bool:
+        """提交任务到MiniMax API
+
+        Args:
+            db: 数据库会话
+            task: 视频任务对象
+
+        Returns:
+            是否提交成功
+        """
+        try:
+            # 安全获取任务属性
+            task_type = str(getattr(task, "task_type", "text_to_video"))
+            prompt = str(getattr(task, "prompt", ""))
+            model = str(getattr(task, "model", "video-01"))
+            duration = int(getattr(task, "duration", 6))
+            resolution = str(getattr(task, "resolution", "720P"))
+            camera_movements = getattr(task, "camera_movements", []) or []
+            prompt_optimizer = bool(getattr(task, "prompt_optimizer", True))
+            first_frame_url = getattr(task, "first_frame_image_url", None)
+
+            # 根据任务类型调用不同的API
+            if task_type == "text_to_video":
+                api_response = await minimax_service.create_text_to_video_task(
+                    prompt=prompt,
+                    model=model,
+                    duration=duration,
+                    resolution=resolution,
+                    camera_movements=camera_movements,
+                    prompt_optimizer=prompt_optimizer,
+                )
+            elif task_type == "image_to_video":
+                if not first_frame_url:
+                    raise ValueError("图生视频任务缺少首帧图片")
+
+                api_response = (
+                    await minimax_service.create_image_to_video_task(
+                        image_url=str(first_frame_url),
+                        prompt=prompt,
+                        model=model,
+                        duration=duration,
+                        resolution=resolution,
+                        camera_movements=camera_movements,
+                        prompt_optimizer=prompt_optimizer,
+                    )
+                )
+            else:
+                raise ValueError(f"不支持的任务类型: {task_type}")
+
+            # 更新任务状态 - 使用setattr安全设置
+            setattr(task, "minimax_task_id", api_response.get("task_id"))
+            setattr(task, "status", TaskStatus.QUEUEING)
+            setattr(task, "updated_at", datetime.now(timezone.utc))
+
+            db.commit()
+
+            logger.info(
+                f"任务提交到MiniMax成功: "
+                f"task_id={task.id}, "
+                f"minimax_task_id={task.minimax_task_id}"
+            )
+
+            return True
+
+        except Exception as e:
+            logger.error(f"提交任务到MiniMax失败: {str(e)}")
+            await self._handle_task_failure(db, task, f"API提交失败: {str(e)}")
+            return False
+
+    async def check_task_status(self, db: Session, task: VideoTask) -> bool:
+        """检查任务状态
+
+        Args:
+            db: 数据库会话
+            task: 视频任务对象
+
+        Returns:
+            是否检查成功
+        """
+        try:
+            minimax_task_id = getattr(task, "minimax_task_id", None)
+            if not minimax_task_id:
+                return False
+
+            # 查询MiniMax任务状态
+            status_result = await minimax_service.query_task_status(
+                str(minimax_task_id)
+            )
+
+            status = status_result.get("status", "unknown")
+
+            if status == "success":
+                # 任务成功，下载视频
+                setattr(task, "status", TaskStatus.SUCCESS)
+                setattr(task, "video_url", status_result.get("video_url"))
+                setattr(task, "file_id", status_result.get("file_id"))
+                setattr(task, "completed_at", datetime.now(timezone.utc))
+
+                # 异步下载和存储视频
+                await self.download_and_store_video(db, task)
+
+            elif status == "queueing":
+                # 仍在排队
+                setattr(task, "status", TaskStatus.QUEUEING)
+
+            elif status == "processing":
+                # 正在处理
+                setattr(task, "status", TaskStatus.PROCESSING)
+
+            elif status == "failed":
+                # 任务失败
+                error_msg = status_result.get("message", "MiniMax处理失败")
+                await self._handle_task_failure(db, task, error_msg)
+
+            setattr(task, "updated_at", datetime.now(timezone.utc))
+            db.commit()
+
+            return True
+
+        except Exception as e:
+            logger.error(f"检查任务状态失败: {str(e)}")
+            return False
+
+    async def download_and_store_video(
+        self, db: Session, task: VideoTask
+    ) -> bool:
+        """下载并存储视频文件
+
+        Args:
+            db: 数据库会话
+            task: 视频任务对象
+
+        Returns:
+            是否处理成功
+        """
+        try:
+            video_url = getattr(task, "video_url", None)
+            if not video_url:
+                return False
+
+            # 使用文件服务处理视频
+            task_id = int(getattr(task, "id", 0))
+            user_id = int(getattr(task, "user_id", 0))
+            file_result = await file_service.process_video_file(
+                str(video_url), task_id, user_id
+            )
+
+            # 创建VideoFile记录
+            video_file = VideoFile(
+                task_id=task.id,
+                oss_key=file_result["video_oss_key"],
+                oss_url=file_result["video_url"],
+                file_size=file_result["file_size"],
+                duration=file_result["video_info"]["duration"],
+                resolution=(
+                    f"{file_result['video_info']['width']}x"
+                    f"{file_result['video_info']['height']}"
+                ),
+                thumbnail_oss_key=file_result["thumbnail_oss_key"],
+                thumbnail_url=file_result["thumbnail_url"],
+            )
+
+            db.add(video_file)
+            db.commit()
+
+            logger.info(f"视频文件存储成功: task_id={task.id}")
+            return True
+
+        except Exception as e:
+            logger.error(f"视频文件处理失败: {str(e)}")
+            await self._handle_task_failure(
+                db, task, f"文件处理失败: {str(e)}"
+            )
+            return False
+
+    async def _handle_task_failure(
+        self, db: Session, task: VideoTask, error_message: str
+    ) -> None:
+        """处理任务失败"""
+        try:
+            setattr(task, "status", TaskStatus.FAIL)
+            setattr(task, "error_message", error_message)
+            setattr(task, "completed_at", datetime.now(timezone.utc))
+
+            # 退还积分
+            await self._refund_credits(db, task, "任务失败退款")
+
+            db.commit()
+            task_id = getattr(task, "id", "unknown")
+            logger.info(f"任务失败处理完成: task_id={task_id}")
+
+        except Exception as e:
+            logger.error(f"任务失败处理异常: {e}")
+
+    async def _refund_credits(
+        self, db: Session, task: VideoTask, reason: str
+    ) -> None:
+        """退还积分"""
+        try:
+            user_id = getattr(task, "user_id", None)
+            if not user_id:
+                return
+
+            user = db.query(User).filter(User.id == user_id).first()
+            credits_consumed = getattr(task, "credits_consumed", 0)
+
+            if user and credits_consumed > 0:
+                # 更新用户积分
+                user.credits += credits_consumed
+                user.total_credits_used = max(
+                    0, user.total_credits_used - credits_consumed
+                )
+
+                # 更新任务退款记录
+                setattr(task, "credits_refunded", credits_consumed)
+
+                logger.info(
+                    f"积分退还成功: user_id={user.id}, "
+                    f"amount={credits_consumed}, reason={reason}"
+                )
+
+        except Exception as e:
+            logger.error(f"积分退还失败: {e}")
+
+    def get_user_tasks(
+        self,
+        db: Session,
+        user_id: int,
+        status: Optional[str] = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list:
+        """获取用户任务列表
+
+        Args:
+            db: 数据库会话
+            user_id: 用户ID
+            status: 状态过滤
+            limit: 限制数量
+            offset: 偏移量
+
+        Returns:
+            任务列表
+        """
+        query = db.query(VideoTask).filter(VideoTask.user_id == user_id)
+
+        if status:
+            query = query.filter(VideoTask.status == status)
+
+        return (
+            query.order_by(desc(VideoTask.created_at))
+            .offset(offset)
+            .limit(limit)
+            .all()
+        )
+
+    def get_task_by_id(
+        self, db: Session, task_id: int, user_id: Optional[int] = None
+    ) -> Optional[VideoTask]:
+        """根据ID获取任务
+
+        Args:
+            db: 数据库会话
+            task_id: 任务ID
+            user_id: 用户ID (可选，用于权限检查)
+
+        Returns:
+            任务对象或None
+        """
+        query = db.query(VideoTask).filter(VideoTask.id == task_id)
+
+        if user_id is not None:
+            query = query.filter(VideoTask.user_id == user_id)
+
+        return query.first()
+
+    def get_user_stats(self, db: Session, user_id: int) -> Dict[str, Any]:
+        """获取用户统计信息
+
+        Args:
+            db: 数据库会话
+            user_id: 用户ID
+
+        Returns:
+            统计信息字典
+        """
+        try:
+            # 总任务数
+            total_tasks = (
+                db.query(VideoTask)
+                .filter(VideoTask.user_id == user_id)
+                .count()
+            )
+
+            # 各状态任务数
+            preparing = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.PREPARING,
+                )
+                .count()
+            )
+
+            queueing = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.QUEUEING,
+                )
+                .count()
+            )
+
+            processing = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.PROCESSING,
+                )
+                .count()
+            )
+
+            success = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.SUCCESS,
+                )
+                .count()
+            )
+
+            failed = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.FAIL,
+                )
+                .count()
+            )
+
+            # 总积分消费
+            total_credits_used = (
+                db.query(func.sum(VideoTask.credits_consumed))
+                .filter(VideoTask.user_id == user_id)
+                .scalar()
+                or 0
+            )
+
+            return {
+                "total_tasks": total_tasks,
+                "preparing": preparing,
+                "queueing": queueing,
+                "processing": processing,
+                "success": success,
+                "failed": failed,
+                "total_credits_used": total_credits_used,
+            }
+
+        except Exception as e:
+            logger.error(f"获取用户统计失败: {e}")
+            return {
+                "total_tasks": 0,
+                "preparing": 0,
+                "queueing": 0,
+                "processing": 0,
+                "success": 0,
+                "failed": 0,
+                "total_credits_used": 0,
+            }
+
+    def get_queue_info(self, db: Session, user_id: int) -> Dict[str, Any]:
+        """获取队列信息
+
+        Args:
+            db: 数据库会话
+            user_id: 用户ID
+
+        Returns:
+            队列信息字典
+        """
+        try:
+            # 全局队列长度
+            global_queue = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.status.in_(
+                        [
+                            TaskStatus.PREPARING,
+                            TaskStatus.QUEUEING,
+                            TaskStatus.PROCESSING,
+                        ]
+                    )
+                )
+                .count()
+            )
+
+            # 用户队列位置
+            user_position = None
+            user_tasks = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status.in_(
+                        [TaskStatus.PREPARING, TaskStatus.QUEUEING]
+                    ),
+                )
+                .order_by(VideoTask.created_at.asc())
+                .all()
+            )
+
+            if user_tasks:
+                earliest_task = user_tasks[0]
+                position = (
+                    db.query(VideoTask)
+                    .filter(
+                        VideoTask.status.in_(
+                            [TaskStatus.PREPARING, TaskStatus.QUEUEING]
+                        ),
+                        VideoTask.created_at < earliest_task.created_at,
+                    )
+                    .count()
+                )
+                user_position = position + 1
+
+            # 预估等待时间 (每个任务平均3分钟)
+            estimated_wait = max(0, global_queue * 3)
+
+            return {
+                "global_queue_length": global_queue,
+                "user_queue_position": user_position,
+                "estimated_wait_minutes": estimated_wait,
+            }
+
+        except Exception as e:
+            logger.error(f"获取队列信息失败: {e}")
+            return {
+                "global_queue_length": 0,
+                "user_queue_position": None,
+                "estimated_wait_minutes": 0,
+            }
+
+
+# 创建全局实例
+video_service = VideoService()

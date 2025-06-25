@@ -2,13 +2,9 @@ from datetime import datetime
 from typing import Optional
 
 from sqlalchemy import Boolean, String, func
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-
-class Base(DeclarativeBase):
-    """数据库模型基类"""
-
-    pass
+from app.database import Base
 
 
 class User(Base):
@@ -29,6 +25,14 @@ class User(Base):
     updated_at: Mapped[datetime] = mapped_column(
         server_default=func.now(), onupdate=func.now()
     )
+
+    # 关联关系
+    video_tasks = relationship("VideoTask", back_populates="user")
+    subscription = relationship(
+        "Subscription", back_populates="user", uselist=False
+    )
+    quota = relationship("UserQuota", back_populates="user", uselist=False)
+    payments = relationship("Payment", back_populates="user")
 
 
 class EmailToken(Base):

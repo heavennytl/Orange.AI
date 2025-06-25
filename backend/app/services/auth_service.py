@@ -45,7 +45,7 @@ class AuthBusinessService:
         self.db.refresh(user)
 
         # 为新用户创建免费订阅
-        self.subscription_service._create_free_subscription(user.id)
+        self.subscription_service.create_free_subscription(user.id)
 
         return user
 

@@ -1,0 +1,272 @@
+.pricing-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+  padding: 40px 20px;
+  color: white;
+}
+
+.pricing-header {
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.pricing-header h1 {
+  color: white !important;
+  font-size: 3rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+}
+
+.pricing-header .ant-typography {
+  color: rgba(255, 255, 255, 0.8) !important;
+  font-size: 1.2rem;
+}
+
+/* 年付/月付切换区域 */
+.pricing-toggle {
+  background: rgba(255, 165, 0, 0.1);
+  border-radius: 12px;
+  padding: 20px;
+  margin: 40px auto;
+  max-width: 400px;
+}
+
+.pricing-toggle .ant-switch-checked {
+  background-color: #ff6b00 !important;
+}
+
+.pricing-toggle .ant-badge {
+  margin-left: 10px;
+}
+
+/* 套餐卡片 */
+.pricing-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 2px solid rgba(255, 165, 0, 0.3) !important;
+  border-radius: 16px !important;
+  padding: 30px 20px !important;
+  transition: all 0.3s ease !important;
+  position: relative;
+  backdrop-filter: blur(10px);
+  overflow: hidden;
+}
+
+.pricing-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #ff6b00, #ffa500);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.pricing-card:hover {
+  border-color: #ff6b00 !important;
+  transform: translateY(-8px);
+  box-shadow: 0 20px 40px rgba(255, 107, 0, 0.3) !important;
+}
+
+.pricing-card:hover::before {
+  opacity: 1;
+}
+
+/* 热门套餐样式 */
+.pricing-card.popular {
+  border-color: #ff6b00 !important;
+  background: linear-gradient(135deg, rgba(255, 107, 0, 0.1) 0%, rgba(255, 165, 0, 0.05) 100%) !important;
+  transform: scale(1.05);
+  box-shadow: 0 15px 30px rgba(255, 107, 0, 0.2) !important;
+}
+
+.pricing-card.popular::before {
+  opacity: 1;
+}
+
+/* 当前套餐样式 */
+.pricing-card.current {
+  border-color: #52c41a !important;
+  background: linear-gradient(135deg, rgba(82, 196, 26, 0.1) 0%, rgba(82, 196, 26, 0.05) 100%) !important;
+}
+
+.pricing-card.current::before {
+  background: linear-gradient(90deg, #52c41a, #73d13d);
+  opacity: 1;
+}
+
+/* 套餐标题 */
+.pricing-card h3 {
+  color: white !important;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+/* 价格显示 */
+.pricing-price {
+  font-size: 3rem;
+  font-weight: 700;
+  color: #ff6b00;
+  margin: 20px 0;
+}
+
+.pricing-price .period {
+  font-size: 1rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 400;
+}
+
+/* 节省标签 */
+.savings-badge {
+  background: linear-gradient(45deg, #ff6b00, #ffa500);
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: inline-block;
+  margin-top: 8px;
+}
+
+/* 套餐描述 */
+.pricing-description {
+  color: rgba(255, 255, 255, 0.7);
+  margin-bottom: 24px;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+/* 功能列表 */
+.pricing-features {
+  margin: 24px 0;
+}
+
+.pricing-features .ant-list-item {
+  border: none !important;
+  padding: 8px 0 !important;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.pricing-features .ant-list-item .anticon {
+  color: #52c41a;
+  margin-right: 8px;
+}
+
+/* 按钮样式 */
+.pricing-button {
+  width: 100%;
+  height: 48px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 1rem;
+  margin-top: 20px;
+  transition: all 0.3s ease;
+}
+
+.pricing-button.ant-btn-primary {
+  background: linear-gradient(45deg, #ff6b00, #ffa500);
+  border: none;
+  box-shadow: 0 4px 15px rgba(255, 107, 0, 0.3);
+}
+
+.pricing-button.ant-btn-primary:hover {
+  background: linear-gradient(45deg, #ff8533, #ffb733);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 107, 0, 0.4);
+}
+
+.pricing-button.ant-btn-default {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+}
+
+.pricing-button.ant-btn-default:hover {
+  background: rgba(255, 255, 255, 0.2);
+  border-color: #ff6b00;
+  color: #ff6b00;
+}
+
+.pricing-button:disabled {
+  background: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+  color: rgba(255, 255, 255, 0.4) !important;
+  cursor: not-allowed;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+/* 丝带样式覆盖 */
+.ant-badge-ribbon {
+  background: linear-gradient(45deg, #ff6b00, #ffa500) !important;
+  color: white !important;
+  font-weight: 600;
+}
+
+.ant-badge-ribbon .anticon {
+  margin-right: 4px;
+}
+
+/* 响应式设计 */
+@media (max-width: 992px) {
+  .pricing-card.popular {
+    transform: none;
+    margin-bottom: 20px;
+  }
+  
+  .pricing-header h1 {
+    font-size: 2.5rem;
+  }
+  
+  .pricing-price {
+    font-size: 2.5rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .pricing-page {
+    padding: 20px 15px;
+  }
+  
+  .pricing-header h1 {
+    font-size: 2rem;
+  }
+  
+  .pricing-card {
+    margin-bottom: 20px;
+  }
+}
+
+/* 加载状态 */
+.pricing-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.pricing-loading .ant-spin-dot-item {
+  background-color: #ff6b00;
+}
+
+/* 动画效果 */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pricing-card {
+  animation: fadeInUp 0.6s ease forwards;
+}
+
+.pricing-card:nth-child(1) { animation-delay: 0.1s; }
+.pricing-card:nth-child(2) { animation-delay: 0.2s; }
+.pricing-card:nth-child(3) { animation-delay: 0.3s; }
+.pricing-card:nth-child(4) { animation-delay: 0.4s; } 

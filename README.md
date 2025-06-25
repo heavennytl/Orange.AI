@@ -136,9 +136,9 @@ Orange.ai 是一个现代化的AI视频生成平台，让全球用户都能轻�
 需要安装Python 3.12和相关依赖，详见开发文档。
 
 ### 访问地址
-- **API服务**: http://localhost:8000
-- **API文档**: http://localhost:8000/docs  
-- **健康检查**: http://localhost:8000/health
+- **API服务**: http://47.250.188.111:8000
+- **API文档**: http://47.250.188.111:8000/docs  
+- **健康检查**: http://47.250.188.111:8000/health
 
 ### 技术栈
 - **后端**: FastAPI + Python 3.12

@@ -1,0 +1,574 @@
+import logging
+from datetime import datetime, timedelta
+from celery import Celery
+from celery.schedules import crontab
+from sqlalchemy.orm import Session
+import asyncio
+
+from app.config import settings
+from app.database import get_db
+from app.models.video_task import VideoTask, TaskStatus
+from app.services.minimax_service import MiniMaxService
+from app.services.file_service import FileService
+from app.models.user import User
+
+# 创建服务实例
+file_service = FileService()
+
+logger = logging.getLogger(__name__)
+
+# 创建MiniMax服务实例
+minimax_service = MiniMaxService()
+
+
+# 自定义异常类
+class MiniMaxError(Exception):
+    """MiniMax API错误"""
+
+    pass
+
+
+# 创建Celery应用
+celery_app = Celery(
+    "video_tasks", broker=settings.REDIS_URL, backend=settings.REDIS_URL
+)
+
+# 配置Celery
+celery_app.conf.update(
+    task_serializer="json",
+    accept_content=["json"],
+    result_serializer="json",
+    timezone="UTC",
+    enable_utc=True,
+    task_track_started=True,
+    task_time_limit=30 * 60,  # 30分钟超时
+    task_soft_time_limit=25 * 60,  # 25分钟软超时
+    worker_prefetch_multiplier=1,
+    worker_max_tasks_per_child=1000,
+)
+
+
+def run_async(coro):
+    """运行异步函数的辅助函数"""
+    try:
+        loop = asyncio.get_event_loop()
+    except RuntimeError:
+        loop = asyncio.new_event_loop()
+        asyncio.set_event_loop(loop)
+
+    return loop.run_until_complete(coro)
+
+
+@celery_app.task(bind=True, max_retries=3)
+def process_video_generation_task(self, task_id: int):
+    """
+    处理视频生成任务 (Celery版本)
+
+    Args:
+        task_id: 任务ID
+    """
+    db = next(get_db())
+    try:
+        task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+        if not task:
+            logger.error(f"任务{task_id}不存在")
+            return {"error": "Task not found"}
+
+        logger.info(f"开始处理视频生成任务: {task_id}")
+
+        # 调用MiniMax API创建任务
+        try:
+            # 准备参数 - 安全获取属性值
+            first_frame_url = getattr(task, "first_frame_image_url", None)
+            prompt = str(getattr(task, "prompt", ""))
+            model = str(getattr(task, "model", "video-01"))
+            duration = int(getattr(task, "duration", 6))
+            resolution = str(getattr(task, "resolution", "720P"))
+            camera_movements = getattr(task, "camera_movements", []) or []
+            prompt_optimizer = getattr(task, "prompt_optimizer", True)
+
+            # 选择合适的API方法
+            if first_frame_url:
+                # 图像转视频
+                result = run_async(
+                    minimax_service.create_image_to_video_task(
+                        image_url=str(first_frame_url),
+                        prompt=prompt,
+                        model=model,
+                        duration=duration,
+                        resolution=resolution,
+                        camera_movements=camera_movements,
+                        prompt_optimizer=prompt_optimizer,
+                    )
+                )
+            else:
+                # 文本转视频
+                result = run_async(
+                    minimax_service.create_text_to_video_task(
+                        prompt=prompt,
+                        model=model,
+                        duration=duration,
+                        resolution=resolution,
+                        camera_movements=camera_movements,
+                        prompt_optimizer=prompt_optimizer,
+                    )
+                )
+
+            # 更新任务状态
+            task.minimax_task_id = result["task_id"]
+            # 使用setattr来安全设置属性
+            setattr(task, "status", TaskStatus.QUEUEING)
+            db.commit()
+
+            logger.info(
+                f"任务{task_id}MiniMax API调用成功: {result['task_id']}"
+            )
+
+            # 启动状态轮询任务
+            poll_video_generation_status.delay(task_id)
+
+            return {"success": True, "minimax_task_id": result["task_id"]}
+
+        except Exception as e:
+            logger.error(f"任务{task_id}MiniMax API调用失败: {e}")
+            setattr(task, "status", TaskStatus.FAIL)
+            setattr(task, "error_message", str(e))
+            db.commit()
+
+            # 退还积分
+            try:
+                run_async(refund_task_credits(db, task))
+            except Exception as refund_error:
+                logger.error(f"退还积分失败: {refund_error}")
+
+            return {"error": str(e)}
+
+    except Exception as e:
+        logger.error(f"处理视频生成任务{task_id}异常: {e}")
+
+        # 重试逻辑
+        if self.request.retries < self.max_retries:
+            logger.info(
+                f"任务{task_id}重试: {self.request.retries + 1}/{self.max_retries}"
+            )
+            raise self.retry(countdown=60, exc=e)  # 1分钟后重试
+        else:
+            # 标记任务失败
+            task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+            if task:
+                setattr(task, "status", TaskStatus.FAIL)
+                setattr(task, "error_message", f"处理失败: {str(e)}")
+                db.commit()
+
+                # 退还积分
+                try:
+                    run_async(refund_task_credits(db, task))
+                except Exception as refund_error:
+                    logger.error(f"退还积分失败: {refund_error}")
+
+            return {"error": f"Task failed after retries: {str(e)}"}
+
+    finally:
+        db.close()
+
+
+async def refund_task_credits(db: Session, task: VideoTask) -> None:
+    """退还任务积分的辅助函数"""
+    try:
+        user = db.query(User).filter(User.id == task.user_id).first()
+        credits_consumed = getattr(task, "credits_consumed", 0)
+        if user and credits_consumed > 0:
+            # 更新用户积分
+            user.credits += task.credits_consumed
+            user.total_credits_used = max(
+                0, user.total_credits_used - task.credits_consumed
+            )
+
+            # 更新任务退款记录
+            task.credits_refunded = task.credits_consumed
+
+            logger.info(
+                f"积分退还成功: user_id={user.id}, "
+                f"amount={task.credits_consumed}"
+            )
+
+    except Exception as e:
+        logger.error(f"积分退还失败: {e}")
+
+
+@celery_app.task(bind=True)
+def poll_video_generation_status(self, task_id: int):
+    """
+    轮询视频生成状态
+
+    Args:
+        task_id: 任务ID
+    """
+    db = next(get_db())
+    try:
+        task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+        minimax_task_id = getattr(task, "minimax_task_id", None)
+
+        if not task or not minimax_task_id:
+            logger.warning(f"任务{task_id}不存在或无MiniMax任务ID")
+            return {"error": "Task not found or missing minimax_task_id"}
+
+        # 查询MiniMax任务状态
+        try:
+            status_result = run_async(
+                minimax_service.query_task_status(minimax_task_id)
+            )
+
+            old_status = getattr(task, "status", None)
+            # 映射MiniMax状态到我们的状态
+            status_mapping = {
+                "Queueing": TaskStatus.QUEUEING,
+                "Processing": TaskStatus.PROCESSING,
+                "Success": TaskStatus.SUCCESS,
+                "Fail": TaskStatus.FAIL,
+            }
+
+            minimax_status = status_result.get("status", "")
+            new_status = status_mapping.get(
+                minimax_status, TaskStatus.PROCESSING
+            )
+
+            # 更新状态
+            setattr(task, "status", new_status)
+
+            if new_status == TaskStatus.SUCCESS:
+                # 任务成功，处理结果
+                if "file_id" in status_result:
+                    task.file_id = status_result["file_id"]
+                setattr(task, "completed_at", datetime.now())
+                db.commit()
+
+                logger.info(f"任务{task_id}生成成功，开始下载存储")
+
+                # 启动视频下载存储任务
+                download_and_store_video.delay(task_id)
+
+                return {
+                    "success": True,
+                    "status": "completed",
+                    "file_id": getattr(task, "file_id", None),
+                }
+
+            elif new_status == TaskStatus.FAIL:
+                # 任务失败
+                error_msg = status_result.get("error_message", "生成失败")
+                setattr(task, "error_message", error_msg)
+                setattr(task, "completed_at", datetime.now())
+                db.commit()
+
+                logger.warning(f"任务{task_id}生成失败: {error_msg}")
+
+                # 退还积分
+                try:
+                    run_async(refund_task_credits(db, task))
+                except Exception as refund_error:
+                    logger.error(f"退还积分失败: {refund_error}")
+
+                return {"error": error_msg}
+
+            else:
+                # 继续等待，安排下次轮询
+                db.commit()
+
+                if old_status != new_status:
+                    logger.info(
+                        f"任务{task_id}状态更新: {old_status} -> {new_status}"
+                    )
+
+                # 1分钟后再次轮询
+                poll_video_generation_status.apply_async(
+                    args=[task_id], countdown=60
+                )
+
+                return {"status": "polling", "current_status": new_status}
+
+        except Exception as e:
+            logger.error(f"查询任务状态失败: {e}")
+            return {"error": f"Status query failed: {str(e)}"}
+
+    except Exception as e:
+        logger.error(f"轮询任务状态异常: {e}")
+        return {"error": f"Polling failed: {str(e)}"}
+
+    finally:
+        db.close()
+
+
+@celery_app.task(bind=True, max_retries=3)
+def download_and_store_video(self, task_id: int):
+    """
+    下载并存储视频文件
+
+    Args:
+        task_id: 任务ID
+    """
+    db = next(get_db())
+    try:
+        task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+        if not task:
+            logger.error(f"任务{task_id}不存在")
+            return {"error": "Task not found"}
+
+        # 检查任务状态
+        if getattr(task, "status", None) != TaskStatus.SUCCESS:
+            logger.warning(f"任务{task_id}状态不正确: {task.status}")
+            return {"error": "Task status is not success"}
+
+        # 获取文件下载URL
+        file_id = getattr(task, "file_id", None)
+        if not file_id:
+            logger.error(f"任务{task_id}缺少file_id")
+            return {"error": "Missing file_id"}
+
+        try:
+            # 从MiniMax下载视频文件
+            video_data = run_async(
+                minimax_service.download_video_file(file_id)
+            )
+
+            if not video_data:
+                raise Exception("下载的视频数据为空")
+
+            logger.info(
+                f"任务{task_id}视频下载成功，大小: {len(video_data)} bytes"
+            )
+
+            # 上传到OSS
+            upload_result = run_async(
+                file_service.upload_to_oss(
+                    content=video_data,
+                    filename=f"video_{task_id}.mp4",
+                    content_type="video/mp4",
+                )
+            )
+
+            # 创建缩略图
+            try:
+                thumbnail_data = run_async(
+                    file_service.video_processor.extract_thumbnail(video_data)
+                )
+
+                thumbnail_result = run_async(
+                    file_service.upload_to_oss(
+                        content=thumbnail_data,
+                        filename=f"thumbnail_{task_id}.jpg",
+                        content_type="image/jpeg",
+                    )
+                )
+            except Exception as e:
+                logger.warning(f"缩略图生成失败: {e}")
+                thumbnail_result = None
+
+            # 更新任务记录
+            from app.models.video_task import VideoFile
+
+            video_file = VideoFile(
+                task_id=task_id,
+                oss_key=upload_result["oss_key"],
+                file_url=upload_result["file_url"],
+                file_size=int(upload_result["file_size"]),
+                thumbnail_oss_key=(
+                    thumbnail_result["oss_key"] if thumbnail_result else None
+                ),
+                thumbnail_url=(
+                    thumbnail_result["file_url"] if thumbnail_result else None
+                ),
+            )
+
+            db.add(video_file)
+
+            # 更新任务状态
+            setattr(task, "video_url", upload_result["file_url"])
+            if thumbnail_result:
+                setattr(task, "thumbnail_url", thumbnail_result["file_url"])
+
+            db.commit()
+
+            logger.info(f"任务{task_id}视频存储完成")
+            return {"success": True, "video_url": upload_result["file_url"]}
+
+        except Exception as e:
+            logger.error(f"任务{task_id}视频处理失败: {e}")
+
+            # 标记任务失败
+            setattr(task, "status", TaskStatus.FAIL)
+            setattr(task, "error_message", f"视频处理失败: {str(e)}")
+            setattr(task, "completed_at", datetime.now())
+            db.commit()
+
+            # 退还积分
+            try:
+                run_async(refund_task_credits(db, task))
+            except Exception as refund_error:
+                logger.error(f"退还积分失败: {refund_error}")
+
+            # 重试逻辑
+            if self.request.retries < self.max_retries:
+                logger.info(f"任务{task_id}重试下载存储")
+                raise self.retry(countdown=120, exc=e)  # 2分钟后重试
+
+            return {"error": str(e)}
+
+    except Exception as e:
+        logger.error(f"下载存储任务{task_id}异常: {e}")
+
+        # 如果任务存在，标记为失败
+        task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+        if task:
+            setattr(task, "status", TaskStatus.FAIL)
+            setattr(task, "error_message", f"下载存储异常: {str(e)}")
+            setattr(task, "completed_at", datetime.now())
+            db.commit()
+
+            # 退还积分
+            try:
+                run_async(refund_task_credits(db, task))
+            except Exception as refund_error:
+                logger.error(f"退还积分失败: {refund_error}")
+
+        return {"error": f"Download and store failed: {str(e)}"}
+
+    finally:
+        db.close()
+
+
+@celery_app.task
+def cleanup_expired_tasks():
+    """清理过期任务"""
+    db = next(get_db())
+    try:
+        # 清理24小时前失败的任务
+        cutoff_time = datetime.now() - timedelta(hours=24)
+
+        expired_tasks = (
+            db.query(VideoTask)
+            .filter(
+                VideoTask.status == TaskStatus.FAIL,
+                VideoTask.created_at < cutoff_time,
+            )
+            .all()
+        )
+
+        for task in expired_tasks:
+            # 删除相关文件
+            from app.models.video_task import VideoFile
+
+            video_files = (
+                db.query(VideoFile).filter(VideoFile.task_id == task.id).all()
+            )
+
+            for video_file in video_files:
+                try:
+                    # 删除OSS文件
+                    oss_key = getattr(video_file, "oss_key", None)
+                    if oss_key:
+                        file_service.oss.delete_file(str(oss_key))
+
+                    thumbnail_key = getattr(
+                        video_file, "thumbnail_oss_key", None
+                    )
+                    if thumbnail_key:
+                        file_service.oss.delete_file(str(thumbnail_key))
+
+                except Exception as e:
+                    logger.warning(f"删除文件失败: {e}")
+
+                # 删除文件记录
+                db.delete(video_file)
+
+            # 删除任务记录
+            db.delete(task)
+
+        db.commit()
+
+        logger.info(f"清理了 {len(expired_tasks)} 个过期任务")
+        return {"cleaned_tasks": len(expired_tasks)}
+
+    except Exception as e:
+        logger.error(f"清理过期任务失败: {e}")
+        db.rollback()
+        return {"error": str(e)}
+
+    finally:
+        db.close()
+
+
+@celery_app.task
+def generate_task_statistics():
+    """生成任务统计信息"""
+    db = next(get_db())
+    try:
+        from sqlalchemy import func
+
+        # 统计查询
+        stats_query = (
+            db.query(
+                func.count(VideoTask.id).label("total_tasks"),
+                func.sum(
+                    func.case(
+                        (VideoTask.status == TaskStatus.SUCCESS, 1), else_=0
+                    )
+                ).label("success_count"),
+                func.sum(
+                    func.case(
+                        (VideoTask.status == TaskStatus.FAIL, 1), else_=0
+                    )
+                ).label("failed_count"),
+                func.sum(VideoTask.credits_consumed).label("total_credits"),
+            )
+        ).first()
+
+        if stats_query:
+            # 计算成功率
+            total_tasks = stats_query.total_tasks or 0
+            success_count = stats_query.success_count or 0
+            failed_count = stats_query.failed_count or 0
+            total_credits = stats_query.total_credits or 0
+
+            success_rate = (
+                (success_count / total_tasks * 100) if total_tasks > 0 else 0
+            )
+
+            stats = {
+                "timestamp": datetime.now().isoformat(),
+                "total_tasks": total_tasks,
+                "success_count": success_count,
+                "failed_count": failed_count,
+                "success_rate": round(success_rate, 2),
+                "total_credits_consumed": total_credits,
+            }
+
+            logger.info(f"任务统计生成完成: {stats}")
+            return stats
+        else:
+            return {"error": "No data available"}
+
+    except Exception as e:
+        logger.error(f"生成任务统计失败: {e}")
+        return {"error": str(e)}
+
+    finally:
+        db.close()
+
+
+# 定时任务配置
+
+celery_app.conf.beat_schedule = {
+    # 每小时清理过期任务
+    "cleanup-expired-tasks": {
+        "task": "app.tasks.video_tasks.cleanup_expired_tasks",
+        "schedule": crontab(minute="0"),  # 每小时整点执行
+    },
+    # 每天生成统计报告
+    "generate-daily-stats": {
+        "task": "app.tasks.video_tasks.generate_task_statistics",
+        "schedule": crontab(hour="0", minute="0"),  # 每天午夜执行
+    },
+}
+
+# 时区设置已在上面第40行的 conf.update() 中配置了 timezone="UTC"

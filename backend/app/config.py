@@ -15,13 +15,27 @@ class Settings:
     # 前端URL配置
     FRONTEND_URL: str = os.getenv(
         "FRONTEND_URL",
-        "http://localhost:3000",
+        "http://47.250.188.111:3000",
+    )
+
+    # PayPal回调URL配置
+    PAYPAL_SUCCESS_URL: str = os.getenv(
+        "PAYPAL_SUCCESS_URL",
+        f"{os.getenv('FRONTEND_URL', 'http://47.250.188.111:3000')}"
+        "/subscription/success",
+    )
+    PAYPAL_CANCEL_URL: str = os.getenv(
+        "PAYPAL_CANCEL_URL",
+        f"{os.getenv('FRONTEND_URL', 'http://47.250.188.111:3000')}"
+        "/subscription/cancel",
     )
 
     # CORS配置
     ALLOWED_ORIGINS: List[str] = [
         "http://localhost:3000",
         "http://localhost:8000",
+        "http://47.250.188.111:3000",  # 服务器前端
+        "http://47.250.188.111:8000",  # 服务器后端
         "http://frontend:3000",
         "https://orange.ai",
         "https://www.orange.ai",
@@ -30,7 +44,7 @@ class Settings:
     # 数据库配置
     DATABASE_URL: str = os.getenv(
         "DATABASE_URL",
-        "postgresql://orangeai:password@localhost:5432/orangeai",
+        "postgresql://orangeai:orangeai123@localhost:5432/orangeai",
     )
 
     # Redis配置
@@ -47,12 +61,16 @@ class Settings:
 
     # MiniMax API配置
     MINIMAX_API_KEY: str = os.getenv("MINIMAX_API_KEY", "")
+    MINIMAX_GROUP_ID: str = os.getenv("MINIMAX_GROUP_ID", "")
     MINIMAX_BASE_URL: str = "https://api.minimax.chat"
 
     # PayPal配置
     PAYPAL_CLIENT_ID: str = os.getenv("PAYPAL_CLIENT_ID", "")
     PAYPAL_CLIENT_SECRET: str = os.getenv("PAYPAL_CLIENT_SECRET", "")
-    PAYPAL_MODE: str = os.getenv("PAYPAL_MODE", "sandbox")
+    PAYPAL_SANDBOX: bool = (
+        os.getenv("PAYPAL_SANDBOX", "true").lower() == "true"
+    )
+    PAYPAL_WEBHOOK_ID: str = os.getenv("PAYPAL_WEBHOOK_ID", "")
 
     # 阿里云OSS配置
     ALIYUN_OSS_ACCESS_KEY_ID: str = os.getenv(
