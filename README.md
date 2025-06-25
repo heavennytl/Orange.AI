@@ -141,7 +141,7 @@ Orange.ai 是一个现代化的AI视频生成平台，让全球用户都能轻�
 - **健康检查**: http://47.250.188.111:8000/health
 
 ### 技术栈
-- **后端**: FastAPI + Python 3.12
+- **后端**: FastAPI + Python 3.11+
 - **数据库**: PostgreSQL 15 + SQLAlchemy 2.0
 - **缓存**: Redis 7
 - **认证**: JWT + bcrypt
@@ -253,7 +253,7 @@ OrangeAI/
    - 网络: 100Mbps+
 
 2. **应用部署**
-   - 配置Python 3.12环境
+   - 配置Python 3.11+环境
    - 安装依赖包
    - 配置数据库和Redis
    - 启动应用服务
