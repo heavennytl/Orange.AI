@@ -128,19 +128,64 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   // 处理图片上传
   const handleImageUpload = (file: RcFile) => {
     return new Promise<void>((resolve, reject) => {
+      // 1. 文件大小检查 (最大10MB)
+      const maxSize = 10 * 1024 * 1024; // 10MB
+      if (file.size > maxSize) {
+        message.error(t('图片文件大小不能超过10MB'));
+        reject(new Error('文件过大'));
+        return;
+      }
+
+      // 2. 文件格式检查
+      const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
+      if (!allowedTypes.includes(file.type)) {
+        message.error(t('仅支持JPG、JPEG、PNG格式的图片'));
+        reject(new Error('格式不支持'));
+        return;
+      }
+
       const reader = new FileReader();
       reader.onload = () => {
         const base64String = reader.result as string;
-        setUploadedImage(base64String);
-        setImagePreview(base64String);
-        form.setFieldsValue({ first_frame_image: base64String });
-        message.success(t('图片上传成功'));
-        resolve();
+        
+        // 3. 图片尺寸检查
+        const img = new Image();
+        img.onload = () => {
+          const { width, height } = img;
+          const aspectRatio = width / height;
+          
+          // 检查最小尺寸
+          if (width < 512 || height < 512) {
+            message.error(t('图片尺寸至少为512x512像素'));
+            reject(new Error('尺寸太小'));
+            return;
+          }
+          
+          // 建议16:9比例，但不强制
+          if (Math.abs(aspectRatio - 16/9) > 0.2) {
+            message.warning(t('建议使用16:9比例的图片以获得最佳效果'));
+          }
+          
+          setUploadedImage(base64String);
+          setImagePreview(base64String);
+          form.setFieldsValue({ first_frame_image: base64String });
+          message.success(t('图片上传成功'));
+          resolve();
+        };
+        
+        img.onerror = () => {
+          message.error(t('图片格式无效或已损坏'));
+          reject(new Error('图片无效'));
+        };
+        
+        img.src = base64String;
       };
+      
       reader.onerror = () => {
-        message.error(t('图片上传失败'));
-        reject();
+        message.error(t('图片读取失败'));
+        reject(new Error('读取失败'));
       };
+      
       reader.readAsDataURL(file);
     });
   };

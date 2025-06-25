@@ -8,6 +8,8 @@ from app.models.user import User
 from app.services.minimax_service import minimax_service
 from app.services.file_service import file_service
 from app.utils.logger import logger
+from app.services.subscription_service import SubscriptionService
+from app.tasks.video_tasks import process_video_generation_task
 
 
 class VideoServiceError(Exception):
@@ -60,12 +62,15 @@ class VideoService:
             if not user:
                 raise ValueError("用户不存在")
 
-            # 2. 检查用户积分是否足够
-            if user.credits < self.default_credits_cost:
-                raise ValueError(
-                    f"积分不足，需要{self.default_credits_cost}积分，"
-                    f"当前余额{user.credits}积分"
-                )
+            # 2. 使用新的订阅服务检查和消费配额
+            subscription_service = SubscriptionService(db)
+
+            # 检查是否可以生成视频
+            can_generate, reason = subscription_service.can_generate_video(
+                user_id
+            )
+            if not can_generate:
+                raise ValueError(reason)
 
             # 3. 检查用户排队任务数量
             queue_count = (
@@ -109,11 +114,7 @@ class VideoService:
             if existing_task:
                 raise ValueError("存在相同的进行中任务，请勿重复提交")
 
-            # 5. 扣除用户积分
-            user.credits -= self.default_credits_cost
-            user.total_credits_used += self.default_credits_cost
-
-            # 6. 创建任务记录
+            # 5. 创建任务记录（先创建再消费积分，确保有task_id）
             video_task = VideoTask(
                 user_id=user_id,
                 task_type=task_type,
@@ -129,12 +130,31 @@ class VideoService:
             )
 
             db.add(video_task)
+            db.flush()  # 获取task_id但不提交事务
+
+            # 6. 消费用户配额（使用新的订阅系统）
+            task_id = getattr(video_task, "id", None)
+            success = subscription_service.consume_quota(
+                user_id=user_id,
+                credits=self.default_credits_cost,
+                task_id=task_id,
+            )
+
+            if not success:
+                db.rollback()
+                raise ValueError("积分扣除失败")
+
             db.commit()
             db.refresh(video_task)
 
+            # 启动异步任务处理
+            process_video_generation_task.delay(
+                int(getattr(video_task, "id", 0))
+            )
+
             logger.info(
                 f"视频任务创建成功: task_id={video_task.id}, "
-                f"user_id={user_id}, type={task_type}"
+                f"user_id={user_id}, type={task_type}, 已启动异步处理"
             )
 
             return video_task
@@ -344,26 +364,33 @@ class VideoService:
         """退还积分"""
         try:
             user_id = getattr(task, "user_id", None)
+            task_id = getattr(task, "id", None)
+            credits_consumed = getattr(task, "credits_consumed", 0)
+
             if not user_id:
                 return
 
-            user = db.query(User).filter(User.id == user_id).first()
-            credits_consumed = getattr(task, "credits_consumed", 0)
+            # 使用新的订阅服务退还配额
+            subscription_service = SubscriptionService(db)
 
-            if user and credits_consumed > 0:
-                # 更新用户积分
-                user.credits += credits_consumed
-                user.total_credits_used = max(
-                    0, user.total_credits_used - credits_consumed
+            if credits_consumed > 0:
+                success = subscription_service.refund_quota(
+                    user_id=user_id,
+                    credits=credits_consumed,
+                    reason=reason,
+                    task_id=task_id,
                 )
 
-                # 更新任务退款记录
-                setattr(task, "credits_refunded", credits_consumed)
+                if success:
+                    # 更新任务退款记录
+                    setattr(task, "credits_refunded", credits_consumed)
 
-                logger.info(
-                    f"积分退还成功: user_id={user.id}, "
-                    f"amount={credits_consumed}, reason={reason}"
-                )
+                    logger.info(
+                        f"积分退还成功: user_id={user_id}, "
+                        f"amount={credits_consumed}, reason={reason}"
+                    )
+                else:
+                    logger.error(f"积分退还失败: user_id={user_id}")
 
         except Exception as e:
             logger.error(f"积分退还失败: {e}")

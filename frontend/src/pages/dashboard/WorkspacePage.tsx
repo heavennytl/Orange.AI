@@ -60,25 +60,8 @@ const WorkspacePage: React.FC = () => {
   // 获取可用模型
   const fetchAvailableModels = async () => {
     try {
-      // Mock数据
-      const models = [
-        {
-          name: 'video-01',
-          supports_camera_movement: true,
-          max_duration: 6,
-          default_duration: 6,
-          supports_text_to_video: true,
-          supports_image_to_video: true
-        },
-        {
-          name: 'MiniMax-Hailuo-02',
-          supports_camera_movement: true,
-          max_duration: 10,
-          default_duration: 6,
-          supports_text_to_video: true,
-          supports_image_to_video: false
-        }
-      ];
+      const response = await fetch('/api/v1/videos/models');
+      const models = await response.json();
       setAvailableModels(models);
     } catch (error) {
       console.error('获取模型列表失败:', error);
@@ -88,8 +71,13 @@ const WorkspacePage: React.FC = () => {
   // 获取用户积分
   const fetchUserCredits = async () => {
     try {
-      // Mock数据
-      setUserCredits(100);
+      const response = await fetch('/api/v1/subscriptions/quota', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        }
+      });
+      const data = await response.json();
+      setUserCredits(data.remaining_credits || 0);
     } catch (error) {
       console.error('获取用户积分失败:', error);
     }
@@ -98,8 +86,13 @@ const WorkspacePage: React.FC = () => {
   // 获取任务列表
   const fetchTaskList = async () => {
     try {
-      // Mock数据
-      setTasks([]);
+      const response = await fetch('/api/v1/videos/tasks?per_page=20&page=1', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        }
+      });
+      const data = await response.json();
+      setTasks(data.tasks || []);
     } catch (error) {
       console.error('获取任务列表失败:', error);
     }
@@ -108,11 +101,12 @@ const WorkspacePage: React.FC = () => {
   // 获取队列信息
   const fetchQueueInfo = async () => {
     try {
-      // Mock数据
-      const info = {
-        current_queue_length: 0,
-        estimated_wait_time: 0
-      };
+      const response = await fetch('/api/v1/videos/queue', {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        }
+      });
+      const info = await response.json();
       setQueueInfo(info);
     } catch (error) {
       console.error('获取队列信息失败:', error);
@@ -135,8 +129,31 @@ const WorkspacePage: React.FC = () => {
     setFormLoading(true);
     
     try {
-      // Mock任务创建
-      console.log('创建视频任务:', formData);
+      const response = await fetch('/api/v1/videos/generate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+        },
+        body: JSON.stringify({
+          task_type: formData.task_type,
+          model: formData.model,
+          prompt: formData.prompt,
+          duration: formData.duration,
+          resolution: formData.resolution,
+          camera_movements: formData.camera_movements,
+          prompt_optimizer: formData.prompt_optimizer,
+          first_frame_image: formData.first_frame_image
+        })
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.detail || '任务创建失败');
+      }
+      
+      const taskData = await response.json();
+      console.log('任务创建成功:', taskData);
       
       message.success(t('任务创建成功，正在生成视频...'));
       

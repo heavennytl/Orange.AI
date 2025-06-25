@@ -35,12 +35,10 @@ def get_db():
 
 def create_tables():
     """创建所有表"""
-    # 确保导入所有模型以注册到Base.metadata
-    from app.models import (
-        user,
-        subscription,
-        payment,
-        video_task,
-    )  # noqa: F401
+    # 导入所有模型以确保它们被注册到Base.metadata
+    import app.models.user  # noqa: F401
+    import app.models.subscription  # noqa: F401
+    import app.models.payment  # noqa: F401
+    import app.models.video_task  # noqa: F401
 
     Base.metadata.create_all(bind=engine)

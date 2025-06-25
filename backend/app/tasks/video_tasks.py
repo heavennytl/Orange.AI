@@ -10,7 +10,7 @@ from app.database import get_db
 from app.models.video_task import VideoTask, TaskStatus
 from app.services.minimax_service import MiniMaxService
 from app.services.file_service import FileService
-from app.models.user import User
+from app.services.subscription_service import SubscriptionService
 
 # 创建服务实例
 file_service = FileService()
@@ -175,22 +175,34 @@ def process_video_generation_task(self, task_id: int):
 async def refund_task_credits(db: Session, task: VideoTask) -> None:
     """退还任务积分的辅助函数"""
     try:
-        user = db.query(User).filter(User.id == task.user_id).first()
+        user_id = getattr(task, "user_id", None)
+        task_id = getattr(task, "id", None)
         credits_consumed = getattr(task, "credits_consumed", 0)
-        if user and credits_consumed > 0:
-            # 更新用户积分
-            user.credits += task.credits_consumed
-            user.total_credits_used = max(
-                0, user.total_credits_used - task.credits_consumed
-            )
 
+        if not user_id or credits_consumed <= 0:
+            return
+
+        # 使用新的订阅服务退还配额
+        subscription_service = SubscriptionService(db)
+
+        success = subscription_service.refund_quota(
+            user_id=user_id,
+            credits=credits_consumed,
+            reason="任务失败自动退还",
+            task_id=task_id,
+        )
+
+        if success:
             # 更新任务退款记录
-            task.credits_refunded = task.credits_consumed
+            setattr(task, "credits_refunded", credits_consumed)
+            db.commit()
 
             logger.info(
-                f"积分退还成功: user_id={user.id}, "
-                f"amount={task.credits_consumed}"
+                f"积分退还成功: user_id={user_id}, "
+                f"task_id={task_id}, amount={credits_consumed}"
             )
+        else:
+            logger.error(f"积分退还失败: user_id={user_id}, task_id={task_id}")
 
     except Exception as e:
         logger.error(f"积分退还失败: {e}")
