@@ -1,8 +1,51 @@
 .subscription-manage-page {
   min-height: 100vh;
   background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
-  padding: 40px 20px;
+  padding: 32px;
   color: white;
+}
+
+.subscription-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* 页面头部 */
+.page-header {
+  margin-bottom: 32px;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-icon {
+  font-size: 32px;
+  color: #FF8C00;
+  padding: 12px;
+  background: rgba(255, 140, 0, 0.1);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 140, 0, 0.3);
+}
+
+.page-title {
+  color: white !important;
+  margin: 0 !important;
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #FF8C00, #ff7a00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.page-subtitle {
+  color: #cccccc !important;
+  font-size: 14px;
+  margin-top: 4px;
+  display: block;
 }
 
 .subscription-loading {
@@ -18,10 +61,196 @@
 
 .current-plan-card {
   background: rgba(255, 255, 255, 0.05) !important;
-  border: 2px solid rgba(255, 165, 0, 0.3) !important;
+  border: 2px solid rgba(255, 140, 0, 0.3) !important;
   border-radius: 16px !important;
   transition: all 0.3s ease;
   backdrop-filter: blur(10px);
+  margin-bottom: 24px;
+}
+
+/* 套餐信息区域 */
+.plan-info {
+  padding: 8px 0;
+}
+
+.plan-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.plan-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.status-tag {
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 12px;
+}
+
+.plan-title {
+  color: white !important;
+  margin: 0 0 16px 0 !important;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.plan-details {
+  margin-top: 16px;
+}
+
+.detail-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.detail-icon {
+  color: #FF8C00;
+  font-size: 16px;
+}
+
+.detail-label {
+  color: #cccccc !important;
+  font-size: 14px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.detail-value {
+  color: white !important;
+  font-weight: 600;
+  display: block;
+}
+
+/* 使用情况概览 */
+.usage-overview {
+  text-align: center;
+  padding: 24px;
+  background: rgba(255, 140, 0, 0.1);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 140, 0, 0.3);
+}
+
+.usage-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.usage-icon {
+  color: #FF8C00;
+  font-size: 18px;
+}
+
+.usage-title {
+  color: #cccccc !important;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.usage-stats {
+  margin-bottom: 16px;
+}
+
+.credits-display {
+  margin-bottom: 8px;
+}
+
+.credits-value {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.credits-total {
+  font-size: 18px;
+  color: #8c8c8c;
+}
+
+.credits-label {
+  color: #8c8c8c !important;
+  font-size: 12px;
+  display: block;
+}
+
+.usage-summary {
+  margin-top: 16px;
+}
+
+.summary-text {
+  color: #cccccc !important;
+  font-size: 12px;
+}
+
+/* 操作按钮区域 */
+.plan-actions {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 140, 0, 0.2);
+}
+
+.upgrade-btn {
+  background: linear-gradient(135deg, #FF8C00, #ff7a00) !important;
+  border-color: #FF8C00 !important;
+  color: white !important;
+  font-weight: 600;
+  border-radius: 8px;
+  height: 40px;
+  transition: all 0.3s ease;
+}
+
+.upgrade-btn:hover {
+  background: linear-gradient(135deg, #e55a00, #FF8C00) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4);
+}
+
+.billing-btn,
+.manage-btn {
+  border-color: rgba(255, 140, 0, 0.5) !important;
+  color: #FF8C00 !important;
+  background: rgba(255, 140, 0, 0.05) !important;
+  border-radius: 8px;
+  height: 40px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.billing-btn:hover,
+.manage-btn:hover {
+  border-color: #FF8C00 !important;
+  color: white !important;
+  background: rgba(255, 140, 0, 0.2) !important;
+  transform: translateY(-1px);
+}
+
+.manage-btn.ant-btn-dangerous {
+  border-color: #ff4d4f !important;
+  color: #ff4d4f !important;
+  background: rgba(255, 77, 79, 0.05) !important;
+}
+
+.manage-btn.ant-btn-dangerous:hover {
+  border-color: #ff4d4f !important;
+  color: white !important;
+  background: #ff4d4f !important;
+}
+
+/* 统计卡片区域 */
+.stats-section {
+  margin: 32px 0;
 }
 
 .current-plan-card:hover {
@@ -139,10 +368,146 @@
 
 /* 升级建议卡片 */
 .upgrade-suggestion {
-  background: linear-gradient(135deg, #fff7e6, #fff2e6);
-  border: 1px solid #ffd591;
-  border-radius: 12px;
+  background: rgba(255, 140, 0, 0.05) !important;
+  border: 1px solid rgba(255, 140, 0, 0.3) !important;
+  border-radius: 16px !important;
   margin-top: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.upgrade-content {
+  text-align: left;
+}
+
+.upgrade-title {
+  color: white !important;
+  margin-bottom: 12px !important;
+  font-size: 20px;
+}
+
+.upgrade-description {
+  color: #cccccc !important;
+  margin: 0 !important;
+  line-height: 1.6;
+}
+
+.upgrade-cta-btn {
+  background: linear-gradient(135deg, #FF8C00, #ff7a00) !important;
+  border-color: #FF8C00 !important;
+  color: white !important;
+  font-weight: 600;
+  border-radius: 8px;
+  height: 40px;
+  transition: all 0.3s ease;
+}
+
+.upgrade-cta-btn:hover {
+  background: linear-gradient(135deg, #e55a00, #FF8C00) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4);
+}
+
+/* 状态警告样式 */
+.status-alert {
+  background: rgba(255, 140, 0, 0.1) !important;
+  border: 1px solid rgba(255, 140, 0, 0.3) !important;
+  border-radius: 12px !important;
+  margin: 24px 0;
+}
+
+.status-alert.ant-alert-warning {
+  background: rgba(255, 193, 7, 0.1) !important;
+  border-color: rgba(255, 193, 7, 0.3) !important;
+}
+
+.status-alert.ant-alert-error {
+  background: rgba(255, 77, 79, 0.1) !important;
+  border-color: rgba(255, 77, 79, 0.3) !important;
+}
+
+.status-alert .ant-alert-message {
+  color: white !important;
+  font-weight: 600;
+}
+
+.status-alert .ant-alert-description {
+  color: #cccccc !important;
+}
+
+/* 取消订阅模态框 */
+.cancel-modal .ant-modal-content {
+  background: rgba(26, 26, 26, 0.95) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 140, 0, 0.3);
+  border-radius: 16px;
+}
+
+.cancel-modal .ant-modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 140, 0, 0.2) !important;
+}
+
+.cancel-modal .ant-modal-title {
+  color: white !important;
+}
+
+.cancel-modal .ant-modal-close-x {
+  color: #cccccc !important;
+}
+
+.cancel-modal .ant-modal-close-x:hover {
+  color: #FF8C00 !important;
+}
+
+.cancel-modal .ant-modal-body {
+  background: transparent;
+}
+
+.cancel-warning {
+  background: rgba(255, 77, 79, 0.1) !important;
+  border: 1px solid rgba(255, 77, 79, 0.3) !important;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.warning-icon {
+  color: #ff4d4f;
+  font-size: 18px;
+  margin-right: 12px;
+  vertical-align: top;
+}
+
+.cancel-warning p {
+  color: #cccccc !important;
+  margin-bottom: 8px;
+}
+
+.cancel-warning strong {
+  color: white !important;
+}
+
+.cancel-warning ul {
+  margin: 12px 0;
+  padding-left: 20px;
+}
+
+.cancel-warning li {
+  color: #cccccc !important;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+/* 空状态样式 */
+.empty-subscription {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 16px;
+  border: 2px dashed rgba(255, 140, 0, 0.3);
+  margin: 40px 0;
 }
 
 .upgrade-suggestion .ant-card-body {

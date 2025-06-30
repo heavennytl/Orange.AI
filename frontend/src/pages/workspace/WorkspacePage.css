@@ -1,0 +1,579 @@
+/* Orange.ai Workspace Page - 橙黑配色主题样式 */
+
+.workspace-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+  color: white;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 页面头部区域 */
+.workspace-header {
+  padding: 24px 32px 16px;
+  border-bottom: 1px solid rgba(255, 140, 0, 0.2);
+  background: rgba(26, 26, 26, 0.8);
+  backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.header-content {
+  max-width: 1600px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.header-icon {
+  font-size: 32px;
+  color: #FF8C00;
+  padding: 12px;
+  background: rgba(255, 140, 0, 0.1);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 140, 0, 0.3);
+}
+
+.page-title {
+  color: white !important;
+  margin: 0 !important;
+  font-size: 28px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #FF8C00, #ff7a00);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.page-subtitle {
+  color: #cccccc !important;
+  font-size: 14px;
+  margin-top: 4px;
+  display: block;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.credits-info {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px;
+  background: rgba(255, 140, 0, 0.1);
+  border: 1px solid rgba(255, 140, 0, 0.3);
+  border-radius: 8px;
+  margin-right: 8px;
+}
+
+.refresh-btn,
+.auto-refresh-btn {
+  border-color: rgba(255, 140, 0, 0.5) !important;
+  color: #FF8C00 !important;
+  background: rgba(255, 140, 0, 0.05) !important;
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.refresh-btn:hover,
+.auto-refresh-btn:hover {
+  border-color: #FF8C00 !important;
+  color: white !important;
+  background: rgba(255, 140, 0, 0.2) !important;
+  transform: translateY(-1px);
+}
+
+.auto-refresh-btn.ant-btn-primary {
+  background: linear-gradient(135deg, #FF8C00, #ff7a00) !important;
+  border-color: #FF8C00 !important;
+  color: white !important;
+}
+
+/* 主要内容区域 */
+.workspace-content {
+  flex: 1;
+  padding: 24px 32px;
+  max-width: 1600px;
+  margin: 0 auto;
+  width: 100%;
+  height: calc(100vh - 120px);
+}
+
+/* 左侧输入区 - 45% */
+.input-section {
+  height: 100%;
+}
+
+.input-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 140, 0, 0.2) !important;
+  border-radius: 16px !important;
+  height: 100%;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.input-card:hover {
+  border-color: rgba(255, 140, 0, 0.4) !important;
+  box-shadow: 0 8px 32px rgba(255, 140, 0, 0.15) !important;
+}
+
+.input-card .ant-card-head {
+  background: rgba(26, 26, 26, 0.8) !important;
+  border-bottom: 1px solid rgba(255, 140, 0, 0.2) !important;
+  padding: 16px 24px;
+}
+
+.input-card .ant-card-head-title {
+  color: white !important;
+  font-weight: 600;
+}
+
+.input-card .ant-card-body {
+  padding: 24px;
+  height: calc(100% - 70px);
+  overflow-y: auto;
+}
+
+/* 右侧输出区 - 55% */
+.output-section {
+  height: 100%;
+}
+
+.queue-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 140, 0, 0.2) !important;
+  border-radius: 16px !important;
+  height: 100%;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+
+.queue-card:hover {
+  border-color: rgba(255, 140, 0, 0.4) !important;
+  box-shadow: 0 8px 32px rgba(255, 140, 0, 0.15) !important;
+}
+
+.queue-card .ant-card-head {
+  background: rgba(26, 26, 26, 0.8) !important;
+  border-bottom: 1px solid rgba(255, 140, 0, 0.2) !important;
+  padding: 16px 24px;
+}
+
+.queue-card .ant-card-head-title {
+  color: white !important;
+  width: 100%;
+}
+
+.queue-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.queue-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.card-icon {
+  font-size: 18px;
+  color: #FF8C00;
+}
+
+.queue-title-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: white;
+  margin-right: 16px;
+}
+
+.queue-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.queue-stat {
+  font-size: 12px;
+  color: #cccccc !important;
+}
+
+.stat-number {
+  font-weight: bold;
+  color: #FF8C00;
+}
+
+.stat-number.processing {
+  color: #1890ff;
+}
+
+.queue-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.queue-info-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.queue-info-label {
+  font-size: 12px;
+  color: #8c8c8c !important;
+}
+
+.queue-info-value {
+  font-size: 12px;
+  color: #FF8C00 !important;
+  font-weight: bold;
+}
+
+/* 任务列表样式 */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* 空状态样式 */
+.empty-state {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 12px;
+  border: 2px dashed rgba(255, 140, 0, 0.3);
+  margin: 20px 0;
+}
+
+.empty-icon {
+  font-size: 64px !important;
+  color: #404040 !important;
+}
+
+.empty-description .empty-title {
+  color: #8c8c8c !important;
+  margin-bottom: 8px !important;
+}
+
+.empty-description .empty-text {
+  color: #666666 !important;
+  margin-bottom: 24px !important;
+}
+
+.create-first-btn {
+  background: linear-gradient(135deg, #FF8C00, #ff7a00) !important;
+  border-color: #FF8C00 !important;
+  color: white !important;
+  font-weight: 600;
+  height: 40px;
+  padding: 0 24px;
+  border-radius: 20px;
+  box-shadow: 0 4px 16px rgba(255, 140, 0, 0.3);
+  transition: all 0.3s ease;
+}
+
+.create-first-btn:hover {
+  background: linear-gradient(135deg, #e55a00, #FF8C00) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(255, 140, 0, 0.4);
+}
+
+/* 卡片头部样式 */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: white;
+  font-weight: 600;
+}
+
+/* 视频播放器模态框 */
+.video-player-modal .ant-modal-content {
+  background: rgba(26, 26, 26, 0.95) !important;
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 140, 0, 0.3);
+  border-radius: 16px;
+}
+
+.video-player-modal .ant-modal-header {
+  background: transparent !important;
+  border-bottom: 1px solid rgba(255, 140, 0, 0.2) !important;
+}
+
+.video-player-modal .ant-modal-title {
+  color: white !important;
+}
+
+.video-player-modal .ant-modal-close-x {
+  color: #cccccc !important;
+}
+
+.video-player-modal .ant-modal-close-x:hover {
+  color: #FF8C00 !important;
+}
+
+/* 滚动条样式 */
+.input-card .ant-card-body::-webkit-scrollbar,
+.queue-card .ant-card-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.input-card .ant-card-body::-webkit-scrollbar-track,
+.queue-card .ant-card-body::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+}
+
+.input-card .ant-card-body::-webkit-scrollbar-thumb,
+.queue-card .ant-card-body::-webkit-scrollbar-thumb {
+  background: rgba(255, 140, 0, 0.6);
+  border-radius: 3px;
+}
+
+.input-card .ant-card-body::-webkit-scrollbar-thumb:hover,
+.queue-card .ant-card-body::-webkit-scrollbar-thumb:hover {
+  background: #FF8C00;
+}
+
+/* 分隔线样式 */
+.workspace-page .ant-divider-vertical {
+  border-color: rgba(255, 140, 0, 0.3);
+  margin: 0 8px;
+}
+
+/* 响应式设计 */
+@media (max-width: 1400px) {
+  .workspace-content {
+    padding: 20px 24px;
+  }
+  
+  .workspace-header {
+    padding: 20px 24px 12px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .workspace-content {
+    padding: 16px 20px;
+    height: calc(100vh - 100px);
+  }
+  
+  .workspace-header {
+    padding: 16px 20px 12px;
+  }
+  
+  .header-content {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  
+  .header-actions {
+    align-self: stretch;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 992px) {
+  .workspace-page {
+    height: auto;
+  }
+  
+  .workspace-content {
+    height: auto;
+    padding: 16px;
+  }
+  
+  .workspace-header {
+    padding: 16px;
+  }
+  
+  .input-section,
+  .output-section {
+    height: auto;
+    margin-bottom: 20px;
+  }
+  
+  .input-card,
+  .queue-card {
+    height: auto;
+    min-height: 500px;
+  }
+  
+  .queue-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .queue-info {
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .workspace-header {
+    padding: 12px;
+  }
+  
+  .workspace-content {
+    padding: 12px;
+  }
+  
+  .header-title {
+    gap: 12px;
+  }
+  
+  .header-icon {
+    font-size: 24px;
+    padding: 8px;
+  }
+  
+  .page-title {
+    font-size: 22px;
+  }
+  
+  .page-subtitle {
+    font-size: 13px;
+  }
+  
+  .header-actions {
+    gap: 8px;
+  }
+  
+  .credits-info {
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  
+  .input-card .ant-card-body,
+  .queue-card .ant-card-body {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 576px) {
+  .workspace-content {
+    padding: 8px;
+  }
+  
+  .workspace-header {
+    padding: 8px;
+  }
+  
+  .header-content {
+    gap: 12px;
+  }
+  
+  .header-actions {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  
+  .refresh-btn,
+  .auto-refresh-btn {
+    font-size: 12px;
+    padding: 4px 8px;
+    height: 32px;
+  }
+  
+  .queue-stats {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  
+  .queue-stats .ant-divider-vertical {
+    display: none;
+  }
+}
+
+/* 动画效果 */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.workspace-page {
+  animation: fadeIn 0.5s ease-out;
+}
+
+.input-card,
+.queue-card {
+  animation: slideInUp 0.6s ease-out;
+}
+
+.input-card {
+  animation-delay: 0.1s;
+}
+
+.queue-card {
+  animation-delay: 0.2s;
+}
+
+/* 玻璃态效果增强 */
+.input-card,
+.queue-card {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.workspace-header {
+  backdrop-filter: blur(15px);
+  -webkit-backdrop-filter: blur(15px);
+}
+
+/* 悬停效果 */
+.input-card:hover,
+.queue-card:hover {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+/* 文字选择颜色 */
+.workspace-page ::selection {
+  background: rgba(255, 140, 0, 0.3);
+  color: white;
+}
+
+.workspace-page ::-moz-selection {
+  background: rgba(255, 140, 0, 0.3);
+  color: white;
+} 

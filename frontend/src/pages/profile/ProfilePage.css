@@ -1,0 +1,485 @@
+/* Orange.ai Profile Page - 橙黑配色主题样式 */
+
+.profile-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
+  padding: 24px;
+  color: white;
+}
+
+.profile-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 加载状态 */
+.profile-loading {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-loading .ant-spin-dot-item {
+  background-color: #FF8C00;
+}
+
+/* 上方订阅管理区 - 30% */
+.subscription-section {
+  height: 30%;
+  margin-bottom: 24px;
+}
+
+/* 用户信息卡片 */
+.user-info-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 140, 0, 0.2) !important;
+  border-radius: 16px !important;
+  height: 100%;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.user-info-card:hover {
+  border-color: #FF8C00 !important;
+  box-shadow: 0 8px 24px rgba(255, 140, 0, 0.2) !important;
+  transform: translateY(-2px);
+}
+
+.user-info-card .ant-card-body {
+  padding: 24px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.user-avatar-section {
+  text-align: center;
+  flex: 1;
+}
+
+.user-stats {
+  margin-top: auto;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+/* 当前套餐卡片 */
+.current-plan-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 2px solid rgba(255, 140, 0, 0.3) !important;
+  border-radius: 16px !important;
+  height: 100%;
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.current-plan-card:hover {
+  border-color: #FF8C00 !important;
+  box-shadow: 0 12px 32px rgba(255, 140, 0, 0.3) !important;
+  transform: translateY(-2px);
+}
+
+.current-plan-card .ant-card-body {
+  padding: 24px;
+  height: 100%;
+}
+
+.plan-header {
+  margin-bottom: 16px;
+}
+
+.plan-details {
+  margin: 16px 0;
+}
+
+.usage-section {
+  text-align: center;
+  padding: 20px;
+  background: rgba(255, 140, 0, 0.1);
+  border-radius: 12px;
+  border: 1px solid rgba(255, 140, 0, 0.2);
+}
+
+.usage-header {
+  margin-bottom: 12px;
+}
+
+.usage-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.usage-stat {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 4px;
+}
+
+.plan-actions {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* 下方作品Gallery - 70% */
+.works-section {
+  height: 70%;
+  display: flex;
+  flex-direction: column;
+}
+
+.works-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  padding: 0 4px;
+}
+
+.works-title {
+  display: flex;
+  align-items: center;
+}
+
+.works-gallery {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+/* 作品卡片样式 */
+.work-card {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 140, 0, 0.2) !important;
+  border-radius: 12px !important;
+  transition: all 0.3s ease;
+  height: 100%;
+  overflow: hidden;
+}
+
+.work-card:hover {
+  border-color: #FF8C00 !important;
+  box-shadow: 0 8px 24px rgba(255, 140, 0, 0.2) !important;
+  transform: translateY(-4px);
+}
+
+.work-card .ant-card-body {
+  padding: 12px !important;
+  background: rgba(26, 26, 26, 0.8);
+}
+
+.work-cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: 8px 8px 0 0;
+}
+
+.work-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.work-card:hover .work-overlay {
+  opacity: 1;
+}
+
+.work-info {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.work-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* 空状态样式 */
+.works-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 16px;
+  border: 2px dashed rgba(255, 140, 0, 0.3);
+}
+
+.works-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+}
+
+.works-loading .ant-spin-dot-item {
+  background-color: #FF8C00;
+}
+
+/* 套餐状态标签样式 */
+.ant-tag {
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+/* 按钮样式增强 */
+.profile-page .ant-btn {
+  border-radius: 8px;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.profile-page .ant-btn-primary {
+  background: linear-gradient(135deg, #FF8C00, #ff7a00);
+  border: none;
+  box-shadow: 0 2px 8px rgba(255, 140, 0, 0.3);
+}
+
+.profile-page .ant-btn-primary:hover {
+  background: linear-gradient(135deg, #e55a00, #FF8C00);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(255, 140, 0, 0.4);
+}
+
+/* 进度条自定义样式 */
+.profile-page .ant-progress-outer {
+  padding-right: 0;
+}
+
+.profile-page .ant-progress-inner {
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.profile-page .ant-progress-bg {
+  height: 8px !important;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #FF8C00, #ff7a00);
+  transition: all 0.3s ease;
+}
+
+/* 滚动条样式 */
+.works-gallery::-webkit-scrollbar {
+  width: 6px;
+}
+
+.works-gallery::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+.works-gallery::-webkit-scrollbar-thumb {
+  background: #FF8C00;
+  border-radius: 3px;
+}
+
+.works-gallery::-webkit-scrollbar-thumb:hover {
+  background: #e55a00;
+}
+
+/* 响应式设计 */
+@media (max-width: 1200px) {
+  .profile-container {
+    padding: 16px;
+  }
+  
+  .subscription-section {
+    height: auto;
+    margin-bottom: 20px;
+  }
+  
+  .works-section {
+    height: auto;
+    min-height: 60vh;
+  }
+}
+
+@media (max-width: 992px) {
+  .profile-page {
+    padding: 16px;
+  }
+  
+  .user-info-card .ant-card-body {
+    padding: 16px;
+  }
+  
+  .current-plan-card .ant-card-body {
+    padding: 16px;
+  }
+  
+  .usage-section {
+    padding: 16px;
+  }
+  
+  .works-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .profile-page {
+    padding: 12px;
+  }
+  
+  .profile-container {
+    height: auto;
+  }
+  
+  .subscription-section {
+    height: auto;
+  }
+  
+  .works-section {
+    height: auto;
+    min-height: 50vh;
+  }
+  
+  .works-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .plan-actions {
+    margin-top: 16px;
+  }
+  
+  .plan-actions .ant-btn {
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 576px) {
+  .work-card {
+    margin-bottom: 16px;
+  }
+  
+  .usage-section {
+    padding: 12px;
+  }
+  
+  .user-avatar-section {
+    margin-bottom: 16px;
+  }
+  
+  .stat-item {
+    font-size: 13px;
+  }
+}
+
+/* 动画效果 */
+@keyframes slideInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.profile-page .ant-card {
+  animation: slideInUp 0.6s ease-out;
+}
+
+.work-card {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.profile-page .ant-card:nth-child(1) { animation-delay: 0.1s; }
+.profile-page .ant-card:nth-child(2) { animation-delay: 0.2s; }
+.profile-page .ant-card:nth-child(3) { animation-delay: 0.3s; }
+
+/* 加载骨架屏样式 */
+.skeleton-card {
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.skeleton-card .ant-skeleton-title {
+  height: 20px;
+  margin-bottom: 16px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.skeleton-card .ant-skeleton-paragraph .ant-skeleton-paragraph-line {
+  height: 16px;
+  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* 深色主题的Antd组件覆盖 */
+.profile-page .ant-divider {
+  border-color: #404040;
+}
+
+.profile-page .ant-empty-description {
+  color: #8c8c8c;
+}
+
+.profile-page .ant-image {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* 悬停效果增强 */
+.user-info-card:hover,
+.current-plan-card:hover,
+.work-card:hover {
+  backdrop-filter: blur(15px);
+}
+
+/* 玻璃态效果 */
+.user-info-card,
+.current-plan-card,
+.work-card {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* 文字选择颜色 */
+::selection {
+  background: rgba(255, 140, 0, 0.3);
+  color: white;
+}
+
+::-moz-selection {
+  background: rgba(255, 140, 0, 0.3);
+  color: white;
+} 

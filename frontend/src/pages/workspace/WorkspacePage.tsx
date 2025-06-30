@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Card, Typography, Space, Button, message, Modal, Empty } from 'antd';
-import { ReloadOutlined, SettingOutlined } from '@ant-design/icons';
+import { Row, Col, Card, Typography, Space, Button, message, Modal, Empty, Divider } from 'antd';
+import { ReloadOutlined, ThunderboltOutlined, VideoCameraOutlined, RocketOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import VideoGenerationForm, { VideoGenerationFormData } from '../../components/forms/VideoGenerationForm';
 import VideoTaskCard from '../../components/video/VideoTaskCard';
@@ -8,8 +8,9 @@ import VideoPlayer from '../../components/video/VideoPlayer';
 import PageLayout from '../../components/layout/PageLayout';
 import { VideoTask } from '../../types/video';
 import api from '../../services/api';
+import './WorkspacePage.css';
 
-const { Title, Text } = Typography;
+const { Title, Text, Paragraph } = Typography;
 
 const WorkspacePage: React.FC = () => {
   const { t } = useTranslation();
@@ -234,133 +235,154 @@ const WorkspacePage: React.FC = () => {
 
   return (
     <PageLayout>
-      <div style={{ 
-        padding: '24px', 
-        height: '100vh', 
-        overflow: 'hidden',
-        backgroundColor: '#f5f5f5' 
-      }}>
+      <div className="workspace-page">
         {/* 页面头部 */}
-        <div style={{ 
-          marginBottom: '24px', 
-          display: 'flex', 
-          justifyContent: 'space-between', 
-          alignItems: 'center' 
-        }}>
-          <div>
-            <Title level={2} style={{ margin: 0 }}>
-              {t('视频工作台')}
-            </Title>
-            <Text type="secondary">
-              {t('在这里创建和管理您的视频生成任务')}
-            </Text>
+        <div className="workspace-header">
+          <div className="header-content">
+            <div className="header-title">
+              <RocketOutlined className="header-icon" />
+              <div>
+                <Title level={2} className="page-title">
+                  {t('AI视频工作台')}
+                </Title>
+                <Text className="page-subtitle">
+                  {t('文本转视频 • 图片转视频 • 15种运镜效果')}
+                </Text>
+              </div>
+            </div>
+            
+            <div className="header-actions">
+              <div className="credits-info">
+                <ThunderboltOutlined style={{ color: '#FF8C00', marginRight: 4 }} />
+                <Text style={{ color: '#FF8C00', fontWeight: 'bold' }}>
+                  {userCredits} 积分
+                </Text>
+              </div>
+              <Button 
+                icon={<ReloadOutlined />} 
+                onClick={refreshTaskList}
+                className="refresh-btn"
+              >
+                {t('刷新')}
+              </Button>
+              <Button 
+                type={autoRefresh ? 'primary' : 'default'}
+                onClick={() => setAutoRefresh(!autoRefresh)}
+                className="auto-refresh-btn"
+              >
+                {autoRefresh ? t('自动刷新: 开') : t('自动刷新: 关')}
+              </Button>
+            </div>
           </div>
-          
-          <Space>
-            <Button 
-              icon={<ReloadOutlined />} 
-              onClick={refreshTaskList}
-            >
-              {t('刷新')}
-            </Button>
-            <Button 
-              icon={<SettingOutlined />}
-              onClick={() => setAutoRefresh(!autoRefresh)}
-              type={autoRefresh ? 'primary' : 'default'}
-            >
-              {autoRefresh ? t('自动刷新: 开') : t('自动刷新: 关')}
-            </Button>
-          </Space>
         </div>
 
         {/* 主要内容区域 */}
-        <Row gutter={24} style={{ height: 'calc(100vh - 120px)' }}>
-          {/* 左侧输入区 - 45% */}
-          <Col span={11} style={{ height: '100%' }}>
-            <div style={{ 
-              height: '100%', 
-              overflowY: 'auto',
-              paddingRight: '8px'
-            }}>
-              <VideoGenerationForm
-                onSubmit={handleVideoGeneration}
-                loading={formLoading}
-                availableModels={availableModels}
-                userCredits={userCredits}
-                creditCost={30}
-              />
-            </div>
-          </Col>
+        <div className="workspace-content">
+          <Row gutter={24} style={{ height: '100%' }}>
+            {/* 左侧输入区 - 45% */}
+            <Col span={11} className="input-section">
+              <Card className="input-card" title={
+                <div className="card-header">
+                  <VideoCameraOutlined className="card-icon" />
+                  <span>视频生成设置</span>
+                </div>
+              }>
+                <VideoGenerationForm
+                  onSubmit={handleVideoGeneration}
+                  loading={formLoading}
+                  availableModels={availableModels}
+                  userCredits={userCredits}
+                  creditCost={30}
+                />
+              </Card>
+            </Col>
 
-          {/* 右侧任务队列 - 55% */}
-          <Col span={13} style={{ height: '100%' }}>
-            <Card 
-              title={
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <div>
-                    <Title level={4} style={{ margin: 0 }}>
-                      {t('任务队列')}
-                    </Title>
-                    <Text type="secondary" style={{ fontSize: '12px' }}>
-                      {t('总计')}: {tasks.length} | {t('处理中')}: {getProcessingTasksCount()}
-                    </Text>
-                  </div>
-                  
-                  {queueInfo && (
-                    <div style={{ textAlign: 'right', fontSize: '12px' }}>
+            {/* 右侧任务队列 - 55% */}
+            <Col span={13} className="output-section">
+              <Card 
+                className="queue-card"
+                title={
+                  <div className="queue-header">
+                    <div className="queue-title">
+                      <VideoCameraOutlined className="card-icon" />
                       <div>
-                        <Text type="secondary">{t('队列长度')}: </Text>
-                        <Text>{queueInfo.current_queue_length}</Text>
-                      </div>
-                      <div>
-                        <Text type="secondary">{t('预计等待')}: </Text>
-                        <Text>{queueInfo.estimated_wait_time}min</Text>
+                        <span className="queue-title-text">{t('任务队列')}</span>
+                        <div className="queue-stats">
+                          <Text className="queue-stat">
+                            {t('总计')}: <span className="stat-number">{tasks.length}</span>
+                          </Text>
+                          <Divider type="vertical" />
+                          <Text className="queue-stat">
+                            {t('处理中')}: <span className="stat-number processing">{getProcessingTasksCount()}</span>
+                          </Text>
+                        </div>
                       </div>
                     </div>
-                  )}
-                </div>
-              }
-              style={{ height: '100%' }}
-              bodyStyle={{ 
-                height: 'calc(100% - 80px)', 
-                overflowY: 'auto',
-                padding: '16px'
-              }}
-            >
-              {tasks.length > 0 ? (
-                <div>
-                  {tasks.map(task => (
-                    <VideoTaskCard
-                      key={task.id}
-                      task={task}
-                      onPlay={handlePlayVideo}
-                      onDownload={handleDownloadVideo}
-                      onDelete={handleDeleteTask}
-                      onRefresh={handleRefreshTask}
-                      onPreview={handlePreviewVideo}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <Empty
-                  description={t('暂无任务')}
-                  image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  style={{ 
-                    display: 'flex', 
-                    flexDirection: 'column', 
-                    justifyContent: 'center', 
-                    alignItems: 'center',
-                    height: '100%'
-                  }}
-                >
-                  <Button type="primary" onClick={() => window.location.reload()}>
-                    {t('创建第一个视频')}
-                  </Button>
-                </Empty>
-              )}
-            </Card>
-          </Col>
-        </Row>
+                    
+                    {queueInfo && (
+                      <div className="queue-info">
+                        <div className="queue-info-item">
+                          <Text className="queue-info-label">{t('队列长度')}: </Text>
+                          <Text className="queue-info-value">{queueInfo.current_queue_length}</Text>
+                        </div>
+                        <div className="queue-info-item">
+                          <Text className="queue-info-label">{t('预计等待')}: </Text>
+                          <Text className="queue-info-value">{queueInfo.estimated_wait_time}min</Text>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                }
+                bodyStyle={{ 
+                  height: 'calc(100% - 80px)', 
+                  overflowY: 'auto',
+                  padding: '16px'
+                }}
+              >
+                {tasks.length > 0 ? (
+                  <div className="task-list">
+                    {tasks.map(task => (
+                      <VideoTaskCard
+                        key={task.id}
+                        task={task}
+                        onPlay={handlePlayVideo}
+                        onDownload={handleDownloadVideo}
+                        onDelete={handleDeleteTask}
+                        onRefresh={handleRefreshTask}
+                        onPreview={handlePreviewVideo}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state">
+                    <Empty
+                      image={<VideoCameraOutlined className="empty-icon" />}
+                      description={
+                        <div className="empty-description">
+                          <Title level={4} className="empty-title">
+                            {t('还没有视频任务')}
+                          </Title>
+                          <Paragraph className="empty-text">
+                            {t('开始创建您的第一个AI视频吧！')}
+                          </Paragraph>
+                        </div>
+                      }
+                    >
+                      <Button 
+                        type="primary" 
+                        icon={<RocketOutlined />}
+                        className="create-first-btn"
+                        onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                      >
+                        {t('创建第一个视频')}
+                      </Button>
+                    </Empty>
+                  </div>
+                )}
+              </Card>
+            </Col>
+          </Row>
+        </div>
 
         {/* 视频播放器模态框 */}
         <Modal
@@ -370,6 +392,7 @@ const WorkspacePage: React.FC = () => {
           footer={null}
           width={800}
           centered
+          className="video-player-modal"
         >
           {currentVideo && (
             <VideoPlayer
