@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Card, Typography, Space, Button, message, Modal, Empty, Divider } from 'antd';
+import { Row, Col, Card, Typography, Button, message, Modal, Empty, Divider } from 'antd';
 import { ReloadOutlined, ThunderboltOutlined, VideoCameraOutlined, RocketOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import VideoGenerationForm, { VideoGenerationFormData } from '../../components/forms/VideoGenerationForm';

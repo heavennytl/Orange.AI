@@ -169,7 +169,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
     if (planName === 'Free') {
       navigate('/auth/register');
     } else {
-      navigate('/pricing');
+              // 滚动到当前页面的pricing区域
+        const pricingSection = document.getElementById('pricing-section');
+        if (pricingSection) {
+          pricingSection.scrollIntoView({ behavior: 'smooth' });
+        }
     }
   };
 

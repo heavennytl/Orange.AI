@@ -13,9 +13,6 @@ import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 import WorkspacePage from './pages/workspace/WorkspacePage';
 import { LandingPage } from './pages/home/LandingPage';
 import ProfilePage from './pages/profile/ProfilePage';
-import SubscriptionManagePage from './pages/profile/SubscriptionManagePage';
-import PricingPage from './pages/pricing/PricingPage';
-import SubscriptionPage from './pages/pricing/SubscriptionPage';
 import './App.css';
 
 // Orange.ai 主题配置
@@ -47,6 +44,13 @@ const orangeTheme = {
     Select: {
       colorBgContainer: '#2a2a2a',
       colorBorder: '#404040',
+    },
+    Tabs: {
+      cardBg: '#1a1a1a',
+      itemColor: '#cccccc',
+      itemSelectedColor: '#FF8C00',
+      itemHoverColor: '#FF8C00',
+      inkBarColor: '#FF8C00',
     },
   },
 };
@@ -104,11 +108,14 @@ function App() {
             <Route path="/auth/forgot-password" element={<ResetPasswordPage />} />
             <Route path="/workspace" element={<WorkspacePage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/subscription" element={<SubscriptionManagePage />} />
-            <Route path="/profile/subscription" element={<SubscriptionManagePage />} />
-            <Route path="/pricing" element={<PricingPage />} />
-            <Route path="/subscription/success" element={<SubscriptionPage />} />
-            <Route path="/subscription/cancel" element={<SubscriptionPage />} />
+            {/* 兼容旧的订阅路由，重定向到profile页面的subscription tab */}
+            <Route path="/subscription" element={<Navigate to="/profile#subscription" replace />} />
+            <Route path="/profile/subscription" element={<Navigate to="/profile#subscription" replace />} />
+            {/* 兼容旧的定价路由，重定向到首页pricing section */}
+            <Route path="/pricing" element={<Navigate to="/#pricing-section" replace />} />
+            {/* 支付相关路由重定向到profile页面 */}
+            <Route path="/subscription/success" element={<Navigate to="/profile#subscription" replace />} />
+            <Route path="/subscription/cancel" element={<Navigate to="/profile#subscription" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>

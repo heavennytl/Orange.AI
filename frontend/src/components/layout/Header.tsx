@@ -109,7 +109,6 @@ const Header: React.FC<HeaderProps> = ({
     const path = location.pathname;
     if (path === '/' || path === '/home') return 'home';
     if (path === '/workspace') return 'workspace';
-    if (path === '/pricing') return 'pricing';
     if (path === '/profile') return 'profile';
     return '';
   };
@@ -154,7 +153,7 @@ const Header: React.FC<HeaderProps> = ({
       <Menu.Item key="profile" icon={<UserOutlined />} onClick={() => navigate('/profile')}>
         个人资料
       </Menu.Item>
-      <Menu.Item key="subscription" icon={<CrownOutlined />} onClick={() => navigate('/subscription')}>
+      <Menu.Item key="subscription" icon={<CrownOutlined />} onClick={() => navigate('/profile#subscription')}>
         订阅管理
       </Menu.Item>
       <Menu.Divider />
@@ -255,9 +254,9 @@ const Header: React.FC<HeaderProps> = ({
             icon={<DollarOutlined />}
             onClick={handlePricingClick}
             style={{ 
-              color: getActiveMenuItem() === 'pricing' ? '#FF8C00' : '#ffffff',
+              color: '#ffffff',
               fontSize: 16,
-              fontWeight: getActiveMenuItem() === 'pricing' ? 'bold' : 'normal',
+              fontWeight: 'normal',
               height: 40,
               display: 'flex',
               alignItems: 'center'
