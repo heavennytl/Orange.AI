@@ -1,11 +1,9 @@
 import React, { useState } from 'react';
-import { Card, Layout } from 'antd';
+import { Card } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import RegisterForm from '../../components/forms/RegisterForm';
-import LanguageSwitcher from '../../components/layout/LanguageSwitcher';
+import PageLayout from '../../components/layout/PageLayout';
 import { authService } from '../../services/authService';
-
-const { Content } = Layout;
 
 const RegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
@@ -40,23 +38,14 @@ const RegisterPage: React.FC = () => {
   };
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#000' }}>
-      <Content style={{ 
+    <PageLayout showHeader={false} showFooter={false}>
+      <div style={{ 
         display: 'flex', 
         justifyContent: 'center', 
         alignItems: 'center',
+        minHeight: '100vh',
         position: 'relative'
       }}>
-        {/* 语言切换器 */}
-        <div style={{ 
-          position: 'absolute', 
-          top: 24, 
-          right: 24,
-          zIndex: 1000
-        }}>
-          <LanguageSwitcher />
-        </div>
-
         {/* 注册卡片 */}
         <Card
           style={{
@@ -82,8 +71,8 @@ const RegisterPage: React.FC = () => {
           background: 'radial-gradient(circle at 80% 50%, rgba(255, 140, 0, 0.1) 0%, transparent 50%)',
           pointerEvents: 'none'
         }} />
-      </Content>
-    </Layout>
+      </div>
+    </PageLayout>
   );
 };
 

@@ -87,7 +87,7 @@ frontend/src/
 ├── pages/              # 页面组件
 │   ├── auth/          # 认证相关
 │   ├── home/          # 首页
-│   ├── dashboard/     # 工作台
+│   ├── workspace/     # 工作台
 │   ├── pricing/       # 订阅套餐
 │   └── profile/       # 用户中心
 ├── hooks/              # 自定义Hook

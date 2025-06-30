@@ -18,15 +18,14 @@ import {
 import { 
   SendOutlined, 
   PictureOutlined, 
-  UploadOutlined,
-  InfoCircleOutlined 
+  UploadOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { RcFile } from 'antd/es/upload';
 import CameraMovementSelector from '../video/CameraMovementSelector';
 import { CameraMovement } from '../../constants/cameraMovements';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 const { TabPane } = Tabs;
 const { TextArea } = Input;
 const { Option } = Select;

@@ -76,12 +76,12 @@ const PricingPage: React.FC = () => {
 
   const getPrice = (tier: SubscriptionTierConfig) => {
     if (tier.tier === SubscriptionTier.FREE) {
-      return { price: 0, period: t('pricing.free') };
+      return { price: 0, period: t('pricing.free'), savings: 0 };
     }
     
     const price = isYearly ? tier.price_yearly : tier.price_monthly;
     const period = isYearly ? t('pricing.year') : t('pricing.month');
-    const savings = isYearly 
+    const savings = isYearly && tier.price_monthly && tier.price_yearly
       ? Math.round(((tier.price_monthly * 12 - tier.price_yearly) / (tier.price_monthly * 12)) * 100)
       : 0;
 
@@ -215,7 +215,7 @@ const PricingPage: React.FC = () => {
                     
                     {tier.tier === SubscriptionTier.FREE && (
                       <Text type="secondary">
-                        {tier.lifetime_videos} {t('pricing.lifetimeVideos')}
+                        {tier.lifetime_quota} {t('pricing.lifetimeVideos')}
                       </Text>
                     )}
                   </div>

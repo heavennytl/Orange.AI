@@ -1,11 +1,10 @@
-import React, { useState } from 'react';
-import { Form, Input, Button, Typography, message, Select } from 'antd';
+import React from 'react';
+import { Form, Input, Button, Typography, message } from 'antd';
 import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
 const { Title, Text } = Typography;
-const { Option } = Select;
 
 interface RegisterFormProps {
   onSubmit: (values: { 
@@ -27,7 +26,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSubmit, loading = false }
         email: values.email,
         password: values.password,
         fullName: values.fullName,
-        language: values.language || i18n.language
+        language: i18n.language // 直接使用当前页面语言设置
       });
       message.success(t('auth.registerSuccess'));
     } catch (error: any) {
@@ -52,9 +51,6 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSubmit, loading = false }
         layout="vertical"
         size="large"
         autoComplete="off"
-        initialValues={{
-          language: i18n.language
-        }}
       >
         <Form.Item
           name="fullName"
@@ -124,15 +120,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSubmit, loading = false }
           />
         </Form.Item>
 
-        <Form.Item
-          name="language"
-          label={t('profile.language')}
-        >
-          <Select placeholder={t('profile.language')}>
-            <Option value="en">🇺🇸 English</Option>
-            <Option value="zh">🇨🇳 中文</Option>
-          </Select>
-        </Form.Item>
+
 
         <Form.Item>
           <Button
@@ -144,7 +132,9 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSubmit, loading = false }
               height: 48,
               backgroundColor: '#FF8C00',
               borderColor: '#FF8C00',
-              fontSize: 16
+              fontSize: 16,
+              color: '#ffffff',
+              fontWeight: 'bold'
             }}
           >
             {t('auth.createAccount')}

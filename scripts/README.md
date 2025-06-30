@@ -92,6 +92,16 @@ sudo ./scripts/deploy.sh
 ./scripts/service_manager.sh backup     # 定期备份
 ```
 
+### 前端服务自动端口清理
+所有前端服务的启动和重启操作都会自动清理3000端口占用，确保服务能正常启动：
+```bash
+# 这些命令都会自动清理3000端口占用
+sudo ./scripts/service_manager.sh start frontend
+sudo ./scripts/service_manager.sh restart frontend
+sudo ./scripts/service_manager.sh start-all
+sudo ./scripts/service_manager.sh restart-all
+```
+
 ### 日常运维
 ```bash
 # 重启特定服务

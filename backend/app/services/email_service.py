@@ -26,8 +26,8 @@ class EmailService:
             msg.attach(MIMEText(body, "html"))
 
             # 连接SMTP服务器并发送邮件
-            server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT)
-            server.starttls()
+            # 使用SMTP_SSL因为端口465需要SSL连接
+            server = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT)
             server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
             text = msg.as_string()
             server.sendmail(settings.SMTP_USER, to_email, text)

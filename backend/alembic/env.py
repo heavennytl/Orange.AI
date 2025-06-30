@@ -15,10 +15,10 @@ from app.database import Base  # noqa: E402
 from app.config import settings  # noqa: E402
 
 # 确保所有模型都被导入，这样alembic才能检测到它们
-from app.models import user  # noqa: E402
-from app.models import subscription  # noqa: E402
-from app.models import payment  # noqa: E402
-from app.models import video_task  # noqa: E402
+from app.models import user  # noqa: E402, F401
+from app.models import subscription  # noqa: E402, F401
+from app.models import payment  # noqa: E402, F401
+from app.models import video_task  # noqa: E402, F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

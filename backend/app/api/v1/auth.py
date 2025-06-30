@@ -56,6 +56,25 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 
+class ForgotPasswordRequest(BaseModel):
+    """忘记密码请求模型"""
+
+    email: EmailStr
+
+
+class VerifyEmailRequest(BaseModel):
+    """邮箱验证请求模型"""
+
+    token: str
+
+
+class ResetPasswordRequest(BaseModel):
+    """重置密码请求模型"""
+
+    token: str
+    new_password: str
+
+
 @router.post("/register", response_model=dict)
 def register(user_data: UserRegister, db: Session = Depends(get_db)):
     """用户注册"""
@@ -144,13 +163,13 @@ def get_current_user(
 
 
 @router.post("/verify-email")
-def verify_email(token: str, db: Session = Depends(get_db)):
+def verify_email(request: VerifyEmailRequest, db: Session = Depends(get_db)):
     """邮箱验证"""
     auth_service = AuthBusinessService(db)
 
     try:
         # 验证令牌
-        payload = AuthService.verify_token(token, "email_verify")
+        payload = AuthService.verify_token(request.token, "email_verify")
         email = payload.get("email")
         if not email:
             raise HTTPException(
@@ -158,7 +177,11 @@ def verify_email(token: str, db: Session = Depends(get_db)):
             )
 
         # 验证邮箱
-        auth_service.verify_user_email(email)
+        success = auth_service.verify_user_email(email)
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+            )
 
         return {"message": "Email verified successfully"}
     except Exception:
@@ -169,15 +192,17 @@ def verify_email(token: str, db: Session = Depends(get_db)):
 
 
 @router.post("/forgot-password")
-def forgot_password(email: EmailStr, db: Session = Depends(get_db)):
+def forgot_password(
+    request: ForgotPasswordRequest, db: Session = Depends(get_db)
+):
     """忘记密码"""
     auth_service = AuthBusinessService(db)
 
     # 检查用户是否存在
-    user = auth_service.get_user_by_email(email)
+    user = auth_service.get_user_by_email(request.email)
     if user:
         # 发送密码重置邮件
-        auth_service.send_password_reset(email)
+        auth_service.send_password_reset(request.email)
 
     # 无论用户是否存在都返回成功，避免暴露用户信息
     return {
@@ -187,14 +212,14 @@ def forgot_password(email: EmailStr, db: Session = Depends(get_db)):
 
 @router.post("/reset-password")
 def reset_password(
-    token: str, new_password: str, db: Session = Depends(get_db)
+    request: ResetPasswordRequest, db: Session = Depends(get_db)
 ):
     """重置密码"""
     auth_service = AuthBusinessService(db)
 
     try:
         # 验证令牌
-        payload = AuthService.verify_token(token, "password_reset")
+        payload = AuthService.verify_token(request.token, "password_reset")
         email = payload.get("email")
         if not email:
             raise HTTPException(
@@ -202,7 +227,11 @@ def reset_password(
             )
 
         # 重置密码
-        auth_service.reset_user_password(email, new_password)
+        success = auth_service.reset_user_password(email, request.new_password)
+        if not success:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+            )
 
         return {"message": "Password reset successfully"}
     except Exception:

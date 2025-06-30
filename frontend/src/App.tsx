@@ -1,10 +1,21 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
 import { useTranslation } from 'react-i18next';
+import { useDispatch, useSelector } from 'react-redux';
+import { RootState } from './store';
+import { loginSuccess, logout } from './store/authSlice';
+import { authService } from './services/authService';
 
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import WorkspacePage from './pages/workspace/WorkspacePage';
+import { LandingPage } from './pages/home/LandingPage';
+import ProfilePage from './pages/profile/ProfilePage';
+import SubscriptionManagePage from './pages/profile/SubscriptionManagePage';
+import PricingPage from './pages/pricing/PricingPage';
+import SubscriptionPage from './pages/pricing/SubscriptionPage';
 import './App.css';
 
 // Orange.ai 主题配置
@@ -20,7 +31,10 @@ const orangeTheme = {
   },
   components: {
     Button: {
-      primaryColor: '#FF8C00',
+      // 确保按钮文字颜色正确显示
+      colorText: '#ffffff',
+      colorTextLightSolid: '#ffffff',
+      primaryColor: '#ffffff',
     },
     Card: {
       headerBg: '#1a1a1a',
@@ -39,16 +53,63 @@ const orangeTheme = {
 
 function App() {
   const { i18n } = useTranslation();
+  const dispatch = useDispatch();
+  const authState = useSelector((state: RootState) => state.auth);
+
+  // 应用启动时初始化认证状态
+  useEffect(() => {
+    const initializeAuth = async () => {
+      const token = localStorage.getItem('accessToken');
+      
+      if (token && !authState.user) {
+        try {
+          // 验证token并获取用户信息
+          const userInfo = await authService.getCurrentUser();
+          dispatch(loginSuccess({
+            user: {
+              id: userInfo.id,
+              email: userInfo.email,
+              fullName: userInfo.full_name,
+              language: userInfo.language
+            },
+            token: token
+          }));
+          
+          // 根据用户语言设置界面语言
+          if (userInfo.language !== i18n.language) {
+            i18n.changeLanguage(userInfo.language);
+          }
+        } catch (error) {
+          console.error('Token验证失败，清除登录状态:', error);
+          // Token无效，清除所有登录信息
+          dispatch(logout());
+        }
+      }
+    };
+
+    initializeAuth();
+  }, [dispatch, i18n, authState.user]);
 
   return (
     <ConfigProvider theme={orangeTheme}>
       <Router>
         <div className="App">
           <Routes>
-            <Route path="/" element={<Navigate to="/auth/login" replace />} />
+            <Route path="/" element={<LandingPage />} />
+            <Route path="/home" element={<LandingPage />} />
             <Route path="/auth/login" element={<LoginPage />} />
             <Route path="/auth/register" element={<RegisterPage />} />
-            <Route path="*" element={<Navigate to="/auth/login" replace />} />
+            <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/auth/forgot-password" element={<ResetPasswordPage />} />
+            <Route path="/workspace" element={<WorkspacePage />} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/subscription" element={<SubscriptionManagePage />} />
+            <Route path="/profile/subscription" element={<SubscriptionManagePage />} />
+            <Route path="/pricing" element={<PricingPage />} />
+            <Route path="/subscription/success" element={<SubscriptionPage />} />
+            <Route path="/subscription/cancel" element={<SubscriptionPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
       </Router>
@@ -56,4 +117,5 @@ function App() {
   );
 }
 
-export default App; 
+export default App;
+

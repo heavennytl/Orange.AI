@@ -68,9 +68,9 @@ class AuthBusinessService:
         """根据ID获取用户"""
         return self.db.query(User).filter(User.id == user_id).first()
 
-    def verify_user_email(self, user_id: int) -> bool:
+    def verify_user_email(self, email: str) -> bool:
         """验证用户邮箱"""
-        user = self.get_user_by_id(user_id)
+        user = self.get_user_by_email(email)
         if not user:
             return False
 
@@ -78,9 +78,9 @@ class AuthBusinessService:
         self.db.commit()
         return True
 
-    def reset_user_password(self, user_id: int, new_password: str) -> bool:
+    def reset_user_password(self, email: str, new_password: str) -> bool:
         """重置用户密码"""
-        user = self.get_user_by_id(user_id)
+        user = self.get_user_by_email(email)
         if not user:
             return False
 
@@ -91,12 +91,16 @@ class AuthBusinessService:
 
     def send_email_verification(self, email: str) -> bool:
         """发送邮箱验证邮件"""
-        # TODO: 生成验证令牌
-        token = "dummy_token"
+        from app.core.auth import AuthService
+
+        # 生成邮箱验证令牌
+        token = AuthService.create_email_verification_token(email)
         return EmailService.send_email_verification(email, token)
 
     def send_password_reset(self, email: str) -> bool:
         """发送密码重置邮件"""
-        # TODO: 生成重置令牌
-        token = "dummy_token"
+        from app.core.auth import AuthService
+
+        # 生成密码重置令牌
+        token = AuthService.create_password_reset_token(email)
         return EmailService.send_password_reset(email, token)

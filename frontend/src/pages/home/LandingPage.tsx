@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Row, Col, Typography, Space, Card, Tag, Divider } from 'antd';
+import { Button, Row, Col, Typography, Space, Card, Tag } from 'antd';
 import {
   PlayCircleOutlined,
   RocketOutlined,
@@ -8,11 +8,11 @@ import {
   ThunderboltOutlined,
   GiftOutlined,
   CrownOutlined,
-  FireOutlined,
   CheckCircleOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import PageLayout from '../../components/layout/PageLayout';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -21,6 +21,21 @@ interface LandingPageProps {}
 export const LandingPage: React.FC<LandingPageProps> = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+
+  // 处理URL参数，自动滚动到指定区域
+  React.useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const section = urlParams.get('section');
+    
+    if (section === 'pricing') {
+      setTimeout(() => {
+        const pricingSection = document.getElementById('pricing-section');
+        if (pricingSection) {
+          pricingSection.scrollIntoView({ behavior: 'smooth' });
+        }
+      }, 500); // 等待页面加载完成
+    }
+  }, []);
 
   const features = [
     {
@@ -123,7 +138,15 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   ];
 
   const handleGetStarted = () => {
-    navigate('/register');
+    // 检查用户是否已登录
+    const token = localStorage.getItem('accessToken');
+    if (token) {
+      // 已登录，跳转到工作台
+      navigate('/workspace');
+    } else {
+      // 未登录，跳转到注册页
+      navigate('/register');
+    }
   };
 
   const handleSubscribe = (planName: string) => {
@@ -135,7 +158,8 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   };
 
   return (
-    <div style={{ overflow: 'hidden' }}>
+    <PageLayout showFooter={true}>
+      <div style={{ overflow: 'hidden' }}>
       {/* Hero Section */}
       <section style={{ 
         background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -180,43 +204,23 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
             {t('基于MiniMax最新AI模型，支持文本转视频、图片转视频，15种专业运镜效果，打造您的专属视频内容')}
           </Paragraph>
           
-          <Space size="large">
-            <Button 
-              type="primary" 
-              size="large"
-              icon={<RocketOutlined />}
-              onClick={handleGetStarted}
-              style={{
-                height: 56,
-                padding: '0 40px',
-                fontSize: '18px',
-                borderRadius: 28,
-                background: '#ff6b35',
-                borderColor: '#ff6b35',
-                boxShadow: '0 8px 24px rgba(255, 107, 53, 0.3)'
-              }}
-            >
-              {t('免费开始创作')}
-            </Button>
-            
-            <Button 
-              size="large"
-              icon={<PlayCircleOutlined />}
-              onClick={() => navigate('/workspace')}
-              style={{
-                height: 56,
-                padding: '0 40px',
-                fontSize: '18px',
-                borderRadius: 28,
-                borderColor: 'white',
-                color: 'white',
-                background: 'rgba(255,255,255,0.1)',
-                backdropFilter: 'blur(10px)'
-              }}
-            >
-              {t('查看演示')}
-            </Button>
-          </Space>
+          <Button 
+            type="primary" 
+            size="large"
+            icon={<RocketOutlined />}
+            onClick={handleGetStarted}
+            style={{
+              height: 56,
+              padding: '0 40px',
+              fontSize: '18px',
+              borderRadius: 28,
+              background: '#ff6b35',
+              borderColor: '#ff6b35',
+              boxShadow: '0 8px 24px rgba(255, 107, 53, 0.3)'
+            }}
+          >
+            {t('免费开始创作')}
+          </Button>
         </div>
       </section>
 
@@ -261,7 +265,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       </section>
 
       {/* Pricing Section */}
-      <section style={{ padding: '100px 0' }}>
+      <section id="pricing-section" style={{ padding: '100px 0' }}>
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px' }}>
           <div style={{ textAlign: 'center', marginBottom: 80 }}>
             <Title level={2} style={{ marginBottom: 16 }}>
@@ -446,6 +450,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           </Space>
         </div>
       </section>
-    </div>
+      </div>
+    </PageLayout>
   );
 };

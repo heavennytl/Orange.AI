@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Form, Input, Button, Checkbox, Typography, message } from 'antd';
-import { UserOutlined, LockOutlined, MailOutlined } from '@ant-design/icons';
+import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -97,7 +97,9 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
               height: 48,
               backgroundColor: '#FF8C00',
               borderColor: '#FF8C00',
-              fontSize: 16
+              fontSize: 16,
+              color: '#ffffff',
+              fontWeight: 'bold'
             }}
           >
             {t('auth.signIn')}

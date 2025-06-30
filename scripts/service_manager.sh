@@ -1,140 +1,227 @@
 #!/bin/bash
 
 # Orange.ai 服务管理脚本
-# ========================
-# 用于统一管理项目相关的所有服务
+# 用于统一管理前后端服务、Celery、Redis、PostgreSQL、Nginx等
 
-set -e
+# 项目路径
+PROJECT_DIR="/var/www/OrangeAI"
+BACKEND_DIR="$PROJECT_DIR/backend"
+FRONTEND_DIR="$PROJECT_DIR/frontend"
 
-# 颜色输出
+# 服务名称
+BACKEND_SERVICE="orangeai-backend"
+FRONTEND_SERVICE="orangeai-frontend"
+CELERY_SERVICE="orangeai-celery"
+
+# 颜色输出函数
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 BLUE='\033[0;34m'
-PURPLE='\033[0;35m'
-CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-# 项目配置
-PROJECT_DIR="/var/www/OrangeAI"
-SERVICES=(
-    "postgresql"
-    "redis-server"
-    "nginx"
-    "orangeai-backend"
-    "orangeai-frontend"
-    "orangeai-celery"
-)
-
-# 日志函数
-log() {
-    echo -e "[$(date '+%Y-%m-%d %H:%M:%S')] ${GREEN}INFO${NC}: $1"
+print_info() {
+    echo -e "${BLUE}[INFO]${NC} $1"
 }
 
-warn() {
-    echo -e "[$(date '+%Y-%m-%d %H:%M:%S')] ${YELLOW}WARN${NC}: $1"
+print_success() {
+    echo -e "${GREEN}[SUCCESS]${NC} $1"
 }
 
-error() {
-    echo -e "[$(date '+%Y-%m-%d %H:%M:%S')] ${RED}ERROR${NC}: $1"
+print_warning() {
+    echo -e "${YELLOW}[WARNING]${NC} $1"
 }
 
-success() {
-    echo -e "[$(date '+%Y-%m-%d %H:%M:%S')] ${GREEN}SUCCESS${NC}: $1"
+print_error() {
+    echo -e "${RED}[ERROR]${NC} $1"
 }
 
-# 显示帮助信息
-show_help() {
-    echo -e "${CYAN}Orange.ai 服务管理工具${NC}"
-    echo ""
-    echo "用法: $0 [命令] [服务名]"
-    echo ""
-    echo -e "${YELLOW}命令:${NC}"
-    echo "  start     - 启动服务"
-    echo "  stop      - 停止服务"
-    echo "  restart   - 重启服务"
-    echo "  status    - 查看状态"
-    echo "  logs      - 查看日志"
-    echo "  health    - 健康检查"
-    echo "  backup    - 数据备份"
-    echo "  restore   - 数据恢复"
-    echo "  monitor   - 实时监控"
-    echo ""
-    echo -e "${YELLOW}服务名:${NC}"
-    echo "  all       - 所有服务"
-    echo "  backend   - 后端API服务"
-    echo "  frontend  - 前端Web服务"
-    echo "  celery    - 异步任务服务"
-    echo "  db        - PostgreSQL数据库"
-    echo "  redis     - Redis缓存"
-    echo "  nginx     - Nginx反向代理"
-    echo ""
-    echo -e "${YELLOW}示例:${NC}"
-    echo "  $0 start all          # 启动所有服务"
-    echo "  $0 restart backend    # 重启后端服务"
-    echo "  $0 status             # 查看所有服务状态"
-    echo "  $0 logs backend       # 查看后端日志"
-    echo "  $0 health             # 进行健康检查"
-    echo ""
-}
-
-# 检查权限
-check_permission() {
-    if [ "$EUID" -ne 0 ]; then
-        error "请使用root权限运行此脚本"
-        exit 1
+# 检查服务状态
+check_service_status() {
+    local service_name=$1
+    if systemctl is-active --quiet $service_name; then
+        echo -e "${GREEN}运行中${NC}"
+    else
+        echo -e "${RED}已停止${NC}"
     fi
 }
 
-# 获取服务的systemd名称
-get_service_name() {
-    local service=$1
-    case $service in
-        "backend")
-            echo "orangeai-backend"
-            ;;
-        "frontend")
-            echo "orangeai-frontend"
-            ;;
-        "celery")
-            echo "orangeai-celery"
-            ;;
-        "db")
-            echo "postgresql"
-            ;;
-        "redis")
-            echo "redis-server"
-            ;;
-        "nginx")
-            echo "nginx"
-            ;;
-        *)
-            echo $service
-            ;;
-    esac
+# 检查端口占用
+check_port() {
+    local port=$1
+    if netstat -tuln | grep -q ":$port "; then
+        echo -e "${GREEN}活跃${NC}"
+    else
+        echo -e "${RED}未使用${NC}"
+    fi
+}
+
+# 显示服务状态
+status() {
+    print_info "=== Orange.ai 服务状态 ==="
+    echo
+    
+    print_info "系统服务状态:"
+    echo "PostgreSQL:  $(check_service_status postgresql)"
+    echo "Redis:       $(check_service_status redis)"
+    echo "Nginx:       $(check_service_status nginx)"
+    echo
+    
+    print_info "应用服务状态:"
+    echo "后端API:     $(check_service_status $BACKEND_SERVICE)"
+    echo "前端Web:     $(check_service_status $FRONTEND_SERVICE)"
+    echo "Celery:      $(check_service_status $CELERY_SERVICE)"
+    echo
+    
+    print_info "端口使用状态:"
+    echo "5432 (PostgreSQL): $(check_port 5432)"
+    echo "6379 (Redis):      $(check_port 6379)"
+    echo "8000 (后端API):    $(check_port 8000)"
+    echo "3000 (前端Web):    $(check_port 3000)"
+    echo "80   (Nginx):      $(check_port 80)"
+    echo
+}
+
+# 清理3000端口占用
+cleanup_3000_port() {
+    local port_pids=$(netstat -tlnp 2>/dev/null | grep ":3000 " | awk '{print $7}' | cut -d'/' -f1 | grep -v -)
+    if [ -n "$port_pids" ]; then
+        print_info "清理3000端口占用进程..."
+        for pid in $port_pids; do
+            if [ -n "$pid" ] && [ "$pid" != "-" ]; then
+                kill -TERM $pid 2>/dev/null && print_info "已终止进程 $pid"
+            fi
+        done
+        sleep 1
+    fi
+}
+
+# 清理8000端口占用
+cleanup_8000_port() {
+    local port_pids=$(netstat -tlnp 2>/dev/null | grep ":8000 " | awk '{print $7}' | cut -d'/' -f1 | grep -v -)
+    if [ -n "$port_pids" ]; then
+        print_info "清理8000端口占用进程..."
+        for pid in $port_pids; do
+            if [ -n "$pid" ] && [ "$pid" != "-" ]; then
+                kill -TERM $pid 2>/dev/null && print_info "已终止进程 $pid"
+            fi
+        done
+        sleep 1
+    fi
+}
+
+# 等待端口绑定
+wait_for_port() {
+    local port=$1
+    local service_name=$2
+    local timeout=10
+    local count=0
+    
+    print_info "等待${service_name}端口${port}绑定..."
+    while [ $count -lt $timeout ]; do
+        if netstat -tuln | grep -q ":$port "; then
+            print_success "${service_name}端口${port}已绑定"
+            return 0
+        fi
+        sleep 1
+        count=$((count + 1))
+        echo -n "."
+    done
+    echo
+    print_warning "${service_name}端口${port}绑定超时，但服务可能仍在启动中"
+    return 1
+}
+
+# 构建前端
+build_frontend() {
+    print_info "开始构建前端应用..."
+    
+    # 检查前端目录是否存在
+    if [ ! -d "$FRONTEND_DIR" ]; then
+        print_error "前端目录不存在: $FRONTEND_DIR"
+        return 1
+    fi
+    
+    # 检查package.json是否存在
+    if [ ! -f "$FRONTEND_DIR/package.json" ]; then
+        print_error "package.json不存在: $FRONTEND_DIR/package.json"
+        return 1
+    fi
+    
+    # 切换到前端目录
+    cd "$FRONTEND_DIR" || {
+        print_error "无法切换到前端目录: $FRONTEND_DIR"
+        return 1
+    }
+    
+    # 检查node_modules是否存在，如果不存在则安装依赖
+    if [ ! -d "node_modules" ]; then
+        print_info "node_modules不存在，正在安装依赖..."
+        if ! npm install; then
+            print_error "依赖安装失败"
+            return 1
+        fi
+        print_success "依赖安装完成"
+    fi
+    
+    # 执行构建
+    print_info "正在构建前端应用（这可能需要几分钟）..."
+    if npm run build; then
+        print_success "前端构建完成"
+        
+        # 检查构建结果
+        if [ -d "build" ] && [ -f "build/index.html" ]; then
+            local build_time=$(stat -c %y build/index.html 2>/dev/null || date)
+            print_info "构建时间: $build_time"
+            return 0
+        else
+            print_error "构建似乎失败了，build目录或index.html不存在"
+            return 1
+        fi
+    else
+        print_error "前端构建失败"
+        return 1
+    fi
 }
 
 # 启动服务
 start_service() {
     local service=$1
-    local systemd_name=$(get_service_name $service)
     
-    log "启动服务: $service ($systemd_name)"
-    
-    if systemctl is-active --quiet $systemd_name; then
-        warn "服务 $service 已经在运行"
-        return 0
+    # 如果是前端服务，先构建并清理3000端口
+    if [ "$service" = "$FRONTEND_SERVICE" ]; then
+        cleanup_3000_port
+        
+        # 构建前端
+        print_info "前端服务启动前进行构建..."
+        if ! build_frontend; then
+            print_error "前端构建失败，无法启动服务"
+            return 1
+        fi
+        
+        # 返回项目根目录
+        cd "$PROJECT_DIR" || {
+            print_error "无法返回项目根目录"
+            return 1
+        }
+        
+    # 如果是后端服务，先清理8000端口
+    elif [ "$service" = "$BACKEND_SERVICE" ]; then
+        cleanup_8000_port
     fi
     
-    systemctl start $systemd_name
-    
-    # 等待服务启动
-    sleep 2
-    
-    if systemctl is-active --quiet $systemd_name; then
-        success "服务 $service 启动成功"
+    print_info "启动 $service..."
+    if systemctl start $service; then
+        print_success "$service 启动成功"
+        
+        # 对需要端口绑定的服务进行启动验证
+        if [ "$service" = "$BACKEND_SERVICE" ]; then
+            wait_for_port 8000 "后端API"
+        elif [ "$service" = "$FRONTEND_SERVICE" ]; then
+            wait_for_port 3000 "前端Web"
+        fi
     else
-        error "服务 $service 启动失败"
+        print_error "$service 启动失败"
         return 1
     fi
 }
@@ -142,24 +229,11 @@ start_service() {
 # 停止服务
 stop_service() {
     local service=$1
-    local systemd_name=$(get_service_name $service)
-    
-    log "停止服务: $service ($systemd_name)"
-    
-    if ! systemctl is-active --quiet $systemd_name; then
-        warn "服务 $service 未在运行"
-        return 0
-    fi
-    
-    systemctl stop $systemd_name
-    
-    # 等待服务停止
-    sleep 2
-    
-    if ! systemctl is-active --quiet $systemd_name; then
-        success "服务 $service 停止成功"
+    print_info "停止 $service..."
+    if systemctl stop $service; then
+        print_success "$service 停止成功"
     else
-        error "服务 $service 停止失败"
+        print_error "$service 停止失败"
         return 1
     fi
 }
@@ -167,355 +241,352 @@ stop_service() {
 # 重启服务
 restart_service() {
     local service=$1
-    local systemd_name=$(get_service_name $service)
     
-    log "重启服务: $service ($systemd_name)"
-    
-    systemctl restart $systemd_name
-    
-    # 等待服务重启
-    sleep 3
-    
-    if systemctl is-active --quiet $systemd_name; then
-        success "服务 $service 重启成功"
+    # 如果是前端服务，先停止服务、构建、清理3000端口
+    if [ "$service" = "$FRONTEND_SERVICE" ]; then
+        print_info "停止前端服务..."
+        systemctl stop $service 2>/dev/null
+        sleep 1
+        cleanup_3000_port
+        
+        # 构建前端
+        print_info "前端服务重启前进行构建..."
+        if ! build_frontend; then
+            print_error "前端构建失败，无法重启服务"
+            return 1
+        fi
+        
+        # 返回项目根目录
+        cd "$PROJECT_DIR" || {
+            print_error "无法返回项目根目录"
+            return 1
+        }
+        
+        print_info "启动 $service..."
+        if systemctl start $service; then
+            print_success "$service 重启成功"
+            wait_for_port 3000 "前端Web"
+        else
+            print_error "$service 重启失败"
+            return 1
+        fi
+    # 如果是后端服务，先停止服务并清理8000端口
+    elif [ "$service" = "$BACKEND_SERVICE" ]; then
+        print_info "停止后端服务..."
+        systemctl stop $service 2>/dev/null
+        sleep 1
+        cleanup_8000_port
+        print_info "启动 $service..."
+        if systemctl start $service; then
+            print_success "$service 重启成功"
+            wait_for_port 8000 "后端API"
+        else
+            print_error "$service 重启失败"
+            return 1
+        fi
     else
-        error "服务 $service 重启失败"
-        return 1
+        print_info "重启 $service..."
+        if systemctl restart $service; then
+            print_success "$service 重启成功"
+        else
+            print_error "$service 重启失败"
+            return 1
+        fi
     fi
 }
 
-# 查看服务状态
-show_status() {
-    local service=$1
+# 启动所有服务
+start_all() {
+    print_info "=== 启动所有服务 ==="
     
-    if [ "$service" = "all" ] || [ -z "$service" ]; then
-        echo -e "${CYAN}=== Orange.ai 服务状态总览 ===${NC}"
-        echo ""
-        
-        printf "%-20s %-10s %-15s %s\n" "服务名称" "状态" "启动时间" "描述"
-        echo "$(printf '%.60s' '────────────────────────────────────────────────────────────')"
-        
-        for svc in "${SERVICES[@]}"; do
-            local display_name=""
-            case $svc in
-                "orangeai-backend") display_name="后端API" ;;
-                "orangeai-frontend") display_name="前端Web" ;;
-                "orangeai-celery") display_name="异步任务" ;;
-                "postgresql") display_name="数据库" ;;
-                "redis-server") display_name="缓存服务" ;;
-                "nginx") display_name="反向代理" ;;
-            esac
-            
-            if systemctl is-active --quiet $svc; then
-                local status="${GREEN}运行中${NC}"
-                local uptime=$(systemctl show $svc --property=ActiveEnterTimestamp --value | cut -d' ' -f2-3 2>/dev/null || echo "未知")
-            else
-                local status="${RED}已停止${NC}"
-                local uptime="N/A"
-            fi
-            
-            printf "%-20s %-20s %-15s %s\n" "$svc" "$status" "$uptime" "$display_name"
-        done
-        
-    else
-        local systemd_name=$(get_service_name $service)
-        echo -e "${CYAN}=== $service 服务详细状态 ===${NC}"
-        systemctl status $systemd_name --no-pager
+    # 启动基础服务
+    start_service postgresql
+    start_service redis
+    
+    # 等待基础服务启动
+    sleep 2
+    
+    # 启动应用服务
+    start_service $BACKEND_SERVICE
+    start_service $CELERY_SERVICE
+    start_service $FRONTEND_SERVICE
+    start_service nginx
+    
+    echo
+    print_success "所有服务启动完成"
+    status
+}
+
+# 停止所有服务
+stop_all() {
+    print_info "=== 停止所有服务 ==="
+    
+    # 停止应用服务
+    stop_service nginx
+    stop_service $FRONTEND_SERVICE
+    stop_service $CELERY_SERVICE
+    stop_service $BACKEND_SERVICE
+    
+    # 停止基础服务（可选）
+    read -p "是否也停止PostgreSQL和Redis？(y/N): " -n 1 -r
+    echo
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        stop_service redis
+        stop_service postgresql
     fi
+    
+    print_success "服务停止完成"
+}
+
+# 重启所有服务
+restart_all() {
+    print_info "=== 重启所有服务 ==="
+    
+    # 重启应用服务
+    restart_service $BACKEND_SERVICE
+    restart_service $CELERY_SERVICE
+    restart_service $FRONTEND_SERVICE
+    restart_service nginx
+    
+    print_success "所有服务重启完成"
+    status
+}
+
+# 启动开发模式
+start_dev() {
+    print_info "=== 启动开发模式 ==="
+    
+    # 启动基础服务
+    start_service postgresql
+    start_service redis
+    
+    print_info "在开发模式下启动后端..."
+    cleanup_8000_port
+    cd $BACKEND_DIR
+    source venv/bin/activate
+    uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload &
+    BACKEND_PID=$!
+    
+    print_info "在开发模式下启动前端..."
+    cleanup_3000_port
+    cd $FRONTEND_DIR
+    npm start &
+    FRONTEND_PID=$!
+    
+    print_info "在开发模式下启动Celery..."
+    cd $BACKEND_DIR
+    celery -A app.tasks.video_tasks worker --loglevel=info &
+    CELERY_PID=$!
+    
+    print_success "开发环境启动完成"
+    print_info "后端API: http://localhost:8000"
+    print_info "前端Web: http://localhost:3000"
+    print_info "按 Ctrl+C 停止开发服务器"
+    
+    # 等待用户中断
+    trap "kill $BACKEND_PID $FRONTEND_PID $CELERY_PID 2>/dev/null; exit" INT
+    wait
 }
 
 # 查看日志
-show_logs() {
+logs() {
     local service=$1
-    local lines=${2:-50}
-    
-    if [ -z "$service" ] || [ "$service" = "all" ]; then
-        error "请指定要查看日志的服务名"
-        return 1
+    if [ -z "$service" ]; then
+        print_info "可用的日志选项:"
+        echo "  backend  - 后端服务日志"
+        echo "  frontend - 前端服务日志"
+        echo "  celery   - Celery任务日志"
+        echo "  nginx    - Nginx日志"
+        echo "  all      - 所有服务日志"
+        return
     fi
     
-    local systemd_name=$(get_service_name $service)
-    
-    echo -e "${CYAN}=== $service 最近 $lines 行日志 ===${NC}"
-    journalctl -u $systemd_name -n $lines --no-pager
-    
-    echo ""
-    echo -e "${YELLOW}实时日志命令: journalctl -u $systemd_name -f${NC}"
+    case $service in
+        backend)
+            journalctl -u $BACKEND_SERVICE -f
+            ;;
+        frontend)
+            journalctl -u $FRONTEND_SERVICE -f
+            ;;
+        celery)
+            journalctl -u $CELERY_SERVICE -f
+            ;;
+        nginx)
+            tail -f /var/log/nginx/access.log /var/log/nginx/error.log
+            ;;
+        all)
+            journalctl -u $BACKEND_SERVICE -u $FRONTEND_SERVICE -u $CELERY_SERVICE -f
+            ;;
+        *)
+            print_error "未知的日志选项: $service"
+            ;;
+    esac
 }
 
 # 健康检查
 health_check() {
-    echo -e "${CYAN}=== Orange.ai 健康检查 ===${NC}"
-    echo ""
+    print_info "=== 健康检查 ==="
     
-    local all_healthy=true
-    
-    # 检查系统服务
-    log "检查系统服务..."
-    for service in "${SERVICES[@]}"; do
-        if systemctl is-active --quiet $service; then
-            echo -e "  ✓ $service ${GREEN}正常${NC}"
-        else
-            echo -e "  ✗ $service ${RED}异常${NC}"
-            all_healthy=false
-        fi
-    done
-    
-    echo ""
-    
-    # 检查端口连接
-    log "检查端口连接..."
-    
-    # 数据库连接
-    if pg_isready -h localhost -p 5432 >/dev/null 2>&1; then
-        echo -e "  ✓ PostgreSQL (5432) ${GREEN}可连接${NC}"
+    # 检查后端API
+    print_info "检查后端API..."
+    if curl -s http://localhost:8000/health > /dev/null; then
+        print_success "后端API正常"
     else
-        echo -e "  ✗ PostgreSQL (5432) ${RED}连接失败${NC}"
-        all_healthy=false
+        print_error "后端API异常"
     fi
     
-    # Redis连接
-    if redis-cli ping >/dev/null 2>&1; then
-        echo -e "  ✓ Redis (6379) ${GREEN}可连接${NC}"
+    # 检查前端Web
+    print_info "检查前端Web..."
+    if curl -s http://localhost:3000 > /dev/null; then
+        print_success "前端Web正常"
     else
-        echo -e "  ✗ Redis (6379) ${RED}连接失败${NC}"
-        all_healthy=false
+        print_error "前端Web异常"
     fi
     
-    # HTTP服务检查
-    if curl -f -s http://localhost:8000/health >/dev/null 2>&1; then
-        echo -e "  ✓ 后端API (8000) ${GREEN}可访问${NC}"
+    # 检查数据库连接
+    print_info "检查数据库连接..."
+    if su - postgres -c "psql -c 'SELECT 1;'" > /dev/null 2>&1; then
+        print_success "数据库连接正常"
     else
-        echo -e "  ✗ 后端API (8000) ${RED}访问失败${NC}"
-        all_healthy=false
+        print_error "数据库连接异常"
     fi
     
-    if curl -f -s http://localhost:3000 >/dev/null 2>&1; then
-        echo -e "  ✓ 前端Web (3000) ${GREEN}可访问${NC}"
+    # 检查Redis连接
+    print_info "检查Redis连接..."
+    if redis-cli ping > /dev/null 2>&1; then
+        print_success "Redis连接正常"
     else
-        echo -e "  ✗ 前端Web (3000) ${RED}访问失败${NC}"
-        all_healthy=false
-    fi
-    
-    if curl -f -s http://localhost:80 >/dev/null 2>&1; then
-        echo -e "  ✓ Nginx (80) ${GREEN}可访问${NC}"
-    else
-        echo -e "  ✗ Nginx (80) ${RED}访问失败${NC}"
-        all_healthy=false
-    fi
-    
-    echo ""
-    
-    # 检查磁盘空间
-    log "检查系统资源..."
-    local disk_usage=$(df / | awk 'NR==2 {print $5}' | sed 's/%//')
-    if [ $disk_usage -lt 80 ]; then
-        echo -e "  ✓ 磁盘空间 (${disk_usage}%) ${GREEN}充足${NC}"
-    else
-        echo -e "  ⚠ 磁盘空间 (${disk_usage}%) ${YELLOW}紧张${NC}"
-    fi
-    
-    # 检查内存使用
-    local mem_usage=$(free | awk 'NR==2{printf "%.0f", $3*100/$2}')
-    if [ $mem_usage -lt 80 ]; then
-        echo -e "  ✓ 内存使用 (${mem_usage}%) ${GREEN}正常${NC}"
-    else
-        echo -e "  ⚠ 内存使用 (${mem_usage}%) ${YELLOW}较高${NC}"
-    fi
-    
-    echo ""
-    
-    if $all_healthy; then
-        echo -e "${GREEN}🎉 所有服务运行正常！${NC}"
-    else
-        echo -e "${RED}⚠️  部分服务存在问题，请检查日志${NC}"
+        print_error "Redis连接异常"
     fi
 }
 
-# 实时监控
-monitor_services() {
-    echo -e "${CYAN}=== Orange.ai 实时监控 (按 Ctrl+C 退出) ===${NC}"
-    echo ""
-    
-    while true; do
-        clear
-        echo -e "${CYAN}Orange.ai 服务监控 - $(date)${NC}"
-        echo ""
-        
-        # 显示服务状态
-        show_status
-        
-        echo ""
-        echo -e "${YELLOW}系统负载:${NC}"
-        uptime
-        
-        echo ""
-        echo -e "${YELLOW}内存使用:${NC}"
-        free -h
-        
-        echo ""
-        echo -e "${YELLOW}磁盘使用:${NC}"
-        df -h / | grep -v Filesystem
-        
-        echo ""
-        echo -e "${YELLOW}网络连接:${NC}"
-        ss -tulpn | grep -E ':(80|443|8000|3000|5432|6379)' | head -10
-        
-        sleep 5
-    done
+# 显示帮助信息
+show_help() {
+    echo "Orange.ai 服务管理脚本"
+    echo
+    echo "用法: $0 <命令> [选项]"
+    echo
+    echo "命令:"
+    echo "  status              显示所有服务状态"
+    echo "  start <service>     启动指定服务"
+    echo "  stop <service>      停止指定服务"
+    echo "  restart <service>   重启指定服务"
+    echo "  start-all           启动所有服务"
+    echo "  stop-all            停止所有服务"
+    echo "  restart-all         重启所有服务"
+    echo "  build               构建前端应用"
+    echo "  dev                 启动开发模式"
+    echo "  logs <service>      查看服务日志"
+    echo "  health              健康检查"
+    echo "  help                显示此帮助信息"
+    echo
+    echo "服务选项:"
+    echo "  backend             后端API服务"
+    echo "  frontend            前端Web服务"
+    echo "  celery              Celery任务服务"
+    echo "  nginx               Nginx服务"
+    echo "  postgresql          PostgreSQL数据库"
+    echo "  redis               Redis缓存"
+    echo
+    echo "示例:"
+    echo "  $0 status                  # 查看所有服务状态"
+    echo "  $0 start backend           # 启动后端服务"
+    echo "  $0 restart-all             # 重启所有服务"
+    echo "  $0 build                   # 构建前端应用"
+    echo "  $0 logs backend            # 查看后端日志"
+    echo "  $0 dev                     # 启动开发模式"
 }
 
-# 数据备份
-backup_data() {
-    log "开始数据备份..."
-    if [ -f "$PROJECT_DIR/scripts/backup.sh" ]; then
-        bash "$PROJECT_DIR/scripts/backup.sh"
-    else
-        error "备份脚本不存在: $PROJECT_DIR/scripts/backup.sh"
-        return 1
-    fi
-}
-
-# 数据恢复
-restore_data() {
-    local backup_file=$1
-    
-    if [ -z "$backup_file" ]; then
-        error "请指定备份文件路径"
-        echo "用法: $0 restore <backup_file>"
-        return 1
-    fi
-    
-    if [ ! -f "$backup_file" ]; then
-        error "备份文件不存在: $backup_file"
-        return 1
-    fi
-    
-    log "开始数据恢复..."
-    if [ -f "$PROJECT_DIR/scripts/restore.sh" ]; then
-        bash "$PROJECT_DIR/scripts/restore.sh" "$backup_file"
-    else
-        error "恢复脚本不存在: $PROJECT_DIR/scripts/restore.sh"
-        return 1
-    fi
-}
-
-# 处理所有服务的操作
-handle_all_services() {
-    local action=$1
-    local success_count=0
-    local total_count=${#SERVICES[@]}
-    
-    case $action in
-        "start")
-            log "启动所有服务..."
-            # 按依赖顺序启动
-            for service in "postgresql" "redis-server" "nginx" "orangeai-backend" "orangeai-celery" "orangeai-frontend"; do
-                if start_service $(echo $service | sed 's/orangeai-//'); then
-                    ((success_count++))
-                fi
-                sleep 1
-            done
-            ;;
-        "stop")
-            log "停止所有服务..."
-            # 反向停止
-            for service in "orangeai-frontend" "orangeai-celery" "orangeai-backend" "nginx" "redis-server" "postgresql"; do
-                if stop_service $(echo $service | sed 's/orangeai-//'); then
-                    ((success_count++))
-                fi
-                sleep 1
-            done
-            ;;
-        "restart")
-            log "重启所有服务..."
-            for service in "${SERVICES[@]}"; do
-                if restart_service $(echo $service | sed 's/orangeai-//'); then
-                    ((success_count++))
-                fi
-                sleep 1
-            done
-            ;;
-    esac
-    
-    echo ""
-    if [ $success_count -eq $total_count ]; then
-        success "所有服务 $action 成功 ($success_count/$total_count)"
-    else
-        warn "部分服务 $action 失败 ($success_count/$total_count)"
-    fi
-}
-
-# 主函数
+# 主程序
 main() {
-    local command=$1
-    local service=$2
-    
-    # 检查参数
-    if [ -z "$command" ]; then
-        show_help
-        exit 0
-    fi
-    
-    # 需要root权限的命令
-    case $command in
-        "start"|"stop"|"restart"|"backup"|"restore")
-            check_permission
+    case $1 in
+        status)
+            status
             ;;
-    esac
-    
-    # 执行命令
-    case $command in
-        "start")
-            if [ "$service" = "all" ] || [ -z "$service" ]; then
-                handle_all_services "start"
-            else
-                start_service $service
+        start)
+            if [ -z "$2" ]; then
+                print_error "请指定要启动的服务"
+                exit 1
             fi
+            case $2 in
+                backend) start_service $BACKEND_SERVICE ;;
+                frontend) start_service $FRONTEND_SERVICE ;;
+                celery) start_service $CELERY_SERVICE ;;
+                nginx) start_service nginx ;;
+                postgresql) start_service postgresql ;;
+                redis) start_service redis ;;
+                *) print_error "未知服务: $2" ;;
+            esac
             ;;
-        "stop")
-            if [ "$service" = "all" ] || [ -z "$service" ]; then
-                handle_all_services "stop"
-            else
-                stop_service $service
+        stop)
+            if [ -z "$2" ]; then
+                print_error "请指定要停止的服务"
+                exit 1
             fi
+            case $2 in
+                backend) stop_service $BACKEND_SERVICE ;;
+                frontend) stop_service $FRONTEND_SERVICE ;;
+                celery) stop_service $CELERY_SERVICE ;;
+                nginx) stop_service nginx ;;
+                postgresql) stop_service postgresql ;;
+                redis) stop_service redis ;;
+                *) print_error "未知服务: $2" ;;
+            esac
             ;;
-        "restart")
-            if [ "$service" = "all" ] || [ -z "$service" ]; then
-                handle_all_services "restart"
-            else
-                restart_service $service
+        restart)
+            if [ -z "$2" ]; then
+                print_error "请指定要重启的服务"
+                exit 1
             fi
+            case $2 in
+                backend) restart_service $BACKEND_SERVICE ;;
+                frontend) restart_service $FRONTEND_SERVICE ;;
+                celery) restart_service $CELERY_SERVICE ;;
+                nginx) restart_service nginx ;;
+                postgresql) restart_service postgresql ;;
+                redis) restart_service redis ;;
+                *) print_error "未知服务: $2" ;;
+            esac
             ;;
-        "status")
-            show_status $service
+        start-all)
+            start_all
             ;;
-        "logs")
-            show_logs $service $3
+        stop-all)
+            stop_all
             ;;
-        "health")
+        restart-all)
+            restart_all
+            ;;
+        build)
+            build_frontend
+            ;;
+        dev)
+            start_dev
+            ;;
+        logs)
+            logs $2
+            ;;
+        health)
             health_check
             ;;
-        "monitor")
-            monitor_services
-            ;;
-        "backup")
-            backup_data
-            ;;
-        "restore")
-            restore_data $service
-            ;;
-        "help"|"-h"|"--help")
+        help|--help|-h)
             show_help
             ;;
         *)
-            error "未知命令: $command"
-            echo ""
+            print_error "未知命令: $1"
+            echo
             show_help
             exit 1
             ;;
     esac
 }
 
-# 执行主函数
+# 检查是否为root用户
+if [[ $EUID -ne 0 ]]; then
+   print_error "此脚本需要root权限运行"
+   print_info "请使用: sudo $0 $*"
+   exit 1
+fi
+
+# 执行主程序
 main "$@" 

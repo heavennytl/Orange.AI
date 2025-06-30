@@ -27,13 +27,20 @@ const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ className }) => {
       value={i18n.language}
       onChange={handleLanguageChange}
       className={className}
-      style={{ minWidth: 120 }}
-      suffixIcon={<GlobalOutlined />}
-      size="middle"
+      style={{ 
+        minWidth: 100,
+        height: 32
+      }}
+      suffixIcon={<GlobalOutlined style={{ color: '#ffffff' }} />}
+      size="small"
+      dropdownStyle={{
+        backgroundColor: '#2a2a2a',
+        border: '1px solid #404040'
+      }}
     >
       {languages.map(lang => (
         <Option key={lang.code} value={lang.code}>
-          <span style={{ marginRight: 8 }}>{lang.flag}</span>
+          <span style={{ marginRight: 6 }}>{lang.flag}</span>
           {lang.name}
         </Option>
       ))}

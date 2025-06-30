@@ -90,7 +90,6 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
             block
             disabled={disabled || !modelSupported}
             onClick={() => handleMovementToggle(movement)}
-            className={`camera-movement-btn ${isSelected ? 'selected' : ''}`}
             style={{
               height: '80px',
               display: 'flex',
@@ -100,7 +99,21 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
               marginBottom: '8px',
               position: 'relative',
               borderColor: isSelected ? '#ff6b35' : undefined,
-              backgroundColor: isSelected ? '#ff6b35' : undefined
+              backgroundColor: isSelected ? '#ff6b35' : undefined,
+              transition: 'all 0.3s ease',
+              boxShadow: isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : undefined
+            }}
+            onMouseEnter={(e) => {
+              if (!disabled && modelSupported) {
+                e.currentTarget.style.transform = 'translateY(-2px)';
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!disabled && modelSupported) {
+                e.currentTarget.style.transform = 'translateY(0)';
+                e.currentTarget.style.boxShadow = isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : 'none';
+              }
             }}
           >
             {/* 运镜图标 */}
@@ -256,18 +269,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
         </div>
       )}
 
-      <style jsx>{`
-        .camera-movement-btn {
-          transition: all 0.3s ease;
-        }
-        .camera-movement-btn:hover {
-          transform: translateY(-2px);
-          box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-        }
-        .camera-movement-btn.selected {
-          box-shadow: 0 4px 12px rgba(255,107,53,0.3);
-        }
-      `}</style>
+
     </Card>
   );
 };

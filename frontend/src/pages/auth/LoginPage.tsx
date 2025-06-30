@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
-import { Card, Layout } from 'antd';
+import { Card } from 'antd';
 import { useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
 import LoginForm from '../../components/forms/LoginForm';
-import LanguageSwitcher from '../../components/layout/LanguageSwitcher';
+import PageLayout from '../../components/layout/PageLayout';
 import { authService } from '../../services/authService';
-
-const { Content } = Layout;
+import { loginSuccess } from '../../store/authSlice';
 
 const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
+  const dispatch = useDispatch();
 
   const handleLogin = async (values: { email: string; password: string; remember: boolean }) => {
     setLoading(true);
@@ -25,6 +26,22 @@ const LoginPage: React.FC = () => {
         localStorage.setItem('rememberLogin', 'true');
       }
       
+      // 获取用户信息并更新Redux状态
+      try {
+        const userInfo = await authService.getCurrentUser();
+        dispatch(loginSuccess({
+          user: {
+            id: userInfo.id,
+            email: userInfo.email,
+            fullName: userInfo.full_name,
+            language: userInfo.language
+          },
+          token: response.access_token
+        }));
+      } catch (userError) {
+        console.warn('获取用户信息失败，但登录成功:', userError);
+      }
+      
       // 跳转到工作台
       navigate('/workspace');
     } catch (error) {
@@ -35,23 +52,14 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <Layout style={{ minHeight: '100vh', backgroundColor: '#000' }}>
-      <Content style={{ 
+    <PageLayout showHeader={false} showFooter={false}>
+      <div style={{ 
         display: 'flex', 
         justifyContent: 'center', 
         alignItems: 'center',
+        minHeight: '100vh',
         position: 'relative'
       }}>
-        {/* 语言切换器 */}
-        <div style={{ 
-          position: 'absolute', 
-          top: 24, 
-          right: 24,
-          zIndex: 1000
-        }}>
-          <LanguageSwitcher />
-        </div>
-
         {/* 登录卡片 */}
         <Card
           style={{
@@ -77,8 +85,8 @@ const LoginPage: React.FC = () => {
           background: 'radial-gradient(circle at 20% 50%, rgba(255, 140, 0, 0.1) 0%, transparent 50%)',
           pointerEvents: 'none'
         }} />
-      </Content>
-    </Layout>
+      </div>
+    </PageLayout>
   );
 };
 
