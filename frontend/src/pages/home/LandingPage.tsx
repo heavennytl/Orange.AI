@@ -1,18 +1,13 @@
 import React from 'react';
-import { Button, Row, Col, Typography, Space, Card, Tag, Statistic } from 'antd';
+import { Button, Row, Col, Typography, Card, Statistic } from 'antd';
 import {
   PlayCircleOutlined,
   RocketOutlined,
   StarOutlined,
   CameraOutlined,
   ThunderboltOutlined,
-  GiftOutlined,
-  CrownOutlined,
   CheckCircleOutlined,
-  FireOutlined,
-  TrophyOutlined,
   GlobalOutlined,
-  SafetyOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -70,10 +65,10 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   ];
 
   const stats = [
-    { title: '用户总数', value: '10K+', icon: <TrophyOutlined /> },
-    { title: '视频生成', value: '50K+', icon: <PlayCircleOutlined /> },
-    { title: '客户满意度', value: '99%', icon: <StarOutlined /> },
-    { title: '服务可用性', value: '99.9%', icon: <SafetyOutlined /> },
+    { title: '用户总数', value: '10K+' },
+    { title: '视频生成', value: '50K+' },
+    { title: '客户满意度', value: '99%' },
+    { title: '服务可用性', value: '99.9%' },
   ];
 
   const plans = [
@@ -88,7 +83,6 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       features: [
         t('2次生命周期生成额度'),
         t('支持所有AI模型'),
-        t('15种运镜功能'),
         t('720P视频输出'),
         t('下载带水印'),
       ],
@@ -109,7 +103,6 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       features: [
         t('1000积分/月（约33个视频）'),
         t('支持所有AI模型'),
-        t('15种运镜功能'),
         t('1080P超清输出'),
         t('无水印下载'),
         t('优先队列处理'),
@@ -129,13 +122,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       description: '专业团队推荐',
       popular: true,
       features: [
-        t('4500积分/月（约150个视频）'),
+        t('4500积分/月（150个视频）'),
         t('支持所有AI模型'),
-        t('15种运镜功能'),
         t('1080P超清输出'),
         t('无水印下载'),
         t('优先队列处理'),
-        t('专属客服支持'),
       ],
       buttonText: t('选择专业版'),
       buttonType: 'primary' as const,
@@ -152,14 +143,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       description: '企业级解决方案',
       popular: false,
       features: [
-        t('15000积分/月（约500个视频）'),
+        t('15000积分/月（500个视频）'),
         t('支持所有AI模型'),
-        t('15种运镜功能'),
         t('1080P超清输出'),
         t('无水印下载'),
         t('优先队列处理'),
-        t('专属客服支持'),
-        t('API接口访问'),
       ],
       buttonText: t('选择旗舰版'),
       buttonType: 'primary' as const,
@@ -192,14 +180,6 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
         <section className="hero-section">
           <div className="hero-container">
             <div className="hero-content">
-              <div className="hero-badge">
-                <FireOutlined className="badge-icon" />
-                <span>AI视频生成平台</span>
-              </div>
-              
-              <Title level={1} className="hero-title">
-                🍊 Orange.ai
-              </Title>
               
               <Title level={2} className="hero-subtitle">
                 {t('专业级AI视频生成平台')}
@@ -217,23 +197,13 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="primary-cta-btn"
                 >
-                  {t('免费开始创作')}
-                </Button>
-                
-                <Button 
-                  size="large"
-                  icon={<PlayCircleOutlined />}
-                  className="secondary-cta-btn"
-                  onClick={() => navigate('/workspace')}
-                >
-                  {t('观看演示')}
+                  {t('开始创作')}
                 </Button>
               </div>
               
               <div className="hero-stats">
                 {stats.map((stat, index) => (
                   <div key={index} className="stat-item">
-                    <div className="stat-icon">{stat.icon}</div>
                     <Statistic 
                       value={stat.value} 
                       title={stat.title}
@@ -328,9 +298,6 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                       <Title level={4} className="plan-title">
                         {plan.title}
                       </Title>
-                      <Text className="plan-description">
-                        {plan.description}
-                      </Text>
                       
                       <div className="price-container">
                         <div className="price-main">
@@ -340,22 +307,15 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                           <span className="price-period">
                             {plan.period}
                           </span>
+                          {plan.originalPrice && (
+                            <span className="price-original">
+                              <Text delete style={{ color: '#8c8c8c', fontSize: '14px', marginLeft: '8px' }}>
+                                {plan.originalPrice}
+                              </Text>
+                            </span>
+                          )}
                         </div>
-                        {plan.originalPrice && (
-                          <div className="price-original">
-                            <Text delete style={{ color: '#8c8c8c' }}>
-                              {plan.originalPrice}
-                            </Text>
-                          </div>
-                        )}
                       </div>
-                      
-                      <Tag 
-                        color={plan.popular ? 'orange' : 'blue'}
-                        className="credits-tag"
-                      >
-                        {plan.credits}
-                      </Tag>
                     </div>
                     
                     <div className="features-list">
@@ -403,26 +363,17 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                 {t('免费注册即可获得2次生成机会，无需信用卡，立即体验专业AI视频生成')}
               </Paragraph>
               
-              <Space size="large" className="cta-actions">
+              <div className="cta-actions">
                 <Button 
                   type="primary"
                   size="large"
-                  icon={<GiftOutlined />}
+                  icon={<RocketOutlined />}
                   onClick={handleGetStarted}
                   className="cta-primary-btn"
                 >
-                  {t('免费注册')}
+                  {t('开始创作')}
                 </Button>
-                
-                <Button 
-                  size="large"
-                  icon={<CrownOutlined />}
-                  onClick={() => navigate('/pricing')}
-                  className="cta-secondary-btn"
-                >
-                  {t('查看套餐')}
-                </Button>
-              </Space>
+              </div>
             </div>
           </div>
         </section>
