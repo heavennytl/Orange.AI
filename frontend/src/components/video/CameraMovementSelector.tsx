@@ -39,27 +39,59 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
     setWarnings(validation.warnings);
   }, [selectedMovements]);
 
-  // 处理运镜方式选择
-  const handleMovementToggle = (movement: CameraMovement) => {
-    if (disabled) return;
+  // 定义互斥的运镜组合
+  const MUTUALLY_EXCLUSIVE_GROUPS = [
+    ['LEFT_MOVE', 'RIGHT_MOVE'], // 左移右移互斥
+    ['LEFT_SHAKE', 'RIGHT_SHAKE'], // 左摇右摇互斥
+    ['PUSH_IN', 'PULL_OUT'], // 推进拉远互斥
+    ['UP_MOVE', 'DOWN_MOVE'], // 上升下降互斥
+    ['UP_SHAKE', 'DOWN_SHAKE'], // 上摇下摇互斥
+    ['ZOOM_IN', 'ZOOM_OUT'] // 变焦推进变焦拉远互斥
+  ];
 
-    const currentIndex = selectedMovements.indexOf(movement);
-    let newSelection: CameraMovement[];
-
-    if (currentIndex > -1) {
-      // 取消选择
-      newSelection = selectedMovements.filter(m => m !== movement);
-    } else {
-      // 添加选择
-      if (selectedMovements.length >= 3) {
-        // 已达到最大选择数，替换第一个
-        newSelection = [movement, ...selectedMovements.slice(0, 2)];
-      } else {
-        newSelection = [...selectedMovements, movement];
+  // 检查是否与已选择的运镜方式互斥
+  const getConflictingMovement = (newMovement: CameraMovement): CameraMovement | null => {
+    for (const group of MUTUALLY_EXCLUSIVE_GROUPS) {
+      if (group.includes(newMovement)) {
+        // 查找是否有已选择的互斥运镜
+        for (const selectedMovement of selectedMovements) {
+          if (group.includes(selectedMovement) && selectedMovement !== newMovement) {
+            return selectedMovement;
+          }
+        }
       }
     }
+    return null;
+  };
 
-    onSelectionChange(newSelection);
+  // 处理运镜方式选择
+  const handleMovementToggle = (movement: CameraMovement) => {
+    if (disabled || !modelSupported) return;
+
+    const isSelected = selectedMovements.includes(movement);
+    let newMovements = [...selectedMovements];
+
+    if (isSelected) {
+      // 取消选择
+      newMovements = newMovements.filter(m => m !== movement);
+    } else {
+      // 检查是否已达到最大选择数量
+      if (newMovements.length >= 3) {
+        return;
+      }
+
+      // 检查是否与已选择的运镜方式互斥
+      const conflictingMovement = getConflictingMovement(movement);
+      if (conflictingMovement) {
+        // 移除互斥的运镜方式
+        newMovements = newMovements.filter(m => m !== conflictingMovement);
+      }
+
+      // 添加新的运镜方式
+      newMovements.push(movement);
+    }
+
+    onSelectionChange(newMovements);
   };
 
   // 清空所有选择
@@ -80,15 +112,28 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
     const selectionIndex = selectedMovements.indexOf(movement);
     const icon = CAMERA_MOVEMENT_ICONS[movement];
     const displayName = getMovementDisplayName(movement);
+    
+    // 检查是否与已选择的运镜方式互斥
+    const conflictingMovement = getConflictingMovement(movement);
+    const isConflicted = !isSelected && conflictingMovement !== null;
+    const isMaxReached = !isSelected && selectedMovements.length >= 3;
 
     return (
       <Col span={8} key={movement}>
-        <Tooltip title={displayName}>
+        <Tooltip 
+          title={
+            isConflicted 
+              ? `与已选择的"${getMovementDisplayName(conflictingMovement!)}"互斥` 
+              : isMaxReached
+                ? '最多只能选择3种运镜方式'
+                : displayName
+          }
+        >
           <Button
             type={isSelected ? "primary" : "default"}
             size="large"
             block
-            disabled={disabled || !modelSupported}
+            disabled={disabled || !modelSupported || isConflicted || isMaxReached}
             onClick={() => handleMovementToggle(movement)}
             style={{
               height: '80px',
@@ -98,19 +143,20 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
               justifyContent: 'center',
               marginBottom: '8px',
               position: 'relative',
-              borderColor: isSelected ? '#ff6b35' : undefined,
-              backgroundColor: isSelected ? '#ff6b35' : undefined,
+              borderColor: isSelected ? '#ff6b35' : isConflicted ? '#ff4d4f' : undefined,
+              backgroundColor: isSelected ? '#ff6b35' : isConflicted ? 'rgba(255, 77, 79, 0.1)' : undefined,
               transition: 'all 0.3s ease',
-              boxShadow: isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : undefined
+              boxShadow: isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : undefined,
+              opacity: isConflicted || isMaxReached ? 0.5 : 1
             }}
             onMouseEnter={(e) => {
-              if (!disabled && modelSupported) {
+              if (!disabled && modelSupported && !isConflicted && !isMaxReached) {
                 e.currentTarget.style.transform = 'translateY(-2px)';
                 e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
               }
             }}
             onMouseLeave={(e) => {
-              if (!disabled && modelSupported) {
+              if (!disabled && modelSupported && !isConflicted && !isMaxReached) {
                 e.currentTarget.style.transform = 'translateY(0)';
                 e.currentTarget.style.boxShadow = isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : 'none';
               }
@@ -125,7 +171,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
             <Text 
               style={{ 
                 fontSize: '12px', 
-                color: isSelected ? 'white' : undefined,
+                color: isSelected ? 'white' : isConflicted ? '#ff4d4f' : undefined,
                 textAlign: 'center',
                 lineHeight: '14px'
               }}
@@ -162,6 +208,19 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
                 }}
               />
             )}
+            
+            {/* 互斥警告图标 */}
+            {isConflicted && (
+              <InfoCircleOutlined
+                style={{
+                  position: 'absolute',
+                  top: '4px',
+                  right: '4px',
+                  color: '#ff4d4f',
+                  fontSize: '14px'
+                }}
+              />
+            )}
           </Button>
         </Tooltip>
       </Col>
@@ -169,51 +228,65 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
   };
 
   return (
-    <Card 
-      title={
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* 头部 */}
+      <div style={{ 
+        display: 'flex', 
+        alignItems: 'center', 
+        justifyContent: 'space-between',
+        marginBottom: '20px',
+        paddingBottom: '16px',
+        borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
+      }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Title level={5} style={{ margin: 0 }}>
-            {t('运镜控制')}
+          <Title level={4} style={{ margin: 0, color: 'white' }}>
+            运镜控制
           </Title>
           <Tooltip title={t('最多可选择3种运镜方式，选择后将影响视频的镜头运动效果')}>
             <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
           </Tooltip>
         </div>
-      }
-      size="small"
-      className={className}
-      style={{ marginBottom: '16px' }}
-      extra={
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Text type="secondary" style={{ fontSize: '12px' }}>
-            {t('已选择')}: {selectedMovements.length}/3
+        
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          <Text style={{ color: '#8c8c8c', fontSize: '14px' }}>
+            已选择 {selectedMovements.length}/3
           </Text>
           {selectedMovements.length > 0 && (
             <Button 
               size="small" 
               onClick={handleClearAll}
               disabled={disabled}
+              style={{ 
+                background: 'rgba(255, 140, 0, 0.1)',
+                borderColor: '#FF8C00',
+                color: '#FF8C00'
+              }}
             >
-              {t('清空')}
+              清空
             </Button>
           )}
         </div>
-      }
-    >
+      </div>
+
       {/* 模型支持提示 */}
       {!modelSupported && (
         <div style={{ marginBottom: '16px' }}>
           <Tag color="warning">
             <InfoCircleOutlined style={{ marginRight: '4px' }} />
-            {t('当前模型不支持运镜功能')}
+            当前模型不支持运镜功能
           </Tag>
         </div>
       )}
 
       {/* 运镜选择网格 */}
-      <div style={{ opacity: disabled || !modelSupported ? 0.5 : 1 }}>
+      <div style={{ 
+        flex: 1,
+        opacity: disabled || !modelSupported ? 0.5 : 1,
+        overflowY: 'auto',
+        paddingRight: '8px'
+      }}>
         {CAMERA_MOVEMENT_GRID.map((row, rowIndex) => (
-          <Row gutter={[8, 8]} key={rowIndex} style={{ marginBottom: '8px' }}>
+          <Row gutter={[12, 12]} key={rowIndex} style={{ marginBottom: '12px' }}>
             {row.map((movement, colIndex) => 
               renderMovementButton(movement, rowIndex * 3 + colIndex)
             )}
@@ -223,34 +296,42 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
 
       {/* 选择预览 */}
       {selectedMovements.length > 0 && (
-        <div style={{ marginTop: '16px', padding: '12px', backgroundColor: '#f5f5f5', borderRadius: '6px' }}>
-          <Text strong style={{ fontSize: '12px', marginBottom: '4px', display: 'block' }}>
-            {t('运镜序列')}:
+        <div style={{ 
+          marginTop: '20px',
+          padding: '16px', 
+          backgroundColor: 'rgba(255, 140, 0, 0.05)', 
+          borderRadius: '8px',
+          border: '1px solid rgba(255, 140, 0, 0.2)'
+        }}>
+          <Text strong style={{ fontSize: '14px', marginBottom: '8px', display: 'block', color: 'white' }}>
+            运镜序列:
           </Text>
-          <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
             {selectedMovements.map((movement, index) => (
               <Tag 
                 key={movement}
-                color="processing"
-                style={{ margin: '2px', fontSize: '12px' }}
+                style={{ 
+                  margin: '2px',
+                  fontSize: '12px',
+                  backgroundColor: '#FF8C00',
+                  color: 'white',
+                  border: 'none'
+                }}
               >
                 {index + 1}. {getMovementDisplayName(movement)}
               </Tag>
             ))}
           </div>
           
-          {/* 格式化提示词预览 */}
-          <div style={{ marginTop: '8px' }}>
-            <Text type="secondary" style={{ fontSize: '11px' }}>
-              {t('提示词')}: {formatCameraMovementsForPrompt(selectedMovements)}
-            </Text>
-          </div>
+          <Text style={{ fontSize: '12px', color: '#cccccc' }}>
+            提示词: {formatCameraMovementsForPrompt(selectedMovements)}
+          </Text>
         </div>
       )}
 
       {/* 错误和警告信息 */}
       {errors.length > 0 && (
-        <div style={{ marginTop: '8px' }}>
+        <div style={{ marginTop: '12px' }}>
           {errors.map((error, index) => (
             <Tag color="error" key={index} style={{ marginBottom: '4px' }}>
               {error}
@@ -268,9 +349,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
           ))}
         </div>
       )}
-
-
-    </Card>
+    </div>
   );
 };
 

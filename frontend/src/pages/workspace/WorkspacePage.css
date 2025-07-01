@@ -1,118 +1,30 @@
 /* Orange.ai Workspace Page - 橙黑配色主题样式 */
 
 .workspace-page {
-  min-height: 100vh;
+  height: calc(100vh - 60px); /* 减去导航栏高度 */
   background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
   color: white;
   display: flex;
   flex-direction: column;
-}
-
-/* 页面头部区域 */
-.workspace-header {
-  padding: 24px 32px 16px;
-  border-bottom: 1px solid rgba(255, 140, 0, 0.2);
-  background: rgba(26, 26, 26, 0.8);
-  backdrop-filter: blur(10px);
-  position: sticky;
-  top: 0;
-  z-index: 100;
-}
-
-.header-content {
-  max-width: 1600px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.header-title {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.header-icon {
-  font-size: 32px;
-  color: #FF8C00;
-  padding: 12px;
-  background: rgba(255, 140, 0, 0.1);
-  border-radius: 12px;
-  border: 1px solid rgba(255, 140, 0, 0.3);
-}
-
-.page-title {
-  color: white !important;
-  margin: 0 !important;
-  font-size: 28px;
-  font-weight: 700;
-  background: linear-gradient(135deg, #FF8C00, #ff7a00);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.page-subtitle {
-  color: #cccccc !important;
-  font-size: 14px;
-  margin-top: 4px;
-  display: block;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.credits-info {
-  display: flex;
-  align-items: center;
-  padding: 8px 16px;
-  background: rgba(255, 140, 0, 0.1);
-  border: 1px solid rgba(255, 140, 0, 0.3);
-  border-radius: 8px;
-  margin-right: 8px;
-}
-
-.refresh-btn,
-.auto-refresh-btn {
-  border-color: rgba(255, 140, 0, 0.5) !important;
-  color: #FF8C00 !important;
-  background: rgba(255, 140, 0, 0.05) !important;
-  border-radius: 8px;
-  font-weight: 500;
-  transition: all 0.3s ease;
-}
-
-.refresh-btn:hover,
-.auto-refresh-btn:hover {
-  border-color: #FF8C00 !important;
-  color: white !important;
-  background: rgba(255, 140, 0, 0.2) !important;
-  transform: translateY(-1px);
-}
-
-.auto-refresh-btn.ant-btn-primary {
-  background: linear-gradient(135deg, #FF8C00, #ff7a00) !important;
-  border-color: #FF8C00 !important;
-  color: white !important;
+  overflow: hidden;
 }
 
 /* 主要内容区域 */
 .workspace-content {
   flex: 1;
-  padding: 24px 32px;
+  padding: 20px 32px;
   max-width: 1600px;
   margin: 0 auto;
   width: 100%;
-  height: calc(100vh - 120px);
+  height: 100%;
+  overflow: hidden;
 }
 
 /* 左侧输入区 - 45% */
 .input-section {
   height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .input-card {
@@ -123,6 +35,8 @@
   backdrop-filter: blur(10px);
   transition: all 0.3s ease;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 .input-card:hover {
@@ -143,8 +57,31 @@
 
 .input-card .ant-card-body {
   padding: 24px;
-  height: calc(100% - 70px);
+  flex: 1;
   overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 自定义textarea样式 - 改善placeholder对比度 */
+.custom-textarea.ant-input::placeholder {
+  color: #999999 !important;
+  opacity: 1 !important;
+}
+
+.custom-textarea.ant-input:focus::placeholder {
+  color: #777777 !important;
+}
+
+/* 左侧输入区域卡片样式 */
+.input-area-card {
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.input-area-card:hover {
+  border-color: rgba(255, 140, 0, 0.4) !important;
+  box-shadow: 0 8px 32px rgba(255, 140, 0, 0.15) !important;
 }
 
 /* 右侧输出区 - 55% */
@@ -368,31 +305,11 @@
   .workspace-content {
     padding: 20px 24px;
   }
-  
-  .workspace-header {
-    padding: 20px 24px 12px;
-  }
 }
 
 @media (max-width: 1200px) {
   .workspace-content {
     padding: 16px 20px;
-    height: calc(100vh - 100px);
-  }
-  
-  .workspace-header {
-    padding: 16px 20px 12px;
-  }
-  
-  .header-content {
-    flex-direction: column;
-    gap: 16px;
-    align-items: flex-start;
-  }
-  
-  .header-actions {
-    align-self: stretch;
-    justify-content: flex-end;
   }
 }
 
@@ -403,10 +320,6 @@
   
   .workspace-content {
     height: auto;
-    padding: 16px;
-  }
-  
-  .workspace-header {
     padding: 16px;
   }
   
@@ -434,79 +347,14 @@
 }
 
 @media (max-width: 768px) {
-  .workspace-header {
-    padding: 12px;
-  }
-  
   .workspace-content {
     padding: 12px;
-  }
-  
-  .header-title {
-    gap: 12px;
-  }
-  
-  .header-icon {
-    font-size: 24px;
-    padding: 8px;
-  }
-  
-  .page-title {
-    font-size: 22px;
-  }
-  
-  .page-subtitle {
-    font-size: 13px;
-  }
-  
-  .header-actions {
-    gap: 8px;
-  }
-  
-  .credits-info {
-    padding: 6px 12px;
-    font-size: 13px;
-  }
-  
-  .input-card .ant-card-body,
-  .queue-card .ant-card-body {
-    padding: 16px;
   }
 }
 
 @media (max-width: 576px) {
   .workspace-content {
     padding: 8px;
-  }
-  
-  .workspace-header {
-    padding: 8px;
-  }
-  
-  .header-content {
-    gap: 12px;
-  }
-  
-  .header-actions {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-  
-  .refresh-btn,
-  .auto-refresh-btn {
-    font-size: 12px;
-    padding: 4px 8px;
-    height: 32px;
-  }
-  
-  .queue-stats {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-  
-  .queue-stats .ant-divider-vertical {
-    display: none;
   }
 }
 
@@ -555,11 +403,6 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
-.workspace-header {
-  backdrop-filter: blur(15px);
-  -webkit-backdrop-filter: blur(15px);
-}
-
 /* 悬停效果 */
 .input-card:hover,
 .queue-card:hover {
@@ -576,4 +419,22 @@
 .workspace-page ::-moz-selection {
   background: rgba(255, 140, 0, 0.3);
   color: white;
+}
+
+/* 弹性文本框样式 */
+.flexible-textarea {
+  height: 100% !important;
+}
+
+.flexible-textarea .ant-input {
+  height: 100% !important;
+  min-height: 120px !important;
+  resize: vertical !important;
+}
+
+/* 确保Form.Item也支持弹性布局 */
+.ant-form-item.ant-form-item-has-error .flexible-textarea .ant-input,
+.ant-form-item .flexible-textarea .ant-input {
+  height: 100% !important;
+  flex: 1 !important;
 } 

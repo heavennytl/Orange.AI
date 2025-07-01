@@ -236,61 +236,29 @@ const WorkspacePage: React.FC = () => {
   return (
     <PageLayout>
       <div className="workspace-page">
-        {/* 页面头部 */}
-        <div className="workspace-header">
-          <div className="header-content">
-            <div className="header-title">
-              <RocketOutlined className="header-icon" />
-              <div>
-                <Title level={2} className="page-title">
-                  {t('AI视频工作台')}
-                </Title>
-                <Text className="page-subtitle">
-                  {t('文本转视频 • 图片转视频 • 15种运镜效果')}
-                </Text>
-              </div>
-            </div>
-            
-            <div className="header-actions">
-              <div className="credits-info">
-                <ThunderboltOutlined style={{ color: '#FF8C00', marginRight: 4 }} />
-                <Text style={{ color: '#FF8C00', fontWeight: 'bold' }}>
-                  {userCredits} 积分
-                </Text>
-              </div>
-              <Button 
-                icon={<ReloadOutlined />} 
-                onClick={refreshTaskList}
-                className="refresh-btn"
-              >
-                {t('刷新')}
-              </Button>
-              <Button 
-                type={autoRefresh ? 'primary' : 'default'}
-                onClick={() => setAutoRefresh(!autoRefresh)}
-                className="auto-refresh-btn"
-              >
-                {autoRefresh ? t('自动刷新: 开') : t('自动刷新: 关')}
-              </Button>
-            </div>
-          </div>
-        </div>
-
         {/* 主要内容区域 */}
         <div className="workspace-content">
           <Row gutter={24} style={{ height: '100%' }}>
             {/* 左侧输入区 - 45% */}
             <Col span={11} className="input-section">
-              <Card className="input-card" title={
-                <div className="card-header">
-                  <VideoCameraOutlined className="card-icon" />
-                  <span>视频生成设置</span>
-                </div>
-              }>
+              <Card 
+                className="input-area-card"
+                style={{
+                  height: '100%',
+                  background: 'rgba(255, 255, 255, 0.03)',
+                  border: '1px solid rgba(255, 140, 0, 0.2)',
+                  borderRadius: '16px'
+                }}
+                bodyStyle={{
+                  padding: '24px',
+                  height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column'
+                }}
+              >
                 <VideoGenerationForm
                   onSubmit={handleVideoGeneration}
                   loading={formLoading}
-                  availableModels={availableModels}
                   userCredits={userCredits}
                   creditCost={30}
                 />

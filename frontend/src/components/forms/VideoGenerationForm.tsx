@@ -4,7 +4,6 @@ import {
   Input, 
   Select, 
   Button, 
-  Card, 
   Typography, 
   Tabs, 
   Upload, 
@@ -12,18 +11,20 @@ import {
   Slider,
   Space,
   Tag,
-  Alert,
-  message
+  message,
+  Row,
+  Col
 } from 'antd';
 import { 
   SendOutlined, 
   PictureOutlined, 
-  UploadOutlined
+  UploadOutlined,
+  SettingOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { RcFile } from 'antd/es/upload';
 import CameraMovementSelector from '../video/CameraMovementSelector';
-import { CameraMovement } from '../../constants/cameraMovements';
+import { CameraMovement, formatCameraMovementsForPrompt } from '../../constants/cameraMovements';
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
@@ -44,7 +45,6 @@ export interface VideoGenerationFormData {
 interface VideoGenerationFormProps {
   onSubmit: (data: VideoGenerationFormData) => void;
   loading?: boolean;
-  availableModels?: any[];
   userCredits?: number;
   creditCost?: number;
   className?: string;
@@ -53,7 +53,6 @@ interface VideoGenerationFormProps {
 const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   onSubmit,
   loading = false,
-  availableModels = [],
   userCredits = 0,
   creditCost = 30,
   className
@@ -65,31 +64,24 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   const [selectedMovements, setSelectedMovements] = useState<CameraMovement[]>([]);
   const [uploadedImage, setUploadedImage] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string>('');
+  const [showCameraPanel, setShowCameraPanel] = useState<boolean>(false);
 
   // 初始化默认模型
   useEffect(() => {
-    if (availableModels.length > 0 && !selectedModel) {
-      const defaultModel = activeTab === 'text_to_video' 
-        ? availableModels.find(m => m.supports_text_to_video)?.name || availableModels[0]?.name
-        : availableModels.find(m => m.supports_image_to_video)?.name || availableModels[0]?.name;
+    if (!selectedModel) {
+      const filteredModels = getFilteredModels();
+      const defaultModel = filteredModels[0]?.name;
       
       if (defaultModel) {
         setSelectedModel(defaultModel);
-        form.setFieldsValue({ model: defaultModel });
+        form.setFieldsValue({ 
+          model: defaultModel,
+          resolution: '720P',
+          duration: 6
+        });
       }
     }
-  }, [availableModels, activeTab, selectedModel, form]);
-
-  // 获取当前模型信息
-  const getCurrentModelInfo = () => {
-    return availableModels.find(m => m.name === selectedModel);
-  };
-
-  // 检查是否支持运镜
-  const isModelSupportCameraMovement = () => {
-    const modelInfo = getCurrentModelInfo();
-    return modelInfo?.supports_camera_movement || false;
-  };
+  }, [activeTab, selectedModel, form]);
 
   // 处理Tab切换
   const handleTabChange = (key: string) => {
@@ -102,15 +94,77 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     setUploadedImage('');
     setImagePreview('');
     
-    // 更新模型选择
-    const defaultModel = newActiveTab === 'text_to_video' 
-      ? availableModels.find(m => m.supports_text_to_video)?.name
-      : availableModels.find(m => m.supports_image_to_video)?.name;
+    // 根据新的任务类型设置默认模型
+    const filteredModels = newActiveTab === 'text_to_video' 
+      ? [
+          { name: 'hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
+          { name: 't2v-01-director', supports_camera_movement: true, supports_text_to_video: true }
+        ]
+      : [
+          { name: 'hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
+          { name: 'i2v-01-director', supports_camera_movement: true, supports_image_to_video: true },
+          { name: 'i2v-01-live', supports_camera_movement: false, supports_image_to_video: true }
+        ];
     
+    const defaultModel = filteredModels[0]?.name;
     if (defaultModel) {
       setSelectedModel(defaultModel);
-      form.setFieldsValue({ model: defaultModel });
+      form.setFieldsValue({ 
+        model: defaultModel,
+        resolution: '720P',
+        duration: 6
+      });
     }
+  };
+
+  // 处理运镜方式变更 - 自动导入到提示词
+  const handleCameraMovementChange = (movements: CameraMovement[]) => {
+    setSelectedMovements(movements);
+    
+    // 自动导入到提示词
+    if (movements.length > 0) {
+      const currentPrompt = form.getFieldValue('prompt') || '';
+      const movementPrompt = formatCameraMovementsForPrompt(movements);
+      
+      // 移除之前的运镜描述，然后添加新的
+      let newPrompt = currentPrompt.replace(/，(镜头|画面|视角)[^，。]*[推拉移升降摇转缩][^，。]*，?/g, '');
+      newPrompt = newPrompt.replace(/^，|，$/g, ''); // 清理首尾逗号
+      
+      if (newPrompt) {
+        newPrompt = `${newPrompt}，${movementPrompt}`;
+      } else {
+        newPrompt = movementPrompt;
+      }
+      
+      form.setFieldsValue({ prompt: newPrompt });
+    }
+  };
+
+  // 检查是否为Hailuo-02模型
+  const isHailuo02Model = () => {
+    return selectedModel.toLowerCase().includes('hailuo') && selectedModel.includes('02');
+  };
+
+  // 获取可用的分辨率选项
+  const getAvailableResolutions = () => {
+    if (isHailuo02Model()) {
+      return [
+        { value: '768P', label: '768P' },
+        { value: '1080P', label: '1080P' }
+      ];
+    }
+    return [{ value: '720P', label: '720P (固定)' }];
+  };
+
+  // 获取可用的时长选项
+  const getAvailableDurations = () => {
+    if (isHailuo02Model()) {
+      return [
+        { value: 6, label: '6s' },
+        { value: 10, label: '10s' }
+      ];
+    }
+    return [{ value: 6, label: '6s (固定)' }];
   };
 
   // 处理模型变更
@@ -118,9 +172,24 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     setSelectedModel(model);
     
     // 如果新模型不支持运镜，清空运镜选择
-    const modelInfo = availableModels.find(m => m.name === model);
-    if (!modelInfo?.supports_camera_movement) {
+    if (model === 'i2v-01-live') {
       setSelectedMovements([]);
+    }
+    
+    // 如果不是Hailuo-02模型，重置分辨率和时长为默认值
+    if (!model.toLowerCase().includes('hailuo') || !model.includes('02')) {
+      form.setFieldsValue({
+        resolution: '720P',
+        duration: 6
+      });
+    } else {
+      // 如果是Hailuo-02模型，设置为默认的768P
+      const currentResolution = form.getFieldValue('resolution');
+      if (!currentResolution || currentResolution === '720P') {
+        form.setFieldsValue({
+          resolution: '768P'
+        });
+      }
     }
   };
 
@@ -219,165 +288,78 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
 
   // 获取过滤后的模型列表
   const getFilteredModels = () => {
-    return availableModels.filter(model => {
-      if (activeTab === 'text_to_video') {
-        return model.supports_text_to_video;
-      } else {
-        return model.supports_image_to_video;
-      }
-    });
+    if (activeTab === 'text_to_video') {
+      // 文生视频模型：hailuo-02, t2v-01-director
+      return [
+        { name: 'hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
+        { name: 't2v-01-director', supports_camera_movement: true, supports_text_to_video: true }
+      ];
+    } else {
+      // 图生视频模型：hailuo-02, i2v-01-director, i2v-01-live
+      return [
+        { name: 'hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
+        { name: 'i2v-01-director', supports_camera_movement: true, supports_image_to_video: true },
+        { name: 'i2v-01-live', supports_camera_movement: false, supports_image_to_video: true }
+      ];
+    }
   };
 
-  const currentModelInfo = getCurrentModelInfo();
+  // 检查当前模型是否支持运镜
+  const isModelSupportCameraMovement = () => {
+    // i2v-01-live 不支持运镜控制
+    if (selectedModel === 'i2v-01-live') {
+      return false;
+    }
+    // 其他模型都支持运镜
+    return ['hailuo-02', 't2v-01-director', 'i2v-01-director'].includes(selectedModel);
+  };
+
   const filteredModels = getFilteredModels();
 
   return (
-    <Card 
-      className={className}
-      title={
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Title level={4} style={{ margin: 0 }}>
-            {t('视频生成')}
-          </Title>
-          <div style={{ fontSize: '14px' }}>
-            <Text type="secondary">{t('可用积分')}: </Text>
-            <Text strong style={{ color: userCredits >= creditCost ? '#52c41a' : '#ff4d4f' }}>
-              {userCredits}
-            </Text>
-            <Text type="secondary"> / {t('消耗')}: {creditCost}</Text>
-          </div>
-        </div>
-      }
-      style={{ height: 'fit-content' }}
-    >
-      <Tabs activeKey={activeTab} onChange={handleTabChange} centered>
-        <TabPane 
-          tab={
-            <Space>
-              <SendOutlined />
-              {t('文本生成视频')}
-            </Space>
-          } 
-          key="text_to_video"
+    <div className={className} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      {/* 顶部标签页 */}
+      <div style={{ marginBottom: '20px' }}>
+        <Tabs 
+          activeKey={activeTab} 
+          onChange={handleTabChange} 
+          size="large"
         >
-          <Form
-            form={form}
-            layout="vertical"
-            initialValues={{
-              duration: 6,
-              resolution: '720p',
-              prompt_optimizer: true
-            }}
-          >
-            {/* 提示词输入 */}
-            <Form.Item
-              name="prompt"
-              label={t('视频描述')}
-              rules={[
-                { required: true, message: t('请输入视频描述') },
-                { max: 2000, message: t('描述不能超过2000字符') }
-              ]}
-            >
-              <TextArea
-                rows={4}
-                placeholder={t('请详细描述您想生成的视频内容，包括场景、动作、风格等...')}
-                showCount
-                maxLength={2000}
-              />
-            </Form.Item>
+          <TabPane tab="文生视频" key="text_to_video" />
+          <TabPane tab="图生视频" key="image_to_video" />
+          <TabPane tab="主体参考" key="subject_reference" disabled />
+        </Tabs>
+      </div>
 
-            {/* 模型选择 */}
-            <Form.Item
-              name="model"
-              label={t('模型选择')}
-              rules={[{ required: true, message: t('请选择模型') }]}
-            >
-              <Select value={selectedModel} onChange={handleModelChange}>
-                {filteredModels.map(model => (
-                  <Option key={model.name} value={model.name}>
-                    <div>
-                      <Text>{model.name}</Text>
-                      {model.supports_camera_movement && (
-                        <Tag color="blue" style={{ marginLeft: '8px' }}>
-                          {t('支持运镜')}
-                        </Tag>
-                      )}
-                    </div>
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-
-            {/* 基础参数 */}
-            <Form.Item label={t('基础参数')}>
-              <Space size="large" wrap>
-                <Form.Item 
-                  name="duration" 
-                  label={t('时长(秒)')} 
-                  style={{ marginBottom: 0 }}
-                >
-                  <Slider
-                    min={6}
-                    max={currentModelInfo?.max_duration || 10}
-                    step={1}
-                    marks={{ 6: '6s', 10: '10s' }}
-                    style={{ width: '120px' }}
-                  />
-                </Form.Item>
-
-                <Form.Item 
-                  name="resolution" 
-                  label={t('分辨率')} 
-                  style={{ marginBottom: 0 }}
-                >
-                  <Select style={{ width: '120px' }}>
-                    <Option value="720p">720P</Option>
-                    <Option value="1080p">1080P</Option>
-                  </Select>
-                </Form.Item>
-
-                <Form.Item 
-                  name="prompt_optimizer" 
-                  label={t('提示词优化')} 
-                  style={{ marginBottom: 0 }}
-                  valuePropName="checked"
-                >
-                  <Switch size="small" />
-                </Form.Item>
-              </Space>
-            </Form.Item>
-          </Form>
-        </TabPane>
-
-        <TabPane 
-          tab={
-            <Space>
-              <PictureOutlined />
-              {t('图像生成视频')}
-            </Space>
-          } 
-          key="image_to_video"
+      {/* 主要内容区域 */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        <Form
+          form={form}
+          layout="vertical"
+          initialValues={{
+            duration: 6,
+            resolution: '720P',
+            prompt_optimizer: true
+          }}
+          style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
         >
-          <Form
-            form={form}
-            layout="vertical"
-            initialValues={{
-              duration: 6,
-              resolution: '720p',
-              prompt_optimizer: true
-            }}
-          >
-            {/* 图片上传 */}
+          {/* 图片上传区域 - 仅在图生视频时显示 */}
+          {activeTab === 'image_to_video' && (
             <Form.Item
               name="first_frame_image"
-              label={t('首帧图片')}
               rules={[{ required: true, message: t('请上传首帧图片') }]}
+              style={{ marginBottom: '20px' }}
             >
               <Upload.Dragger
                 accept="image/*"
                 showUploadList={false}
                 beforeUpload={handleImageUpload}
-                style={{ marginBottom: '16px' }}
+                style={{ 
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '2px dashed rgba(255, 140, 0, 0.3)',
+                  borderRadius: '12px',
+                  minHeight: '200px'
+                }}
               >
                 {imagePreview ? (
                   <div>
@@ -386,148 +368,230 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                       alt="预览" 
                       style={{ 
                         maxWidth: '100%', 
-                        maxHeight: '200px',
-                        objectFit: 'contain'
+                        maxHeight: '180px',
+                        objectFit: 'contain',
+                        borderRadius: '8px'
                       }} 
                     />
-                    <p style={{ marginTop: '8px' }}>
-                      <Text type="secondary">{t('点击或拖拽替换图片')}</Text>
+                    <p style={{ marginTop: '8px', color: '#cccccc' }}>
+                      拖拽/点击上传新图片
                     </p>
                   </div>
                 ) : (
                   <div>
-                    <p><UploadOutlined style={{ fontSize: '48px', color: '#999' }} /></p>
-                    <p>{t('点击或拖拽上传图片')}</p>
-                    <p><Text type="secondary">{t('支持 JPG、PNG 格式，建议尺寸 16:9')}</Text></p>
+                    <p><UploadOutlined style={{ fontSize: '48px', color: '#666' }} /></p>
+                    <p style={{ color: '#cccccc', fontSize: '16px' }}>拖拽/点击上传首帧图片</p>
+                    <p style={{ color: '#888', fontSize: '14px' }}>支持 JPG、PNG 格式，建议尺寸 16:9</p>
                   </div>
                 )}
               </Upload.Dragger>
             </Form.Item>
+          )}
 
-            {/* 可选提示词 */}
-            <Form.Item
-              name="prompt"
-              label={t('补充描述（可选）')}
-              rules={[{ max: 1000, message: t('描述不能超过1000字符') }]}
-            >
-              <TextArea
-                rows={3}
-                placeholder={t('可选择添加对视频内容的补充描述...')}
-                showCount
-                maxLength={1000}
-              />
-            </Form.Item>
+          {/* 提示词输入 */}
+          <Form.Item
+            name="prompt"
+            rules={[
+              { required: activeTab === 'text_to_video', message: t('请输入视频描述') },
+              { max: 2000, message: t('描述不能超过2000字符') }
+            ]}
+            style={{ flex: 1, marginBottom: '20px', display: 'flex', flexDirection: 'column' }}
+          >
+            <TextArea
+              placeholder={
+                activeTab === 'text_to_video' 
+                  ? "您可通过输入自然语言/输入运镜指令，增加对于视频的运镜控制。如何控制运镜"
+                  : "可以在文本中多个位置，通过光标输入运镜指令"
+              }
+              showCount
+              maxLength={2000}
+              autoSize={{ minRows: 4 }}
+              style={{
+                background: 'rgba(255, 255, 255, 0.05)',
+                border: '1px solid rgba(255, 255, 255, 0.1)',
+                borderRadius: '8px',
+                color: '#ffffff',
+                fontSize: '14px',
+                lineHeight: '1.6',
+                resize: 'none',
+                flex: 1,
+                minHeight: '120px'
+              }}
+              className="custom-textarea flexible-textarea"
+            />
+          </Form.Item>
 
-            {/* 其他参数同文本转视频 */}
-            <Form.Item
-              name="model"
-              label={t('模型选择')}
-              rules={[{ required: true, message: t('请选择模型') }]}
-            >
-              <Select value={selectedModel} onChange={handleModelChange}>
-                {filteredModels.map(model => (
-                  <Option key={model.name} value={model.name}>
-                    <div>
-                      <Text>{model.name}</Text>
-                      {model.supports_camera_movement && (
-                        <Tag color="blue" style={{ marginLeft: '8px' }}>
-                          {t('支持运镜')}
-                        </Tag>
-                      )}
-                    </div>
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-
-            {/* 基础参数 */}
-            <Form.Item label={t('基础参数')}>
-              <Space size="large" wrap>
-                <Form.Item 
-                  name="duration" 
-                  label={t('时长(秒)')} 
+          {/* 底部参数区域 */}
+          <div style={{ marginTop: 'auto' }}>
+            {/* 模型和参数设置 */}
+            <Row gutter={16} style={{ marginBottom: '16px' }}>
+              <Col span={8}>
+                <Form.Item
+                  name="model"
+                  rules={[{ required: true, message: t('请选择模型') }]}
                   style={{ marginBottom: 0 }}
                 >
-                  <Slider
-                    min={6}
-                    max={currentModelInfo?.max_duration || 10}
-                    step={1}
-                    marks={{ 6: '6s', 10: '10s' }}
-                    style={{ width: '120px' }}
-                  />
-                </Form.Item>
-
-                <Form.Item 
-                  name="resolution" 
-                  label={t('分辨率')} 
-                  style={{ marginBottom: 0 }}
-                >
-                  <Select style={{ width: '120px' }}>
-                    <Option value="720p">720P</Option>
-                    <Option value="1080p">1080P</Option>
+                  <Select 
+                    value={selectedModel} 
+                    onChange={handleModelChange}
+                    size="large"
+                    placeholder="选择模型"
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.05)',
+                    }}
+                  >
+                    {filteredModels.map(model => (
+                      <Option key={model.name} value={model.name}>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>
+                          <span>{model.name}</span>
+                                                     {model.name.includes('02') && (
+                             <Tag style={{ marginLeft: '8px', backgroundColor: '#FF8C00', color: 'white', fontSize: '12px', padding: '0 6px' }}>
+                               NEW
+                             </Tag>
+                           )}
+                        </div>
+                      </Option>
+                    ))}
                   </Select>
                 </Form.Item>
-
-                <Form.Item 
-                  name="prompt_optimizer" 
-                  label={t('提示词优化')} 
-                  style={{ marginBottom: 0 }}
-                  valuePropName="checked"
+              </Col>
+              
+                             <Col span={6}>
+                 <Form.Item 
+                   name="resolution" 
+                   style={{ marginBottom: 0 }}
+                 >
+                   <Select 
+                     size="large" 
+                     placeholder="分辨率"
+                     disabled={!isHailuo02Model()}
+                   >
+                     {getAvailableResolutions().map(option => (
+                       <Option key={option.value} value={option.value}>
+                         {option.label}
+                       </Option>
+                     ))}
+                   </Select>
+                 </Form.Item>
+               </Col>
+               
+               <Col span={6}>
+                 <Form.Item 
+                   name="duration" 
+                   style={{ marginBottom: 0 }}
+                 >
+                   <Select 
+                     size="large" 
+                     placeholder="时长"
+                     disabled={!isHailuo02Model()}
+                   >
+                     {getAvailableDurations().map(option => (
+                       <Option key={option.value} value={option.value}>
+                         {option.label}
+                       </Option>
+                     ))}
+                   </Select>
+                 </Form.Item>
+               </Col>
+              
+              <Col span={4}>
+                <Button
+                  type="text"
+                  icon={<SettingOutlined />}
+                  size="large"
+                  onClick={() => setShowCameraPanel(!showCameraPanel)}
+                  style={{
+                    width: '100%',
+                    height: '40px',
+                    color: selectedMovements.length > 0 ? '#FF8C00' : '#cccccc',
+                    border: '1px solid ' + (selectedMovements.length > 0 ? '#FF8C00' : 'rgba(255, 255, 255, 0.1)'),
+                    background: selectedMovements.length > 0 ? 'rgba(255, 140, 0, 0.1)' : 'rgba(255, 255, 255, 0.05)'
+                  }}
                 >
-                  <Switch size="small" />
-                </Form.Item>
-              </Space>
-            </Form.Item>
-          </Form>
-        </TabPane>
-      </Tabs>
+                  运镜控制
+                  {selectedMovements.length > 0 && (
+                    <span style={{ marginLeft: '4px' }}>({selectedMovements.length})</span>
+                  )}
+                </Button>
+              </Col>
+            </Row>
 
-      {/* 运镜选择 */}
-      <div style={{ marginTop: '16px' }}>
-        <CameraMovementSelector
-          selectedMovements={selectedMovements}
-          onSelectionChange={setSelectedMovements}
-          disabled={loading}
-          modelSupported={isModelSupportCameraMovement()}
-        />
+                         {/* 生成按钮 */}
+             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                 <Text style={{ color: '#cccccc' }}>生成数量:</Text>
+                 <Select 
+                   defaultValue={1} 
+                   size="small" 
+                   style={{ width: '60px' }}
+                   disabled
+                 >
+                   <Option value={1}>1</Option>
+                 </Select>
+               </div>
+
+               <Button
+                 type="primary"
+                 size="large"
+                 icon={<SendOutlined />}
+                 loading={loading}
+                 onClick={handleSubmit}
+                 style={{
+                   height: '48px',
+                   padding: '0 32px',
+                   fontSize: '16px',
+                   backgroundColor: '#FF8C00',
+                   borderColor: '#FF8C00',
+                   borderRadius: '24px',
+                   fontWeight: 'bold'
+                 }}
+               >
+                 {loading ? '生成中...' : '生成'}
+               </Button>
+             </div>
+          </div>
+        </Form>
       </div>
 
-      {/* 积分不足警告 */}
-      {userCredits < creditCost && (
-        <Alert
-          message={t('积分不足')}
-          description={t('当前积分不足以生成视频，请升级套餐或购买更多积分')}
-          type="warning"
-          showIcon
-          style={{ marginTop: '16px' }}
-          action={
-            <Button size="small" type="primary">
-              {t('升级套餐')}
-            </Button>
-          }
-        />
+      {/* 运镜控制面板 */}
+      {showCameraPanel && (
+        <div 
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.7)',
+            zIndex: 1000,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+          onClick={() => setShowCameraPanel(false)}
+        >
+          <div
+            style={{
+              width: '80%',
+              maxWidth: '800px',
+              height: '70%',
+              background: '#1B1D22',
+              borderRadius: '16px',
+              padding: '24px',
+              position: 'relative'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CameraMovementSelector
+              selectedMovements={selectedMovements}
+              onSelectionChange={handleCameraMovementChange}
+              disabled={loading}
+              modelSupported={isModelSupportCameraMovement()}
+            />
+          </div>
+        </div>
       )}
-
-      {/* 生成按钮 */}
-      <Button
-        type="primary"
-        size="large"
-        icon={<SendOutlined />}
-        loading={loading}
-        disabled={userCredits < creditCost}
-        onClick={handleSubmit}
-        block
-        style={{ 
-          marginTop: '24px',
-          height: '48px',
-          fontSize: '16px',
-          backgroundColor: '#ff6b35',
-          borderColor: '#ff6b35'
-        }}
-      >
-        {loading ? t('生成中...') : `${t('开始生成')} (-${creditCost} ${t('积分')})`}
-      </Button>
-    </Card>
+    </div>
   );
 };
 
