@@ -115,61 +115,42 @@ const ProfilePage: React.FC = () => {
     setWorksLoading(true);
     try {
       const offset = (currentPage - 1) * pageSize;
-      const response = await VideoService.getMyWorks({
+      const response: any = await VideoService.getMyWorks({
         limit: pageSize,
         offset,
         status_filter: 'SUCCESS',
       });
       
-      setVideoWorks(response);
-      setTotalWorks(response.length < pageSize ? offset + response.length : offset + pageSize + 1);
-    } catch (error) {
+      if (Array.isArray(response)) {
+        setVideoWorks(response);
+        setTotalWorks(response.length < pageSize ? offset + response.length : offset + pageSize + 1);
+      } else if (response && typeof response === 'object' && response.data) {
+        // 如果API返回的是包装对象，提取data字段
+        setVideoWorks(response.data);
+        setTotalWorks(response.total || response.data.length);
+      } else {
+        // API返回格式不符合预期
+        console.warn('API返回格式不符合预期:', response);
+        setVideoWorks([]);
+        setTotalWorks(0);
+      }
+    } catch (error: any) {
       console.error('获取作品列表失败:', error);
-      // 使用模拟数据
-      const mockWorks: VideoTask[] = [
-        {
-          id: 1,
-          user_id: 1,
-          task_type: 'text_to_video' as any,
-          prompt: "A beautiful sunset over the ocean with waves crashing",
-          thumbnail_url: "/api/placeholder/300/200",
-          video_url: "/api/placeholder/video.mp4",
-          status: TaskStatus.SUCCESS,
-          created_at: "2024-01-15T10:30:00Z",
-          updated_at: "2024-01-15T10:40:00Z",
-          model: "MiniMax-Hailuo-02",
-          duration: 10,
-          resolution: "1080P",
-          video_duration: 10,
-          file_size: 25600000,
-          camera_movements: ["推进", "左摇"],
-          prompt_optimizer: true,
-          credits_consumed: 30,
-          credits_refunded: 0
-        },
-        {
-          id: 2,
-          user_id: 1,
-          task_type: 'text_to_video' as any,
-          prompt: "A cat playing in a garden with butterflies",
-          thumbnail_url: "/api/placeholder/300/200",
-          video_url: "/api/placeholder/video.mp4",
-          status: TaskStatus.SUCCESS,
-          created_at: "2024-01-14T15:20:00Z",
-          updated_at: "2024-01-14T15:30:00Z",
-          model: "T2V-01-Director",
-          duration: 6,
-          resolution: "768P",
-          video_duration: 6,
-          file_size: 18400000,
-          camera_movements: ["跟随", "变焦推近"],
-          prompt_optimizer: false,
-          credits_consumed: 30,
-          credits_refunded: 0
-        }
-      ];
-      setVideoWorks(mockWorks);
-      setTotalWorks(mockWorks.length);
+      
+      // 显示具体的错误信息给用户
+      if (error.response?.status === 401) {
+        message.error('登录已过期，请重新登录');
+      } else if (error.response?.status === 403) {
+        message.error('没有权限访问作品列表');
+      } else if (error.response?.status === 500) {
+        message.error('服务器错误，请稍后重试');
+      } else {
+        message.error('获取作品列表失败，请检查网络连接');
+      }
+      
+      // 设置空数据而不是模拟数据
+      setVideoWorks([]);
+      setTotalWorks(0);
     } finally {
       setWorksLoading(false);
     }
@@ -208,20 +189,39 @@ const ProfilePage: React.FC = () => {
   };
 
   const handleDownload = async (work: VideoTask) => {
+    if (!work.video_url) {
+      message.error('视频文件不存在，无法下载');
+      return;
+    }
+
     try {
-      message.loading('准备下载...');
-      setTimeout(() => {
-        message.success('下载开始');
-        const link = document.createElement('a');
-        link.href = work.video_url || '#';
-        link.download = `orange-ai-video-${work.id}.mp4`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-      }, 1000);
-    } catch (error) {
+      message.loading('正在准备下载...', 0.5);
+      
+      // 调用真实的下载API
+      const response = await api.get(`/videos/download/${work.id}`, {
+        responseType: 'blob'
+      });
+      
+      // 创建下载链接
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `orange-ai-video-${work.id}-${work.prompt?.substring(0, 20) || 'generated'}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      message.success('视频下载已开始');
+    } catch (error: any) {
       console.error('下载失败:', error);
-      message.error('下载失败');
+      if (error.response?.status === 404) {
+        message.error('视频文件不存在，可能已被删除');
+      } else if (error.response?.status === 403) {
+        message.error('没有权限下载此视频');
+      } else {
+        message.error(error.response?.data?.detail || error.message || '视频下载失败，请重试');
+      }
     }
   };
 
@@ -235,13 +235,22 @@ const ProfilePage: React.FC = () => {
       onOk: async () => {
         setDeletingId(work.id);
         try {
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          message.success('删除成功');
+          // 调用真实的删除API
+          await api.delete(`/videos/tasks/${work.id}`);
+          message.success('作品删除成功');
+          
+          // 从本地状态中移除已删除的作品
           setVideoWorks(prev => prev.filter(w => w.id !== work.id));
           setTotalWorks(prev => prev - 1);
-        } catch (error) {
-          console.error('删除失败:', error);
-          message.error('删除失败');
+        } catch (error: any) {
+          console.error('删除作品失败:', error);
+          if (error.response?.status === 404) {
+            message.error('作品不存在，可能已被删除');
+          } else if (error.response?.status === 403) {
+            message.error('没有权限删除此作品');
+          } else {
+            message.error(error.response?.data?.detail || error.message || '删除作品失败，请重试');
+          }
         } finally {
           setDeletingId(null);
         }
@@ -427,7 +436,15 @@ const ProfilePage: React.FC = () => {
                     <div>
                       <Text style={{ color: '#cccccc' }}>注册时间</Text>
                       <div>
-                        <Text style={{ color: 'white', fontWeight: 'bold' }}>2024年1月</Text>
+                        <Text style={{ color: 'white', fontWeight: 'bold' }}>
+                          {(authState.user as any)?.createdAt ? 
+                            new Date((authState.user as any).createdAt).toLocaleDateString('zh-CN', { 
+                              year: 'numeric', 
+                              month: 'long' 
+                            }) : 
+                            '2024年1月'
+                          }
+                        </Text>
                       </div>
                     </div>
                   </div>
@@ -942,7 +959,15 @@ const ProfilePage: React.FC = () => {
                         <Col span={12}>
                           <div className="stat-item">
                             <Text style={{ color: '#8c8c8c', fontSize: 12 }}>注册时间</Text>
-                            <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>2024年1月</Text>
+                            <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>
+                              {(authState.user as any)?.createdAt ? 
+                                new Date((authState.user as any).createdAt).toLocaleDateString('zh-CN', { 
+                                  year: 'numeric', 
+                                  month: 'long' 
+                                }) : 
+                                '2024年1月'
+                              }
+                            </Text>
               </div>
                         </Col>
                         <Col span={12}>

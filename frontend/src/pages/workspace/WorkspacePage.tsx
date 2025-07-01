@@ -156,34 +156,40 @@ const WorkspacePage: React.FC = () => {
 
   // 下载视频
   const handleDownloadVideo = async (task: VideoTask) => {
+    if (!task.video_url) {
+      message.error(t('视频文件不存在，无法下载'));
+      return;
+    }
+
     try {
-      // Mock下载功能
+      message.loading(t('正在准备下载...'), 0.5);
+      
+      // 调用真实的下载API
+      const response = await api.get(`/videos/download/${task.id}`, {
+        responseType: 'blob'
+      });
+      
+      // 创建下载链接
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `video_${task.id}_${task.prompt?.substring(0, 20) || 'generated'}.mp4`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
       message.success(t('视频下载已开始'));
     } catch (error: any) {
       console.error('下载视频失败:', error);
-      message.error(error.message || t('视频下载失败'));
-    }
-  };
-
-  // 删除任务
-  const handleDeleteTask = async (task: VideoTask) => {
-    Modal.confirm({
-      title: t('确认删除'),
-      content: t('确定要删除这个视频任务吗？此操作无法撤销。'),
-      okText: t('删除'),
-      cancelText: t('取消'),
-      okType: 'danger',
-      onOk: async () => {
-        try {
-          // Mock删除功能
-          message.success(t('任务删除成功'));
-          await refreshTaskList();
-        } catch (error: any) {
-          console.error('删除任务失败:', error);
-          message.error(error.message || t('删除任务失败'));
-        }
+      if (error.response?.status === 404) {
+        message.error(t('视频文件不存在，可能已被删除'));
+      } else if (error.response?.status === 403) {
+        message.error(t('没有权限下载此视频'));
+      } else {
+        message.error(error.response?.data?.detail || error.message || t('视频下载失败，请重试'));
       }
-    });
+    }
   };
 
   // 刷新单个任务状态
@@ -315,7 +321,6 @@ const WorkspacePage: React.FC = () => {
                         task={task}
                         onPlay={handlePlayVideo}
                         onDownload={handleDownloadVideo}
-                        onDelete={handleDeleteTask}
                         onRefresh={handleRefreshTask}
                         onPreview={handlePreviewVideo}
                       />

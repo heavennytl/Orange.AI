@@ -3,7 +3,6 @@ import { Card, Button, Progress, Tag, Typography, Space, Image, Tooltip, Divider
 import { 
   PlayCircleOutlined, 
   DownloadOutlined, 
-  DeleteOutlined, 
   ReloadOutlined,
   ClockCircleOutlined,
   CheckCircleOutlined,
@@ -20,7 +19,6 @@ interface VideoTaskCardProps {
   task: VideoTask;
   onPlay?: (task: VideoTask) => void;
   onDownload?: (task: VideoTask) => void;
-  onDelete?: (task: VideoTask) => void;
   onRefresh?: (task: VideoTask) => void;
   onPreview?: (task: VideoTask) => void;
   loading?: boolean;
@@ -31,7 +29,6 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
   task,
   onPlay,
   onDownload,
-  onDelete,
   onRefresh,
   onPreview,
   loading = false,
@@ -158,15 +155,6 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
           </Tooltip>
         ),
         
-        // 删除按钮
-        <Tooltip title={t('删除')} key="delete">
-          <Button 
-            type="text" 
-            danger 
-            icon={<DeleteOutlined />}
-            onClick={() => onDelete?.(task)}
-          />
-        </Tooltip>
       ].filter(Boolean)}
     >
       {/* 头部信息 */}
