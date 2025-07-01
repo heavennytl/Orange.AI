@@ -39,21 +39,25 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
     setWarnings(validation.warnings);
   }, [selectedMovements]);
 
-  // 定义互斥的运镜组合
+  // 定义互斥的运镜组合 - 根据官方文档的9类运镜方式
+  // 前6类是成对互斥的，后3类（晃动、跟随、固定）是独立的，不与其他运镜互斥
   const MUTUALLY_EXCLUSIVE_GROUPS = [
-    ['LEFT_MOVE', 'RIGHT_MOVE'], // 左移右移互斥
-    ['LEFT_SHAKE', 'RIGHT_SHAKE'], // 左摇右摇互斥
-    ['PUSH_IN', 'PULL_OUT'], // 推进拉远互斥
-    ['UP_MOVE', 'DOWN_MOVE'], // 上升下降互斥
-    ['UP_SHAKE', 'DOWN_SHAKE'], // 上摇下摇互斥
-    ['ZOOM_IN', 'ZOOM_OUT'] // 变焦推进变焦拉远互斥
+    [CameraMovement.LEFT_MOVE, CameraMovement.RIGHT_MOVE], // 左右移: 左移↔右移
+    [CameraMovement.LEFT_SHAKE, CameraMovement.RIGHT_SHAKE], // 左右摇: 左摇↔右摇
+    [CameraMovement.PUSH_IN, CameraMovement.PULL_OUT], // 推拉: 推进↔拉远
+    [CameraMovement.UP_MOVE, CameraMovement.DOWN_MOVE], // 升降: 上升↔下降
+    [CameraMovement.UP_SHAKE, CameraMovement.DOWN_SHAKE], // 上下摇: 上摇↔下摇
+    [CameraMovement.ZOOM_IN, CameraMovement.ZOOM_OUT] // 变焦: 变焦推近↔变焦拉远
+    // SHAKE、FOLLOW、FIXED 是独立类别，不放在互斥组中
   ];
 
   // 检查是否与已选择的运镜方式互斥
   const getConflictingMovement = (newMovement: CameraMovement): CameraMovement | null => {
+    // 遍历所有互斥组
     for (const group of MUTUALLY_EXCLUSIVE_GROUPS) {
+      // 如果新运镜在当前组中
       if (group.includes(newMovement)) {
-        // 查找是否有已选择的互斥运镜
+        // 查找已选择的运镜中是否有与新运镜在同一互斥组的
         for (const selectedMovement of selectedMovements) {
           if (group.includes(selectedMovement) && selectedMovement !== newMovement) {
             return selectedMovement;
@@ -75,19 +79,18 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
       // 取消选择
       newMovements = newMovements.filter(m => m !== movement);
     } else {
-      // 检查是否已达到最大选择数量
-      if (newMovements.length >= 3) {
-        return;
-      }
-
-      // 检查是否与已选择的运镜方式互斥
+      // 1. 优先处理互斥逻辑：如果与已选择的运镜互斥，先移除互斥的运镜
       const conflictingMovement = getConflictingMovement(movement);
       if (conflictingMovement) {
-        // 移除互斥的运镜方式
         newMovements = newMovements.filter(m => m !== conflictingMovement);
       }
 
-      // 添加新的运镜方式
+      // 2. 处理队列逻辑：如果已达到3个运镜，移除最早选择的（FIFO）
+      if (newMovements.length >= 3) {
+        newMovements = newMovements.slice(1); // 移除第一个（最早选择的）
+      }
+
+      // 3. 添加新的运镜方式
       newMovements.push(movement);
     }
 
@@ -113,19 +116,19 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
     const icon = CAMERA_MOVEMENT_ICONS[movement];
     const displayName = getMovementDisplayName(movement);
     
-    // 检查是否与已选择的运镜方式互斥
+    // 检查是否与已选择的运镜方式互斥（仅用于提示）
     const conflictingMovement = getConflictingMovement(movement);
-    const isConflicted = !isSelected && conflictingMovement !== null;
-    const isMaxReached = !isSelected && selectedMovements.length >= 3;
+    const willReplace = !isSelected && conflictingMovement !== null;
+    const willRemoveOldest = !isSelected && !conflictingMovement && selectedMovements.length >= 3;
 
     return (
       <Col span={8} key={movement}>
         <Tooltip 
           title={
-            isConflicted 
-              ? `与已选择的"${getMovementDisplayName(conflictingMovement!)}"互斥` 
-              : isMaxReached
-                ? '最多只能选择3种运镜方式'
+            willReplace 
+              ? `将替换已选择的"${getMovementDisplayName(conflictingMovement!)}"` 
+              : willRemoveOldest
+                ? `将移除最早选择的"${getMovementDisplayName(selectedMovements[0])}"并添加此运镜`
                 : displayName
           }
         >
@@ -133,7 +136,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
             type={isSelected ? "primary" : "default"}
             size="large"
             block
-            disabled={disabled || !modelSupported || isConflicted || isMaxReached}
+            disabled={disabled || !modelSupported}
             onClick={() => handleMovementToggle(movement)}
             style={{
               height: '80px',
@@ -143,20 +146,19 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
               justifyContent: 'center',
               marginBottom: '8px',
               position: 'relative',
-              borderColor: isSelected ? '#ff6b35' : isConflicted ? '#ff4d4f' : undefined,
-              backgroundColor: isSelected ? '#ff6b35' : isConflicted ? 'rgba(255, 77, 79, 0.1)' : undefined,
+              borderColor: isSelected ? '#ff6b35' : willReplace ? '#faad14' : undefined,
+              backgroundColor: isSelected ? '#ff6b35' : willReplace ? 'rgba(250, 173, 20, 0.1)' : undefined,
               transition: 'all 0.3s ease',
-              boxShadow: isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : undefined,
-              opacity: isConflicted || isMaxReached ? 0.5 : 1
+              boxShadow: isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : undefined
             }}
             onMouseEnter={(e) => {
-              if (!disabled && modelSupported && !isConflicted && !isMaxReached) {
+              if (!disabled && modelSupported) {
                 e.currentTarget.style.transform = 'translateY(-2px)';
                 e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
               }
             }}
             onMouseLeave={(e) => {
-              if (!disabled && modelSupported && !isConflicted && !isMaxReached) {
+              if (!disabled && modelSupported) {
                 e.currentTarget.style.transform = 'translateY(0)';
                 e.currentTarget.style.boxShadow = isSelected ? '0 4px 12px rgba(255,107,53,0.3)' : 'none';
               }
@@ -171,7 +173,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
             <Text 
               style={{ 
                 fontSize: '12px', 
-                color: isSelected ? 'white' : isConflicted ? '#ff4d4f' : undefined,
+                color: isSelected ? 'white' : willReplace ? '#faad14' : undefined,
                 textAlign: 'center',
                 lineHeight: '14px'
               }}
@@ -209,14 +211,14 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
               />
             )}
             
-            {/* 互斥警告图标 */}
-            {isConflicted && (
+            {/* 替换提示图标 */}
+            {willReplace && (
               <InfoCircleOutlined
                 style={{
                   position: 'absolute',
                   top: '4px',
                   right: '4px',
-                  color: '#ff4d4f',
+                  color: '#faad14',
                   fontSize: '14px'
                 }}
               />

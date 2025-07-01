@@ -65,6 +65,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   const [uploadedImage, setUploadedImage] = useState<string>('');
   const [imagePreview, setImagePreview] = useState<string>('');
   const [showCameraPanel, setShowCameraPanel] = useState<boolean>(false);
+  const [originalMovements, setOriginalMovements] = useState<CameraMovement[]>([]);
 
   // 初始化默认模型
   useEffect(() => {
@@ -117,19 +118,38 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     }
   };
 
-  // 处理运镜方式变更 - 自动导入到提示词
+  // 处理运镜方式变更 - 仅更新选中状态，不立即导入提示词
   const handleCameraMovementChange = (movements: CameraMovement[]) => {
     setSelectedMovements(movements);
-    
-    // 自动导入到提示词
-    if (movements.length > 0) {
+  };
+
+  // 打开运镜面板
+  const handleOpenCameraPanel = () => {
+    // 保存当前状态，以便取消时恢复
+    setOriginalMovements([...selectedMovements]);
+    setShowCameraPanel(true);
+  };
+
+  // 取消运镜面板操作
+  const handleCancelCameraPanel = () => {
+    // 恢复到打开面板前的状态
+    setSelectedMovements([...originalMovements]);
+    setShowCameraPanel(false);
+  };
+
+  // 确定应用运镜设置
+  const handleCloseCameraPanel = () => {
+    // 导入运镜方式到提示词
+    if (selectedMovements.length > 0) {
       const currentPrompt = form.getFieldValue('prompt') || '';
-      const movementPrompt = formatCameraMovementsForPrompt(movements);
+      const movementPrompt = formatCameraMovementsForPrompt(selectedMovements);
       
-      // 移除之前的运镜描述，然后添加新的
-      let newPrompt = currentPrompt.replace(/，(镜头|画面|视角)[^，。]*[推拉移升降摇转缩][^，。]*，?/g, '');
+      // 移除之前的运镜描述（匹配[运镜]格式）
+      let newPrompt = currentPrompt.replace(/\[[^\]]*[左右推拉上下变焦晃动跟随固定][^\]]*\]/g, '');
+      newPrompt = newPrompt.replace(/，+/g, '，'); // 清理多余逗号
       newPrompt = newPrompt.replace(/^，|，$/g, ''); // 清理首尾逗号
       
+      // 添加新的运镜描述
       if (newPrompt) {
         newPrompt = `${newPrompt}，${movementPrompt}`;
       } else {
@@ -138,6 +158,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       
       form.setFieldsValue({ prompt: newPrompt });
     }
+    
+    // 关闭面板
+    setShowCameraPanel(false);
   };
 
   // 检查是否为Hailuo-02模型
@@ -499,7 +522,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   type="text"
                   icon={<SettingOutlined />}
                   size="large"
-                  onClick={() => setShowCameraPanel(!showCameraPanel)}
+                  onClick={handleOpenCameraPanel}
                   style={{
                     width: '100%',
                     height: '40px',
@@ -568,7 +591,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             alignItems: 'center',
             justifyContent: 'center'
           }}
-          onClick={() => setShowCameraPanel(false)}
+          onClick={handleCancelCameraPanel}
         >
           <div
             style={{
@@ -582,12 +605,60 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             }}
             onClick={(e) => e.stopPropagation()}
           >
+            {/* 关闭按钮 */}
+            <Button
+              type="text"
+              onClick={handleCancelCameraPanel}
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                color: '#cccccc',
+                fontSize: '18px',
+                width: 'auto',
+                height: 'auto',
+                padding: '4px 8px'
+              }}
+            >
+              ✕
+            </Button>
+            
             <CameraMovementSelector
               selectedMovements={selectedMovements}
               onSelectionChange={handleCameraMovementChange}
               disabled={loading}
               modelSupported={isModelSupportCameraMovement()}
             />
+            
+            {/* 底部操作按钮 */}
+            <div style={{ 
+              position: 'absolute', 
+              bottom: '24px', 
+              right: '24px',
+              display: 'flex',
+              gap: '12px'
+            }}>
+              <Button 
+                onClick={handleCancelCameraPanel}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  borderColor: 'rgba(255, 255, 255, 0.2)',
+                  color: '#cccccc'
+                }}
+              >
+                取消
+              </Button>
+              <Button 
+                type="primary"
+                onClick={handleCloseCameraPanel}
+                style={{
+                  background: '#FF8C00',
+                  borderColor: '#FF8C00'
+                }}
+              >
+                确定应用
+              </Button>
+            </div>
           </div>
         </div>
       )}
