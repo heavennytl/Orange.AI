@@ -63,14 +63,88 @@
   flex-direction: column;
 }
 
-/* 自定义textarea样式 - 改善placeholder对比度 */
+/* 自定义textarea样式 - 设置placeholder为白色 */
 .custom-textarea.ant-input::placeholder {
-  color: #999999 !important;
+  color: #ffffff !important;
   opacity: 1 !important;
+  font-weight: 400 !important;
 }
 
 .custom-textarea.ant-input:focus::placeholder {
-  color: #777777 !important;
+  color: #ffffff !important;
+  opacity: 0.8 !important;
+}
+
+.custom-textarea.ant-input:hover::placeholder {
+  color: #ffffff !important;
+  opacity: 0.9 !important;
+}
+
+/* 设置字符统计为白色 */
+.ant-input-data-count {
+  color: #ffffff !important;
+  font-size: 12px !important;
+  opacity: 0.8 !important;
+}
+
+.ant-input-show-count-suffix {
+  color: #ffffff !important;
+  font-size: 12px !important;
+  opacity: 0.8 !important;
+}
+
+/* 针对TextArea的字符统计 */
+.flexible-textarea + .ant-input-data-count,
+.custom-textarea + .ant-input-data-count {
+  color: #ffffff !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  opacity: 0.8 !important;
+}
+
+/* Form.Item内的字符统计 */
+.ant-form-item .ant-input-data-count {
+  color: #ffffff !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  opacity: 0.8 !important;
+}
+
+/* 确保在输入卡片内的字符统计都是白色 */
+.input-card .ant-input-data-count,
+.input-area-card .ant-input-data-count {
+  color: #ffffff !important;
+  background: transparent !important;
+  font-size: 12px !important;
+  opacity: 0.8 !important;
+}
+
+/* 更通用的字符统计样式 - 覆盖所有可能的字符统计元素 */
+[class*="ant-input"][class*="count"],
+[class*="count"][class*="suffix"],
+.ant-input-affix-wrapper .ant-input-suffix,
+.ant-input-group-addon {
+  color: #ffffff !important;
+  background: transparent !important;
+}
+
+/* 确保TextArea相关的所有文本元素都是白色 */
+.custom-textarea.ant-input,
+.flexible-textarea.ant-input {
+  color: #ffffff !important;
+}
+
+/* TextArea容器内的所有文本 */
+.ant-input[class*="custom-textarea"] *,
+.ant-input[class*="flexible-textarea"] * {
+  color: #ffffff !important;
+}
+
+/* 针对可能的字符计数显示元素 */
+.workspace-page .ant-input-wrapper .ant-input-suffix,
+.workspace-page .ant-form-item .ant-input-suffix {
+  color: #ffffff !important;
+  opacity: 0.8 !important;
 }
 
 /* 左侧输入区域卡片样式 */

@@ -288,20 +288,20 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
 
   // 获取过滤后的模型列表
   const getFilteredModels = () => {
-    if (activeTab === 'text_to_video') {
+      if (activeTab === 'text_to_video') {
       // 文生视频模型：hailuo-02, t2v-01-director
       return [
         { name: 'hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
         { name: 't2v-01-director', supports_camera_movement: true, supports_text_to_video: true }
       ];
-    } else {
+      } else {
       // 图生视频模型：hailuo-02, i2v-01-director, i2v-01-live
       return [
         { name: 'hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
         { name: 'i2v-01-director', supports_camera_movement: true, supports_image_to_video: true },
         { name: 'i2v-01-live', supports_camera_movement: false, supports_image_to_video: true }
       ];
-    }
+      }
   };
 
   // 检查当前模型是否支持运镜
@@ -333,14 +333,14 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
 
       {/* 主要内容区域 */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <Form
-          form={form}
-          layout="vertical"
-          initialValues={{
-            duration: 6,
+          <Form
+            form={form}
+            layout="vertical"
+            initialValues={{
+              duration: 6,
             resolution: '720P',
-            prompt_optimizer: true
-          }}
+              prompt_optimizer: true
+            }}
           style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
         >
           {/* 图片上传区域 - 仅在图生视频时显示 */}
@@ -389,21 +389,21 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           )}
 
           {/* 提示词输入 */}
-          <Form.Item
-            name="prompt"
+            <Form.Item
+              name="prompt"
             rules={[
               { required: activeTab === 'text_to_video', message: t('请输入视频描述') },
               { max: 2000, message: t('描述不能超过2000字符') }
             ]}
             style={{ flex: 1, marginBottom: '20px', display: 'flex', flexDirection: 'column' }}
-          >
-            <TextArea
+            >
+              <TextArea
               placeholder={
                 activeTab === 'text_to_video' 
                   ? "您可通过输入自然语言/输入运镜指令，增加对于视频的运镜控制。如何控制运镜"
                   : "可以在文本中多个位置，通过光标输入运镜指令"
               }
-              showCount
+                showCount
               maxLength={2000}
               autoSize={{ minRows: 4 }}
               style={{
@@ -418,19 +418,19 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 minHeight: '120px'
               }}
               className="custom-textarea flexible-textarea"
-            />
-          </Form.Item>
+              />
+            </Form.Item>
 
           {/* 底部参数区域 */}
           <div style={{ marginTop: 'auto' }}>
             {/* 模型和参数设置 */}
             <Row gutter={16} style={{ marginBottom: '16px' }}>
               <Col span={8}>
-                <Form.Item
-                  name="model"
-                  rules={[{ required: true, message: t('请选择模型') }]}
+            <Form.Item
+              name="model"
+              rules={[{ required: true, message: t('请选择模型') }]}
                   style={{ marginBottom: 0 }}
-                >
+            >
                   <Select 
                     value={selectedModel} 
                     onChange={handleModelChange}
@@ -440,27 +440,27 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                       background: 'rgba(255, 255, 255, 0.05)',
                     }}
                   >
-                    {filteredModels.map(model => (
-                      <Option key={model.name} value={model.name}>
+                {filteredModels.map(model => (
+                  <Option key={model.name} value={model.name}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <span>{model.name}</span>
                                                      {model.name.includes('02') && (
                              <Tag style={{ marginLeft: '8px', backgroundColor: '#FF8C00', color: 'white', fontSize: '12px', padding: '0 6px' }}>
                                NEW
-                             </Tag>
-                           )}
-                        </div>
-                      </Option>
-                    ))}
-                  </Select>
-                </Form.Item>
+                        </Tag>
+                      )}
+                    </div>
+                  </Option>
+                ))}
+              </Select>
+            </Form.Item>
               </Col>
-              
+
                              <Col span={6}>
-                 <Form.Item 
+                <Form.Item 
                    name="resolution" 
-                   style={{ marginBottom: 0 }}
-                 >
+                  style={{ marginBottom: 0 }}
+                >
                    <Select 
                      size="large" 
                      placeholder="分辨率"
@@ -472,14 +472,14 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                        </Option>
                      ))}
                    </Select>
-                 </Form.Item>
+                </Form.Item>
                </Col>
-               
+
                <Col span={6}>
-                 <Form.Item 
+                <Form.Item 
                    name="duration" 
-                   style={{ marginBottom: 0 }}
-                 >
+                  style={{ marginBottom: 0 }}
+                >
                    <Select 
                      size="large" 
                      placeholder="时长"
@@ -490,8 +490,8 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                          {option.label}
                        </Option>
                      ))}
-                   </Select>
-                 </Form.Item>
+                  </Select>
+                </Form.Item>
                </Col>
               
               <Col span={4}>
@@ -512,11 +512,11 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   {selectedMovements.length > 0 && (
                     <span style={{ marginLeft: '4px' }}>({selectedMovements.length})</span>
                   )}
-                </Button>
+            </Button>
               </Col>
             </Row>
 
-                         {/* 生成按钮 */}
+      {/* 生成按钮 */}
              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                  <Text style={{ color: '#cccccc' }}>生成数量:</Text>
@@ -530,24 +530,24 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                  </Select>
                </div>
 
-               <Button
-                 type="primary"
-                 size="large"
-                 icon={<SendOutlined />}
-                 loading={loading}
-                 onClick={handleSubmit}
-                 style={{
-                   height: '48px',
+      <Button
+        type="primary"
+        size="large"
+        icon={<SendOutlined />}
+        loading={loading}
+        onClick={handleSubmit}
+        style={{ 
+          height: '48px',
                    padding: '0 32px',
-                   fontSize: '16px',
+          fontSize: '16px',
                    backgroundColor: '#FF8C00',
                    borderColor: '#FF8C00',
                    borderRadius: '24px',
                    fontWeight: 'bold'
-                 }}
-               >
+        }}
+      >
                  {loading ? '生成中...' : '生成'}
-               </Button>
+      </Button>
              </div>
           </div>
         </Form>

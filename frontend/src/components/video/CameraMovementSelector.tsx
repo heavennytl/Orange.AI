@@ -325,7 +325,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
           
           <Text style={{ fontSize: '12px', color: '#cccccc' }}>
             提示词: {formatCameraMovementsForPrompt(selectedMovements)}
-          </Text>
+            </Text>
         </div>
       )}
 
