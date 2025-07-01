@@ -511,4 +511,53 @@
 .ant-form-item .flexible-textarea .ant-input {
   height: 100% !important;
   flex: 1 !important;
+}
+
+/* 强制覆盖placeholder样式 - 最高优先级 */
+.workspace-page .input-card .ant-form-item .custom-textarea::placeholder,
+.workspace-page .input-card .ant-form-item .flexible-textarea::placeholder,
+.workspace-page .input-card .custom-textarea::placeholder,
+.workspace-page .input-card .flexible-textarea::placeholder,
+.workspace-page .custom-textarea::placeholder,
+.workspace-page .flexible-textarea::placeholder {
+  color: #cccccc !important;
+  opacity: 1 !important;
+}
+
+/* 浏览器兼容性 */
+.workspace-page .input-card .ant-form-item .custom-textarea::-webkit-input-placeholder,
+.workspace-page .input-card .ant-form-item .flexible-textarea::-webkit-input-placeholder,
+.workspace-page .input-card .custom-textarea::-webkit-input-placeholder,
+.workspace-page .input-card .flexible-textarea::-webkit-input-placeholder {
+  color: #cccccc !important;
+  opacity: 1 !important;
+}
+
+.workspace-page .input-card .ant-form-item .custom-textarea::-moz-placeholder,
+.workspace-page .input-card .ant-form-item .flexible-textarea::-moz-placeholder,
+.workspace-page .input-card .custom-textarea::-moz-placeholder,
+.workspace-page .input-card .flexible-textarea::-moz-placeholder {
+  color: #cccccc !important;
+  opacity: 1 !important;
+}
+
+/* 终极解决方案 - 针对所有可能的textarea元素 */
+.workspace-page textarea,
+.workspace-page .ant-input {
+  caret-color: #ffffff;
+}
+
+.workspace-page textarea::placeholder,
+.workspace-page .ant-input::placeholder {
+  color: #cccccc !important;
+  opacity: 1 !important;
+}
+
+/* 强制样式注入 */
+html .workspace-page textarea::placeholder,
+html .workspace-page .ant-input::placeholder,
+html body .workspace-page textarea::placeholder,
+html body .workspace-page .ant-input::placeholder {
+  color: #cccccc !important;
+  opacity: 1 !important;
 } 
