@@ -151,10 +151,7 @@ const Header: React.FC<HeaderProps> = ({
   const userMenu = (
     <Menu>
       <Menu.Item key="profile" icon={<UserOutlined />} onClick={() => navigate('/profile')}>
-        个人资料
-      </Menu.Item>
-      <Menu.Item key="subscription" icon={<CrownOutlined />} onClick={() => navigate('/profile#subscription')}>
-        订阅管理
+        个人中心
       </Menu.Item>
       <Menu.Divider />
       <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>

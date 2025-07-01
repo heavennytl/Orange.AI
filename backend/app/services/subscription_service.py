@@ -273,8 +273,11 @@ class SubscriptionService:
         # 计算使用率
         subscription_tier = getattr(subscription, "tier", None)
         if subscription_tier == SubscriptionTier.FREE:
-            total = getattr(quota, "lifetime_max_videos", 0)
-            used = getattr(quota, "lifetime_video_count", 0)
+            # 免费用户：将生命周期次数转换为等效积分（每次30积分）
+            lifetime_max_videos = getattr(quota, "lifetime_max_videos", 0)
+            lifetime_video_count = getattr(quota, "lifetime_video_count", 0)
+            total = lifetime_max_videos * 30  # 转换为等效积分
+            used = lifetime_video_count * 30  # 转换为等效积分
             remaining = max(0, total - used) if total > 0 else 0
             usage_percentage = (used / total * 100) if total > 0 else 0
         else:

@@ -1,15 +1,17 @@
 /* Orange.ai Profile Page - 橙黑配色主题样式 */
 
 .profile-page {
-  min-height: 100vh;
+  height: 100vh;
   background: linear-gradient(135deg, #000000 0%, #1a1a1a 100%);
   color: white;
-  padding: 24px;
+  padding: 20px;
+  overflow: hidden;
 }
 
 .profile-container {
   max-width: 1400px;
   margin: 0 auto;
+  height: 100%;
 }
 
 /* 页面头部样式 */
@@ -479,6 +481,238 @@
   margin-bottom: 4px;
 }
 
+/* 新布局样式 - 左侧面板 */
+.info-panel {
+  background: rgba(26, 26, 26, 0.8) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid #404040 !important;
+  border-radius: 16px !important;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.info-panel:hover {
+  border-color: rgba(255, 140, 0, 0.3) !important;
+  box-shadow: 0 4px 24px rgba(255, 140, 0, 0.1);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #404040;
+}
+
+.panel-icon {
+  color: #FF8C00;
+  font-size: 16px;
+}
+
+.user-profile-section {
+  text-align: center;
+  padding: 16px 12px;
+}
+
+.stat-item {
+  text-align: center;
+}
+
+.stat-item div:first-child {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+}
+
+.stat-item div:last-child {
+  display: block;
+  font-size: 12px;
+}
+
+/* 订阅信息紧凑样式 */
+.subscription-content {
+  padding: 0;
+}
+
+.plan-info-compact {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.plan-badge-compact {
+  padding: 6px 12px;
+  border-radius: 12px;
+  border: 1px solid;
+  font-size: 12px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.usage-overview-compact {
+  margin-bottom: 20px;
+}
+
+.usage-header-compact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.subscription-actions {
+  margin-top: 16px;
+}
+
+/* 右侧作品展示区 */
+.works-gallery-container {
+  background: rgba(26, 26, 26, 0.8) !important;
+  backdrop-filter: blur(10px);
+  border: 1px solid #404040 !important;
+  border-radius: 16px !important;
+  height: calc(100vh - 40px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.works-gallery-container .ant-card-body {
+  padding: 20px;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.works-header-simple {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #404040;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.works-title-simple {
+  display: flex;
+  align-items: center;
+}
+
+.works-gallery-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.works-masonry-grid {
+  column-count: 3;
+  column-gap: 16px;
+  column-fill: auto;
+}
+
+@media (max-width: 1200px) {
+  .works-masonry-grid {
+    column-count: 2;
+  }
+}
+
+@media (max-width: 768px) {
+  .works-masonry-grid {
+    column-count: 1;
+  }
+}
+
+.works-gallery-content::-webkit-scrollbar {
+  width: 6px;
+}
+
+.works-gallery-content::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+}
+
+.works-gallery-content::-webkit-scrollbar-thumb {
+  background: rgba(255, 140, 0, 0.6);
+  border-radius: 3px;
+}
+
+.works-gallery-content::-webkit-scrollbar-thumb:hover {
+  background: #FF8C00;
+}
+
+/* 紧凑版作品卡片 */
+.work-card-compact {
+  background: rgba(18, 18, 18, 0.9) !important;
+  border: 1px solid #333333 !important;
+  border-radius: 12px !important;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  break-inside: avoid;
+  margin-bottom: 16px;
+  display: inline-block;
+  width: 100%;
+}
+
+.work-card-compact:hover {
+  border-color: #FF8C00 !important;
+  box-shadow: 0 4px 20px rgba(255, 140, 0, 0.15) !important;
+  transform: translateY(-2px);
+}
+
+.work-cover-compact {
+  position: relative;
+  overflow: hidden;
+}
+
+.work-overlay-compact {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.work-cover-compact:hover .work-overlay-compact {
+  opacity: 1;
+}
+
+.work-duration-compact {
+  position: absolute;
+  bottom: 8px;
+  right: 8px;
+  background: rgba(0, 0, 0, 0.8);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.work-card-compact .ant-card-body {
+  padding: 12px !important;
+}
+
+.work-card-compact .ant-card-actions {
+  background: rgba(13, 13, 13, 0.9) !important;
+  border-top: 1px solid #333333 !important;
+}
+
+.work-card-compact .ant-card-actions > li {
+  margin: 0;
+  padding: 6px 0;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .profile-page {
@@ -498,7 +732,24 @@
   .works-header {
     flex-direction: column;
     gap: 16px;
-    text-align: center;
+  }
+  
+  /* 移动端布局调整 */
+  .works-gallery-container {
+    height: auto !important;
+    margin-top: 24px;
+  }
+  
+  .info-panel {
+    margin-bottom: 16px;
+  }
+  
+  .user-profile-section {
+    padding: 16px 12px;
+  }
+  
+  .works-gallery-content {
+    max-height: 600px;
   }
   
   .plan-actions {
