@@ -44,42 +44,42 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
         return { 
           color: 'success', 
           icon: <CheckCircleOutlined />, 
-          text: t('已完成'), 
+          text: t('Completed'), 
           progress: 100 
         };
       case 'Processing':
         return { 
           color: 'processing', 
           icon: <LoadingOutlined spin />, 
-          text: t('生成中'), 
+          text: t('Generating'), 
           progress: 60 
         };
       case 'Queueing':
         return { 
           color: 'default', 
           icon: <ClockCircleOutlined />, 
-          text: t('排队中'), 
+          text: t('Queued'), 
           progress: 20 
         };
       case 'Preparing':
         return { 
           color: 'processing', 
           icon: <LoadingOutlined spin />, 
-          text: t('准备中'), 
+          text: t('Preparing'), 
           progress: 10 
         };
       case 'Fail':
         return { 
           color: 'error', 
           icon: <ExclamationCircleOutlined />, 
-          text: t('生成失败'), 
+          text: t('Failed'), 
           progress: 0 
         };
       default:
         return { 
           color: 'default', 
           icon: <ClockCircleOutlined />, 
-          text: t('未知状态'), 
+          text: t('Unknown'), 
           progress: 0 
         };
     }
@@ -97,7 +97,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
 
   // 格式化运镜方式
   const formatCameraMovements = (movements: string[] | null) => {
-    if (!movements || movements.length === 0) return t('无');
+    if (!movements || movements.length === 0) return t('None');
     return movements.slice(0, 3).join(', ') + (movements.length > 3 ? '...' : '');
   };
 
@@ -121,7 +121,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       hoverable
       actions={[
         // 预览按钮
-        <Tooltip title={t('预览')} key="preview">
+        <Tooltip title={t('Preview')} key="preview">
           <Button 
             type="text" 
             icon={<EyeOutlined />}
@@ -131,7 +131,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
         </Tooltip>,
         
         // 播放按钮
-        <Tooltip title={t('播放')} key="play">
+        <Tooltip title={t('Play')} key="play">
           <Button 
             type="text" 
             icon={<PlayCircleOutlined />}
@@ -141,7 +141,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
         </Tooltip>,
         
         // 下载按钮
-        <Tooltip title={t('下载')} key="download">
+        <Tooltip title={t('Download')} key="download">
           <Button 
             type="text" 
             icon={<DownloadOutlined />}
@@ -152,7 +152,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
         
         // 刷新按钮（处理中状态）
         isProcessing && (
-          <Tooltip title={t('刷新状态')} key="refresh">
+          <Tooltip title={t('Refresh Status')} key="refresh">
             <Button 
               type="text" 
               icon={<ReloadOutlined />}
@@ -184,7 +184,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
           <div className="thumbnail-container">
             <Image
               src={task.thumbnail_url}
-              alt="视频缩略图"
+              alt="Video thumbnail"
               style={{ 
                 width: '60px', 
                 height: '40px', 
@@ -208,13 +208,13 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       {/* 提示词 */}
       <div style={{ marginBottom: '12px' }}>
         <div className="prompt-title">
-          {t('提示词')}:
+          {t('Prompt')}:
         </div>
         <Paragraph 
           ellipsis={{ rows: 2, expandable: true }}
           style={{ margin: 0 }}
         >
-          {task.prompt || t('无提示词')}
+          {task.prompt || t('No prompt')}
         </Paragraph>
       </div>
 
@@ -223,20 +223,20 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       {/* 参数信息 */}
       <div className="task-params-grid">
         <div className="param-item">
-          <span className="param-label">{t('模型')}</span>
+          <span className="param-label">{t('Model')}</span>
           <span className="param-value">{task.model}</span>
         </div>
         <div className="param-item">
-          <span className="param-label">{t('时长')}</span>
+          <span className="param-label">{t('Duration')}</span>
           <span className="param-value">{task.duration}s</span>
         </div>
         <div className="param-item">
-          <span className="param-label">{t('分辨率')}</span>
+          <span className="param-label">{t('Resolution')}</span>
           <span className="param-value">{task.resolution}</span>
         </div>
         <div className="param-item">
-          <span className="param-label">{t('类型')}</span>
-          <span className="param-value">{task.task_type === 'text_to_video' ? t('文生视频') : t('图生视频')}</span>
+          <span className="param-label">{t('Type')}</span>
+          <span className="param-value">{task.task_type === 'text_to_video' ? t('Text to Video') : t('Image to Video')}</span>
         </div>
       </div>
 
@@ -244,7 +244,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       {task.camera_movements && task.camera_movements.length > 0 && (
         <div className="camera-movements-info">
           <span className="camera-movements-label">
-            {t('运镜')}: 
+            {t('Camera')}: 
           </span>
           <span className="camera-movements-value">
             {formatCameraMovements(task.camera_movements)}
@@ -256,7 +256,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       <div className="credits-info">
         <Space size="small">
           <span className="credits-label">
-            {t('消耗积分')}: 
+            {t('Credits Used')}: 
           </span>
           <span className="credits-consumed">
             {task.credits_consumed}
@@ -264,7 +264,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
           {task.credits_refunded > 0 && (
             <>
               <span className="credits-label">
-                {t('退还')}: 
+                {t('Refunded')}: 
               </span>
               <span className="credits-refunded">
                 {task.credits_refunded}
@@ -278,7 +278,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       {isFailed && task.error_message && (
         <div className="error-info">
           <span className="error-text">
-            {t('错误')}: {task.error_message}
+            {t('Error')}: {task.error_message}
           </span>
         </div>
       )}

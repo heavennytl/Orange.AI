@@ -29,7 +29,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   useEffect(() => {
     if (videoRef.current && autoPlay) {
       videoRef.current.play().catch(error => {
-        console.warn('视频自动播放失败:', error);
+        console.warn('Video autoplay failed:', error);
       });
     }
   }, [autoPlay, src]);
@@ -42,7 +42,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         backgroundColor: '#f5f5f5',
         borderRadius: '8px'
       }}>
-        <Text type="secondary">暂无视频内容</Text>
+        <Text type="secondary">No video content available</Text>
       </div>
     );
   }
@@ -69,10 +69,10 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
         }}
         onError={(e) => {
-          console.error('视频加载失败:', e);
+          console.error('Video loading failed:', e);
         }}
       >
-        您的浏览器不支持视频播放
+        Your browser does not support video playback
       </video>
     </div>
   );

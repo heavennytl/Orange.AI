@@ -40,116 +40,116 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   const features = [
     {
       icon: <PlayCircleOutlined className="feature-icon" />,
-      title: t('AI视频生成'),
-      description: t('基于MiniMax最新AI模型，支持文本转视频、图片转视频'),
-      highlight: 'AI驱动'
+      title: t('AI Video Generation'),
+      description: t('Based on MiniMax latest AI model, supports text-to-video and image-to-video'),
+      highlight: 'AI Powered'
     },
     {
       icon: <CameraOutlined className="feature-icon" />,
-      title: t('15种运镜效果'),
-      description: t('专业级运镜控制：推拉变焦、左右摇摆、上下升降等'),
-      highlight: '专业运镜'
+      title: t('15 Camera Movements'),
+      description: t('Professional-grade camera control: push-pull zoom, left-right pan, up-down tilt'),
+      highlight: 'Pro Cinematography'
     },
     {
       icon: <ThunderboltOutlined className="feature-icon" />,
-      title: t('超清输出'),
-      description: t('支持1080P超清视频输出，最长10秒精彩内容'),
+      title: t('HD Output'),
+      description: t('Supports 1080P HD video output, up to 10 seconds of amazing content'),
       highlight: '1080P'
     },
     {
       icon: <GlobalOutlined className="feature-icon" />,
-      title: t('多语言支持'),
-      description: t('中英文界面切换，全球用户无障碍使用'),
-      highlight: '国际化'
+      title: t('Multi-language Support'),
+      description: t('English/Chinese interface switch, accessible for global users'),
+      highlight: 'Global'
     },
   ];
 
   const stats = [
-    { title: '用户总数', value: '10K+' },
-    { title: '视频生成', value: '50K+' },
-    { title: '客户满意度', value: '99%' },
-    { title: '服务可用性', value: '99.9%' },
+    { title: 'Total Users', value: '10K+' },
+    { title: 'Videos Generated', value: '50K+' },
+    { title: 'Customer Satisfaction', value: '99%' },
+    { title: 'Service Availability', value: '99.9%' },
   ];
 
   const plans = [
     {
       name: 'Free',
-      title: t('免费体验'),
+      title: t('Free Trial'),
       price: '$0',
-      period: t('永久'),
-      credits: '2次生成',
-      description: '体验AI视频生成',
+      period: t('Forever'),
+      credits: '2 Generations',
+      description: 'Experience AI video generation',
       popular: false,
       features: [
-        t('2次生命周期生成额度'),
-        t('支持所有AI模型'),
-        t('720P视频输出'),
-        t('下载带水印'),
+        t('2 lifetime generation credits'),
+        t('Support all AI models'),
+        t('720P video output'),
+        t('Download with watermark'),
       ],
-      buttonText: t('免费开始'),
+      buttonText: t('Get Started Free'),
       buttonType: 'default' as const,
       color: '#8c8c8c',
       bgColor: 'rgba(140, 140, 140, 0.1)',
     },
     {
       name: 'Standard',
-      title: t('标准版'),
+      title: t('Standard'),
       price: '$12.99',
       originalPrice: '$14.99',
-      period: t('/月'),
-      credits: '1000积分',
-      description: '个人创作者首选',
+      period: t('/month'),
+      credits: '1000 Credits',
+      description: 'Perfect for individual creators',
       popular: false,
       features: [
-        t('1000积分/月（约33个视频）'),
-        t('支持所有AI模型'),
-        t('1080P超清输出'),
-        t('无水印下载'),
-        t('优先队列处理'),
+        t('1000 credits/month (~33 videos)'),
+        t('Support all AI models'),
+        t('1080P HD output'),
+        t('Watermark-free download'),
+        t('Priority queue processing'),
       ],
-      buttonText: t('立即订阅'),
+      buttonText: t('Subscribe Now'),
       buttonType: 'primary' as const,
       color: '#1890ff',
       bgColor: 'rgba(24, 144, 255, 0.1)',
     },
     {
       name: 'Pro',
-      title: t('专业版'),
+      title: t('Professional'),
       price: '$44.99',
       originalPrice: '$54.99',
-      period: t('/月'),
-      credits: '4500积分',
-      description: '专业团队推荐',
+      period: t('/month'),
+      credits: '4500 Credits',
+      description: 'Recommended for professional teams',
       popular: true,
       features: [
-        t('4500积分/月（150个视频）'),
-        t('支持所有AI模型'),
-        t('1080P超清输出'),
-        t('无水印下载'),
-        t('优先队列处理'),
+        t('4500 credits/month (150 videos)'),
+        t('Support all AI models'),
+        t('1080P HD output'),
+        t('Watermark-free download'),
+        t('Priority queue processing'),
       ],
-      buttonText: t('选择专业版'),
+      buttonText: t('Choose Pro'),
       buttonType: 'primary' as const,
       color: '#FF8C00',
       bgColor: 'rgba(255, 140, 0, 0.1)',
     },
     {
       name: 'Ultimate',
-      title: t('旗舰版'),
+      title: t('Ultimate'),
       price: '$129.99',
       originalPrice: '$149.99',
-      period: t('/月'),
-      credits: '15000积分',
-      description: '企业级解决方案',
+      period: t('/month'),
+      credits: '15000 Credits',
+      description: 'Enterprise-grade solution',
       popular: false,
       features: [
-        t('15000积分/月（500个视频）'),
-        t('支持所有AI模型'),
-        t('1080P超清输出'),
-        t('无水印下载'),
-        t('优先队列处理'),
+        t('15000 credits/month (500 videos)'),
+        t('Support all AI models'),
+        t('1080P HD output'),
+        t('Watermark-free download'),
+        t('Priority queue processing'),
       ],
-      buttonText: t('选择旗舰版'),
+      buttonText: t('Choose Ultimate'),
       buttonType: 'primary' as const,
       color: '#722ed1',
       bgColor: 'rgba(114, 46, 209, 0.1)',
@@ -186,11 +186,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
             <div className="hero-content">
               
               <Title level={2} className="hero-subtitle">
-                {t('专业级AI视频生成平台')}
+                {t('Professional AI Video Generation Platform')}
               </Title>
               
               <Paragraph className="hero-description">
-                {t('基于MiniMax最新AI模型，支持文本转视频、图片转视频，15种专业运镜效果，为全球用户提供专业级AI视频创作服务')}
+                {t('Based on MiniMax latest AI model, supports text-to-video and image-to-video with 15 professional camera movements, providing professional AI video creation services for global users')}
               </Paragraph>
               
               <div className="hero-actions">
@@ -201,7 +201,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="primary-cta-btn"
                 >
-                  {t('开始创作')}
+                  {t('Start Creating')}
                 </Button>
               </div>
               
@@ -224,7 +224,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                 <div className="video-preview">
                   <PlayCircleOutlined className="play-icon" />
                   <div className="preview-overlay">
-                    <span>体验AI视频生成</span>
+                    <span>Experience AI Video Generation</span>
                   </div>
                 </div>
               </div>
@@ -237,10 +237,10 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           <div className="section-container">
             <div className="section-header">
               <Title level={2} className="section-title">
-                {t('为什么选择Orange.ai')}
+                {t('Why Choose Orange.ai')}
               </Title>
               <Paragraph className="section-description">
-                {t('专业AI技术，简单易用界面，为您的创意赋能')}
+                {t('Professional AI technology with simple interface to empower your creativity')}
               </Paragraph>
             </div>
             
@@ -274,10 +274,10 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           <div className="section-container">
             <div className="section-header">
               <Title level={2} className="section-title">
-                {t('灵活的订阅方案')}
+                {t('Flexible Subscription Plans')}
               </Title>
               <Paragraph className="section-description">
-                {t('从免费体验到专业创作，总有适合您的方案')}
+                {t('From free trial to professional creation, there\'s always a plan that suits you')}
               </Paragraph>
             </div>
             
@@ -294,7 +294,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                     {plan.popular && (
                       <div className="popular-badge">
                         <StarOutlined />
-                        <span>{t('最受欢迎')}</span>
+                        <span>{t('Most Popular')}</span>
                       </div>
                     )}
                     
@@ -360,11 +360,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           <div className="cta-container">
             <div className="cta-content">
               <Title level={2} className="cta-title">
-                {t('开始您的AI视频创作之旅')}
+                {t('Start Your AI Video Creation Journey')}
               </Title>
               
               <Paragraph className="cta-description">
-                {t('免费注册即可获得2次生成机会，无需信用卡，立即体验专业AI视频生成')}
+                {t('Register for free to get 2 generation opportunities, no credit card required, experience professional AI video generation instantly')}
               </Paragraph>
               
               <div className="cta-actions">
@@ -375,7 +375,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="cta-primary-btn"
                 >
-                  {t('开始创作')}
+                  {t('Start Creating')}
                 </Button>
               </div>
             </div>

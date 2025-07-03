@@ -177,7 +177,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       ];
     }
     // 01系列模型使用720P
-    return [{ value: '720P', label: '720P (固定)' }];
+    return [{ value: '720P', label: '720P (Fixed)' }];
   };
 
   // 获取可用的时长选项
@@ -188,7 +188,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         { value: 10, label: '10s' }
       ];
     }
-    return [{ value: 6, label: '6s (固定)' }];
+    return [{ value: 6, label: '6s (Fixed)' }];
   };
 
   // 处理模型变更
@@ -223,16 +223,16 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       // 1. 文件大小检查 (最大10MB)
       const maxSize = 10 * 1024 * 1024; // 10MB
       if (file.size > maxSize) {
-        message.error(t('图片文件大小不能超过10MB'));
-        reject(new Error('文件过大'));
+        message.error(t('Image file size cannot exceed 10MB'));
+        reject(new Error('File too large'));
         return;
       }
 
       // 2. 文件格式检查
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
       if (!allowedTypes.includes(file.type)) {
-        message.error(t('仅支持JPG、JPEG、PNG格式的图片'));
-        reject(new Error('格式不支持'));
+        message.error(t('Only JPG, JPEG, PNG formats are supported'));
+        reject(new Error('Format not supported'));
         return;
       }
 
@@ -248,34 +248,34 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           
           // 检查最小尺寸
           if (width < 512 || height < 512) {
-            message.error(t('图片尺寸至少为512x512像素'));
-            reject(new Error('尺寸太小'));
+            message.error(t('Image size must be at least 512x512 pixels'));
+            reject(new Error('Size too small'));
             return;
           }
           
           // 建议16:9比例，但不强制
           if (Math.abs(aspectRatio - 16/9) > 0.2) {
-            message.warning(t('建议使用16:9比例的图片以获得最佳效果'));
+            message.warning(t('Recommended to use 16:9 aspect ratio images for best results'));
           }
           
           setUploadedImage(base64String);
           setImagePreview(base64String);
           form.setFieldsValue({ first_frame_image: base64String });
-          message.success(t('图片上传成功'));
+          message.success(t('Image uploaded successfully'));
           resolve();
         };
         
         img.onerror = () => {
-          message.error(t('图片格式无效或已损坏'));
-          reject(new Error('图片无效'));
+          message.error(t('Invalid or corrupted image format'));
+          reject(new Error('Invalid image'));
         };
         
         img.src = base64String;
       };
       
       reader.onerror = () => {
-        message.error(t('图片读取失败'));
-        reject(new Error('读取失败'));
+        message.error(t('Failed to read image'));
+        reject(new Error('Read failed'));
       };
       
       reader.readAsDataURL(file);
@@ -289,7 +289,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       
       // 检查积分是否足够
       if (userCredits < creditCost) {
-        message.error(t('积分不足，请升级套餐或购买积分'));
+        message.error(t('Insufficient credits, please upgrade plan or purchase credits'));
         return;
       }
 
@@ -349,9 +349,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           onChange={handleTabChange} 
           size="large"
         >
-          <TabPane tab="文生视频" key="text_to_video" />
-          <TabPane tab="图生视频" key="image_to_video" />
-          <TabPane tab="主体参考" key="subject_reference" disabled />
+          <TabPane tab="Text to Video" key="text_to_video" />
+          <TabPane tab="Image to Video" key="image_to_video" />
+          <TabPane tab="Subject Reference" key="subject_reference" disabled />
         </Tabs>
       </div>
 
@@ -371,7 +371,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           {activeTab === 'image_to_video' && (
             <Form.Item
               name="first_frame_image"
-              rules={[{ required: true, message: t('请上传首帧图片') }]}
+              rules={[{ required: true, message: t('Please upload first frame image') }]}
               style={{ marginBottom: '20px' }}
             >
               <Upload.Dragger
@@ -389,7 +389,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   <div>
                     <img 
                       src={imagePreview} 
-                      alt="预览" 
+                      alt="Preview" 
                       style={{ 
                         maxWidth: '100%', 
                         maxHeight: '180px',
@@ -398,14 +398,14 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                       }} 
                     />
                     <p style={{ marginTop: '8px', color: '#cccccc' }}>
-                      拖拽/点击上传新图片
+                      Drag/click to upload new image
                     </p>
                   </div>
                 ) : (
                   <div>
                     <p><UploadOutlined style={{ fontSize: '48px', color: '#666' }} /></p>
-                    <p style={{ color: '#cccccc', fontSize: '16px' }}>拖拽/点击上传首帧图片</p>
-                    <p style={{ color: '#888', fontSize: '14px' }}>支持 JPG、PNG 格式，建议尺寸 16:9</p>
+                    <p style={{ color: '#cccccc', fontSize: '16px' }}>Drag/click to upload first frame image</p>
+                    <p style={{ color: '#888', fontSize: '14px' }}>Support JPG, PNG formats, recommended size 16:9</p>
                   </div>
                 )}
               </Upload.Dragger>
@@ -416,16 +416,16 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             <Form.Item
               name="prompt"
             rules={[
-              { required: activeTab === 'text_to_video', message: t('请输入视频描述') },
-              { max: 2000, message: t('描述不能超过2000字符') }
+              { required: activeTab === 'text_to_video', message: t('Please enter video description') },
+              { max: 2000, message: t('Description cannot exceed 2000 characters') }
             ]}
             style={{ flex: 1, marginBottom: '20px', display: 'flex', flexDirection: 'column' }}
             >
               <TextArea
               placeholder={
                 activeTab === 'text_to_video' 
-                  ? "您可通过输入自然语言/输入运镜指令，增加对于视频的运镜控制。如何控制运镜"
-                  : "可以在文本中多个位置，通过光标输入运镜指令"
+                  ? "You can input natural language or camera movement instructions to control video cinematography."
+                  : "You can input camera movement instructions at multiple positions in the text."
               }
                 showCount
               maxLength={2000}
@@ -452,14 +452,14 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
               <Col span={8}>
             <Form.Item
               name="model"
-              rules={[{ required: true, message: t('请选择模型') }]}
+              rules={[{ required: true, message: t('Please select model') }]}
                   style={{ marginBottom: 0 }}
             >
                   <Select 
                     value={selectedModel} 
                     onChange={handleModelChange}
                     size="large"
-                    placeholder="选择模型"
+                    placeholder="Select Model"
                     style={{
                       background: 'rgba(255, 255, 255, 0.05)',
                     }}
@@ -487,7 +487,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 >
                    <Select 
                      size="large" 
-                     placeholder="分辨率"
+                     placeholder="Resolution"
                      disabled={!isHailuo02Model()}
                    >
                      {getAvailableResolutions().map(option => (
@@ -506,7 +506,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 >
                    <Select 
                      size="large" 
-                     placeholder="时长"
+                     placeholder="Duration"
                      disabled={!isHailuo02Model()}
                    >
                      {getAvailableDurations().map(option => (
@@ -532,7 +532,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                     background: selectedMovements.length > 0 ? 'rgba(255, 140, 0, 0.1)' : 'rgba(255, 255, 255, 0.05)'
                   }}
                 >
-                  运镜控制
+                  Camera Control
                   {selectedMovements.length > 0 && (
                     <span style={{ marginLeft: '4px' }}>({selectedMovements.length})</span>
                   )}
@@ -543,7 +543,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       {/* 生成按钮 */}
              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                 <Text style={{ color: '#cccccc' }}>生成数量:</Text>
+                 <Text style={{ color: '#cccccc' }}>Generate Count:</Text>
                  <Select 
                    defaultValue={1} 
                    size="small" 
@@ -570,7 +570,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                    fontWeight: 'bold'
         }}
       >
-                 {loading ? '生成中...' : '生成'}
+                 {loading ? 'Generating...' : 'Generate'}
       </Button>
              </div>
           </div>
@@ -647,7 +647,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   color: '#cccccc'
                 }}
               >
-                取消
+                Cancel
               </Button>
               <Button 
                 type="primary"
@@ -657,7 +657,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   borderColor: '#FF8C00'
                 }}
               >
-                确定应用
+                Apply
               </Button>
             </div>
           </div>

@@ -24,10 +24,10 @@ const ResetPasswordPage: React.FC = () => {
     setLoading(true);
     try {
       await authService.forgotPassword(values.email);
-      message.success('重置密码邮件已发送，请检查您的邮箱');
+      message.success('Password reset email sent, please check your mailbox');
     } catch (error: any) {
       console.error('发送重置邮件失败:', error);
-      message.error(error.response?.data?.detail || '发送重置邮件失败，请重试');
+      message.error(error.response?.data?.detail || 'Failed to send reset email, please try again');
     } finally {
       setLoading(false);
     }
@@ -35,18 +35,18 @@ const ResetPasswordPage: React.FC = () => {
 
   const handleResetPassword = async (values: { password: string; confirmPassword: string }) => {
     if (!token) {
-      message.error('缺少重置令牌');
+      message.error('Missing reset token');
       return;
     }
 
     setLoading(true);
     try {
       await authService.resetPassword(token, values.password);
-      message.success('密码重置成功');
+      message.success('Password reset successful');
       navigate('/auth/login');
     } catch (error: any) {
       console.error('密码重置失败:', error);
-      message.error(error.response?.data?.detail || '密码重置失败，请重试');
+      message.error(error.response?.data?.detail || 'Password reset failed, please try again');
     } finally {
       setLoading(false);
     }
@@ -56,23 +56,23 @@ const ResetPasswordPage: React.FC = () => {
     <Form onFinish={handleRequestReset} layout="vertical" size="large">
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <Title level={3} style={{ color: '#ff8c00', marginBottom: 8 }}>
-          重置密码
+          Reset Password
         </Title>
         <Text type="secondary">
-          输入您的邮箱地址，我们将发送重置密码链接
+          Enter your email address and we will send you a password reset link
         </Text>
       </div>
 
       <Form.Item
         name="email"
         rules={[
-          { required: true, message: '请输入邮箱地址' },
-          { type: 'email', message: '请输入有效的邮箱地址' }
+          { required: true, message: 'Please enter email address' },
+          { type: 'email', message: 'Please enter a valid email address' }
         ]}
       >
         <Input
           prefix={<MailOutlined />}
-          placeholder="邮箱地址"
+          placeholder="Email Address"
           style={{ borderRadius: 8 }}
         />
       </Form.Item>
@@ -91,13 +91,13 @@ const ResetPasswordPage: React.FC = () => {
             borderColor: '#ff8c00'
           }}
         >
-          发送重置邮件
+          Send Reset Email
         </Button>
       </Form.Item>
 
       <div style={{ textAlign: 'center' }}>
         <Button type="link" onClick={() => navigate('/login')}>
-          返回登录
+          Back to Login
         </Button>
       </div>
     </Form>
@@ -107,23 +107,23 @@ const ResetPasswordPage: React.FC = () => {
     <Form onFinish={handleResetPassword} layout="vertical" size="large">
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <Title level={3} style={{ color: '#ff8c00', marginBottom: 8 }}>
-          设置新密码
+          Set New Password
         </Title>
         <Text type="secondary">
-          请输入您的新密码
+          Please enter your new password
         </Text>
       </div>
 
       <Form.Item
         name="password"
         rules={[
-          { required: true, message: '请输入新密码' },
-          { min: 8, message: '密码至少8个字符' }
+          { required: true, message: 'Please enter new password' },
+          { min: 8, message: 'Password must be at least 8 characters' }
         ]}
       >
         <Input.Password
           prefix={<LockOutlined />}
-          placeholder="新密码"
+          placeholder="New Password"
           style={{ borderRadius: 8 }}
         />
       </Form.Item>
@@ -132,20 +132,20 @@ const ResetPasswordPage: React.FC = () => {
         name="confirmPassword"
         dependencies={['password']}
         rules={[
-          { required: true, message: '请确认新密码' },
+          { required: true, message: 'Please confirm new password' },
           ({ getFieldValue }) => ({
             validator(_, value) {
               if (!value || getFieldValue('password') === value) {
                 return Promise.resolve();
               }
-              return Promise.reject(new Error('两次输入的密码不一致'));
+              return Promise.reject(new Error('The two passwords you entered do not match'));
             },
           }),
         ]}
       >
         <Input.Password
           prefix={<LockOutlined />}
-          placeholder="确认新密码"
+          placeholder="Confirm New Password"
           style={{ borderRadius: 8 }}
         />
       </Form.Item>
@@ -164,7 +164,7 @@ const ResetPasswordPage: React.FC = () => {
             borderColor: '#ff8c00'
           }}
         >
-          重置密码
+          Reset Password
         </Button>
       </Form.Item>
     </Form>

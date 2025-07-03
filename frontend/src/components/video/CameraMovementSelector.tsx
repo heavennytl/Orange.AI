@@ -126,9 +126,9 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
         <Tooltip 
           title={
             willReplace 
-              ? `将替换已选择的"${getMovementDisplayName(conflictingMovement!)}"` 
+              ? `Will replace selected "${getMovementDisplayName(conflictingMovement!)}"` 
               : willRemoveOldest
-                ? `将移除最早选择的"${getMovementDisplayName(selectedMovements[0])}"并添加此运镜`
+                ? `Will remove the earliest selected "${getMovementDisplayName(selectedMovements[0])}" and add this movement`
                 : displayName
           }
         >
@@ -242,16 +242,16 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Title level={4} style={{ margin: 0, color: 'white' }}>
-            运镜控制
+            Camera Control
           </Title>
-          <Tooltip title={t('最多可选择3种运镜方式，选择后将影响视频的镜头运动效果')}>
+          <Tooltip title={t('You can select up to 3 camera movements, which will affect the camera motion effects of the video')}>
             <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
           </Tooltip>
         </div>
         
         <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
           <Text style={{ color: '#8c8c8c', fontSize: '14px' }}>
-            已选择 {selectedMovements.length}/3
+            Selected {selectedMovements.length}/3
           </Text>
           {selectedMovements.length > 0 && (
             <Button 
@@ -264,7 +264,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
                 color: '#FF8C00'
               }}
             >
-              清空
+              Clear All
             </Button>
           )}
         </div>
@@ -275,7 +275,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
         <div style={{ marginBottom: '16px' }}>
           <Tag color="warning">
             <InfoCircleOutlined style={{ marginRight: '4px' }} />
-            当前模型不支持运镜功能
+            Current model does not support camera movements
           </Tag>
         </div>
       )}
@@ -306,7 +306,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
           border: '1px solid rgba(255, 140, 0, 0.2)'
         }}>
           <Text strong style={{ fontSize: '14px', marginBottom: '8px', display: 'block', color: 'white' }}>
-            运镜序列:
+            Camera Sequence:
           </Text>
           <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
             {selectedMovements.map((movement, index) => (
@@ -326,7 +326,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
           </div>
           
           <Text style={{ fontSize: '12px', color: '#cccccc' }}>
-            提示词: {formatCameraMovementsForPrompt(selectedMovements)}
+            Prompt: {formatCameraMovementsForPrompt(selectedMovements)}
             </Text>
         </div>
       )}

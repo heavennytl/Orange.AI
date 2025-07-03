@@ -36,7 +36,7 @@ const WorkspacePage: React.FC = () => {
       ]);
     } catch (error) {
       console.error('页面初始化失败:', error);
-      message.error(t('页面加载失败，请刷新重试'));
+      message.error(t('Page loading failed, please refresh and try again'));
     }
   }, [t]);
 
@@ -133,7 +133,7 @@ const WorkspacePage: React.FC = () => {
       
       console.log('任务创建成功:', response.data);
       
-      message.success(t('任务创建成功，正在生成视频...'));
+      message.success(t('Task created successfully, generating video...'));
       
       // 刷新任务列表和用户积分
       await refreshTaskList();
@@ -143,7 +143,7 @@ const WorkspacePage: React.FC = () => {
       
     } catch (error: any) {
       console.error('创建任务失败:', error);
-      message.error(error.response?.data?.detail || error.message || t('任务创建失败，请重试'));
+      message.error(error.response?.data?.detail || error.message || t('Task creation failed, please try again'));
     } finally {
       setFormLoading(false);
     }
@@ -160,12 +160,12 @@ const WorkspacePage: React.FC = () => {
   // 下载视频
   const handleDownloadVideo = async (task: VideoTask) => {
     if (!task.video_url) {
-      message.error(t('视频文件不存在，无法下载'));
+      message.error(t('Video file does not exist, cannot download'));
       return;
     }
 
     try {
-      message.loading(t('正在准备下载...'), 0.5);
+      message.loading(t('Preparing download...'), 0.5);
       
       // 调用真实的下载API
       const response = await api.get(`/videos/download/${task.id}`, {
@@ -182,15 +182,15 @@ const WorkspacePage: React.FC = () => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
-      message.success(t('视频下载已开始'));
+      message.success(t('Video download started'));
     } catch (error: any) {
       console.error('下载视频失败:', error);
       if (error.response?.status === 404) {
-        message.error(t('视频文件不存在，可能已被删除'));
+        message.error(t('Video file does not exist, may have been deleted'));
       } else if (error.response?.status === 403) {
-        message.error(t('没有权限下载此视频'));
+        message.error(t('No permission to download this video'));
       } else {
-        message.error(error.response?.data?.detail || error.message || t('视频下载失败，请重试'));
+        message.error(error.response?.data?.detail || error.message || t('Video download failed, please try again'));
       }
     }
   };
@@ -201,10 +201,10 @@ const WorkspacePage: React.FC = () => {
       // Mock刷新功能
       console.log('刷新任务状态:', task.id);
       await refreshTaskList();
-      message.success(t('任务状态已更新'));
+      message.success(t('Task status updated'));
     } catch (error: any) {
       console.error('刷新任务状态失败:', error);
-      message.error(error.message || t('刷新状态失败'));
+      message.error(error.message || t('Failed to refresh status'));
     }
   };
 
@@ -213,12 +213,12 @@ const WorkspacePage: React.FC = () => {
     if (task.thumbnail_url) {
       // 可以显示缩略图预览或者简单的视频信息
       Modal.info({
-        title: t('视频预览'),
+        title: t('Video Preview'),
         content: (
           <div style={{ textAlign: 'center' }}>
             <img 
               src={task.thumbnail_url} 
-              alt="视频缩略图" 
+              alt="Video Thumbnail" 
               style={{ 
                 maxWidth: '100%', 
                 maxHeight: '300px',
@@ -283,14 +283,14 @@ const WorkspacePage: React.FC = () => {
                     <div className="queue-title">
                       <VideoCameraOutlined className="card-icon" />
                       <div>
-                        <span className="queue-title-text">{t('任务队列')}</span>
+                        <span className="queue-title-text">{t('Task Queue')}</span>
                         <div className="queue-stats">
                           <Text className="queue-stat">
-                            {t('总计')}: <span className="stat-number">{tasks.length}</span>
+                            {t('Total')}: <span className="stat-number">{tasks.length}</span>
                           </Text>
                           <Divider type="vertical" />
                           <Text className="queue-stat">
-                            {t('处理中')}: <span className="stat-number processing">{getProcessingTasksCount()}</span>
+                            {t('Processing')}: <span className="stat-number processing">{getProcessingTasksCount()}</span>
                           </Text>
                         </div>
                       </div>
@@ -299,11 +299,11 @@ const WorkspacePage: React.FC = () => {
                     {queueInfo && (
                       <div className="queue-info">
                         <div className="queue-info-item">
-                          <Text className="queue-info-label">{t('队列长度')}: </Text>
+                          <Text className="queue-info-label">{t('Queue Length')}: </Text>
                           <Text className="queue-info-value">{queueInfo.current_queue_length}</Text>
                         </div>
                         <div className="queue-info-item">
-                          <Text className="queue-info-label">{t('预计等待')}: </Text>
+                          <Text className="queue-info-label">{t('Estimated Wait')}: </Text>
                           <Text className="queue-info-value">{queueInfo.estimated_wait_time}min</Text>
                         </div>
                       </div>
@@ -336,10 +336,10 @@ const WorkspacePage: React.FC = () => {
                       description={
                         <div className="empty-description">
                           <Title level={4} className="empty-title">
-                            {t('还没有视频任务')}
+                            {t('No video tasks yet')}
                           </Title>
                           <Paragraph className="empty-text">
-                            {t('开始创建您的第一个AI视频吧！')}
+                            {t('Start creating your first AI video!')}
                           </Paragraph>
                         </div>
                       }
@@ -350,7 +350,7 @@ const WorkspacePage: React.FC = () => {
                         className="create-first-btn"
                         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                       >
-                        {t('创建第一个视频')}
+                        {t('Create First Video')}
                       </Button>
                     </Empty>
                   </div>
@@ -362,7 +362,7 @@ const WorkspacePage: React.FC = () => {
 
         {/* 视频播放器模态框 */}
         <Modal
-          title={t('视频播放')}
+          title={t('Video Player')}
           open={videoPlayerVisible}
           onCancel={() => setVideoPlayerVisible(false)}
           footer={null}

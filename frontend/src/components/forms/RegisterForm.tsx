@@ -57,7 +57,7 @@ const RegisterForm: React.FC<RegisterFormProps> = ({ onSubmit, loading = false }
           label={t('auth.fullName')}
           rules={[
             { required: true, message: t('errors.required') },
-            { min: 2, message: '姓名至少需要2个字符' }
+            { min: 2, message: 'Name must be at least 2 characters' }
           ]}
         >
           <Input

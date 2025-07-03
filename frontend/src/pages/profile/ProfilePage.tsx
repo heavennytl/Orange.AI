@@ -75,7 +75,7 @@ const ProfilePage: React.FC = () => {
         plan_name: backendData.current_tier || 'Free',
         status: backendData.current_status || 'Active',
         expires_at: backendData.next_reset_date || '2024-12-31',
-        next_billing_date: backendData.next_reset_date || '无',
+        next_billing_date: backendData.next_reset_date || 'None',
         remaining_credits: backendData.remaining_credits || 0,
         total_credits: backendData.total_credits || 0,
         used_credits: backendData.used_credits || 0,
@@ -96,7 +96,7 @@ const ProfilePage: React.FC = () => {
         plan_name: 'Free',
         status: 'Active',
         expires_at: '2024-12-31',
-        next_billing_date: '无',
+        next_billing_date: 'None',
         remaining_credits: 60,  // 2次剩余 × 30积分/次
         total_credits: 60,      // 2次总共 × 30积分/次
         used_credits: 0,        // 0次使用 × 30积分/次
@@ -139,13 +139,13 @@ const ProfilePage: React.FC = () => {
       
       // 显示具体的错误信息给用户
       if (error.response?.status === 401) {
-        message.error('登录已过期，请重新登录');
+        message.error('Login expired, please log in again');
       } else if (error.response?.status === 403) {
-        message.error('没有权限访问作品列表');
+        message.error('No permission to access works list');
       } else if (error.response?.status === 500) {
-        message.error('服务器错误，请稍后重试');
+        message.error('Server error, please try again later');
       } else {
-        message.error('获取作品列表失败，请检查网络连接');
+        message.error('Failed to get works list, please check network connection');
       }
       
       // 设置空数据而不是模拟数据
@@ -190,12 +190,12 @@ const ProfilePage: React.FC = () => {
 
   const handleDownload = async (work: VideoTask) => {
     if (!work.video_url) {
-      message.error('视频文件不存在，无法下载');
+      message.error('Video file does not exist, cannot download');
       return;
     }
 
     try {
-      message.loading('正在准备下载...', 0.5);
+      message.loading('Preparing download...', 0.5);
       
       // 调用真实的下载API
       const response = await api.get(`/videos/download/${work.id}`, {
@@ -212,32 +212,32 @@ const ProfilePage: React.FC = () => {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
       
-      message.success('视频下载已开始');
+      message.success('Video download started');
     } catch (error: any) {
       console.error('下载失败:', error);
       if (error.response?.status === 404) {
-        message.error('视频文件不存在，可能已被删除');
+        message.error('Video file does not exist, may have been deleted');
       } else if (error.response?.status === 403) {
-        message.error('没有权限下载此视频');
+        message.error('No permission to download this video');
       } else {
-        message.error(error.response?.data?.detail || error.message || '视频下载失败，请重试');
+        message.error(error.response?.data?.detail || error.message || 'Video download failed, please try again');
       }
     }
   };
 
   const handleDelete = async (work: VideoTask) => {
     Modal.confirm({
-      title: '确认删除',
-      content: '确定要删除这个视频作品吗？此操作不可恢复。',
-      okText: '删除',
-      cancelText: '取消',
+      title: 'Confirm Delete',
+      content: 'Are you sure you want to delete this video work? This action cannot be undone.',
+      okText: 'Delete',
+      cancelText: 'Cancel',
       okType: 'danger',
       onOk: async () => {
         setDeletingId(work.id);
         try {
           // 调用真实的删除API
           await api.delete(`/videos/tasks/${work.id}`);
-          message.success('作品删除成功');
+          message.success('Work deleted successfully');
           
           // 从本地状态中移除已删除的作品
           setVideoWorks(prev => prev.filter(w => w.id !== work.id));
@@ -245,11 +245,11 @@ const ProfilePage: React.FC = () => {
         } catch (error: any) {
           console.error('删除作品失败:', error);
           if (error.response?.status === 404) {
-            message.error('作品不存在，可能已被删除');
+            message.error('Work does not exist, may have been deleted');
           } else if (error.response?.status === 403) {
-            message.error('没有权限删除此作品');
+            message.error('No permission to delete this work');
           } else {
-            message.error(error.response?.data?.detail || error.message || '删除作品失败，请重试');
+            message.error(error.response?.data?.detail || error.message || 'Failed to delete work, please try again');
           }
         } finally {
           setDeletingId(null);
@@ -265,13 +265,13 @@ const ProfilePage: React.FC = () => {
       setSubscriptionInfo(prev => prev ? { ...prev, status: 'Cancelled' } : null);
       setCancelModalVisible(false);
       Modal.success({
-        title: '订阅已取消',
-        content: '您的订阅已成功取消，将在当前计费周期结束后生效。',
+        title: 'Subscription Cancelled',
+        content: 'Your subscription has been successfully cancelled and will take effect at the end of the current billing cycle.',
       });
     } catch (error) {
       Modal.error({
-        title: '取消失败',
-        content: '取消订阅时发生错误，请稍后重试或联系客服。',
+        title: 'Cancellation Failed',
+        content: 'An error occurred while cancelling subscription, please try again later or contact customer service.',
       });
     }
   };
@@ -299,13 +299,13 @@ const ProfilePage: React.FC = () => {
       {
         key: 'preview',
         icon: <EyeOutlined />,
-        label: '预览',
+        label: 'Preview',
         onClick: () => handlePreview(work),
       },
       {
         key: 'download',
         icon: <DownloadOutlined />,
-        label: '下载',
+        label: 'Download',
         onClick: () => handleDownload(work),
       },
       {
@@ -314,7 +314,7 @@ const ProfilePage: React.FC = () => {
       {
         key: 'delete',
         icon: <DeleteOutlined />,
-        label: '删除',
+        label: 'Delete',
         danger: true,
         onClick: () => handleDelete(work),
       },
@@ -323,21 +323,21 @@ const ProfilePage: React.FC = () => {
 
   const getPlanTheme = (planName: string) => {
     const themes: Record<string, { color: string; bgColor: string; borderColor: string; name: string }> = {
-      'Free': { color: '#8c8c8c', bgColor: 'rgba(140, 140, 140, 0.1)', borderColor: '#8c8c8c', name: '免费版' },
-      'Standard': { color: '#1890ff', bgColor: 'rgba(24, 144, 255, 0.1)', borderColor: '#1890ff', name: '标准版' },
-      'Pro': { color: '#FF8C00', bgColor: 'rgba(255, 140, 0, 0.1)', borderColor: '#FF8C00', name: '专业版' },
-      'Ultimate': { color: '#722ed1', bgColor: 'rgba(114, 46, 209, 0.1)', borderColor: '#722ed1', name: '旗舰版' }
+      'Free': { color: '#8c8c8c', bgColor: 'rgba(140, 140, 140, 0.1)', borderColor: '#8c8c8c', name: 'Free Plan' },
+      'Standard': { color: '#1890ff', bgColor: 'rgba(24, 144, 255, 0.1)', borderColor: '#1890ff', name: 'Standard Plan' },
+      'Pro': { color: '#FF8C00', bgColor: 'rgba(255, 140, 0, 0.1)', borderColor: '#FF8C00', name: 'Professional Plan' },
+      'Ultimate': { color: '#722ed1', bgColor: 'rgba(114, 46, 209, 0.1)', borderColor: '#722ed1', name: 'Ultimate Plan' }
     };
     return themes[planName] || themes['Free'];
   };
 
   const getStatusTag = (status: string) => {
     const statusMap: Record<string, { color: string; text: string; icon: any }> = {
-      'Active': { color: 'success', text: '活跃', icon: <CheckCircleOutlined /> },
-      'Cancelled': { color: 'warning', text: '已取消', icon: <ExclamationCircleOutlined /> },
-      'Expired': { color: 'error', text: '已过期', icon: <ClockCircleOutlined /> },
-      'Suspended': { color: 'default', text: '暂停', icon: <ExclamationCircleOutlined /> },
-      'Trial': { color: 'processing', text: '试用期', icon: <StarOutlined /> }
+      'Active': { color: 'success', text: 'Active', icon: <CheckCircleOutlined /> },
+      'Cancelled': { color: 'warning', text: 'Cancelled', icon: <ExclamationCircleOutlined /> },
+      'Expired': { color: 'error', text: 'Expired', icon: <ClockCircleOutlined /> },
+      'Suspended': { color: 'default', text: 'Suspended', icon: <ExclamationCircleOutlined /> },
+      'Trial': { color: 'processing', text: 'Trial', icon: <StarOutlined /> }
     };
     const statusInfo = statusMap[status] || statusMap['Active'];
     return (
@@ -396,14 +396,14 @@ const ProfilePage: React.FC = () => {
                 }}
               />
               <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                {authState.user?.fullName || '用户'}
+                {authState.user?.fullName || 'User'}
               </Title>
               <Text style={{ color: '#cccccc', fontSize: 16 }}>
                 {authState.user?.email || 'user@example.com'}
               </Text>
               <div style={{ marginTop: 16 }}>
                 <Button icon={<EditOutlined />} style={{ borderColor: '#FF8C00', color: '#FF8C00' }}>
-                  编辑资料
+                  Edit Profile
                 </Button>
               </div>
             </div>
@@ -412,7 +412,7 @@ const ProfilePage: React.FC = () => {
           <Col xs={24} lg={16}>
             <div className="user-info-details">
               <Title level={4} style={{ color: 'white', marginBottom: 20 }}>
-                账户信息
+                Account Information
               </Title>
               
               <Row gutter={[16, 16]}>
@@ -420,7 +420,7 @@ const ProfilePage: React.FC = () => {
                   <div className="info-item">
                     <MailOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
                     <div>
-                      <Text style={{ color: '#cccccc' }}>邮箱地址</Text>
+                      <Text style={{ color: '#cccccc' }}>Email Address</Text>
                       <div>
                         <Text style={{ color: 'white', fontWeight: 'bold' }}>
                           {authState.user?.email || 'user@example.com'}
@@ -434,15 +434,15 @@ const ProfilePage: React.FC = () => {
                   <div className="info-item">
                     <CalendarOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
                     <div>
-                      <Text style={{ color: '#cccccc' }}>注册时间</Text>
+                      <Text style={{ color: '#cccccc' }}>Registration Date</Text>
                       <div>
                         <Text style={{ color: 'white', fontWeight: 'bold' }}>
                           {(authState.user as any)?.createdAt ? 
-                            new Date((authState.user as any).createdAt).toLocaleDateString('zh-CN', { 
+                            new Date((authState.user as any).createdAt).toLocaleDateString('en-US', { 
                               year: 'numeric', 
                               month: 'long' 
                             }) : 
-                            '2024年1月'
+                            'January 2024'
                           }
                         </Text>
                       </div>
@@ -454,9 +454,9 @@ const ProfilePage: React.FC = () => {
                   <div className="info-item">
                     <VideoCameraOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
                     <div>
-                      <Text style={{ color: '#cccccc' }}>创作视频</Text>
+                      <Text style={{ color: '#cccccc' }}>Created Videos</Text>
                       <div>
-                        <Text style={{ color: 'white', fontWeight: 'bold' }}>{videoWorks.length} 个</Text>
+                        <Text style={{ color: 'white', fontWeight: 'bold' }}>{videoWorks.length} videos</Text>
                       </div>
                     </div>
                   </div>
@@ -466,7 +466,7 @@ const ProfilePage: React.FC = () => {
                   <div className="info-item">
                     <CrownOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
                     <div>
-                      <Text style={{ color: '#cccccc' }}>当前套餐</Text>
+                      <Text style={{ color: '#cccccc' }}>Current Plan</Text>
                       <div>
                         <Text style={{ color: 'white', fontWeight: 'bold' }}>
                           {subscriptionInfo?.plan_name || 'Free'}
@@ -500,7 +500,7 @@ const ProfilePage: React.FC = () => {
               </div>
               
               <Title level={3} className="plan-title">
-                {subscriptionInfo?.plan_name || 'Free'} 套餐
+                {subscriptionInfo?.plan_name || 'Free'} Plan
               </Title>
               
               <div className="plan-details">
@@ -509,7 +509,7 @@ const ProfilePage: React.FC = () => {
                     <div className="detail-item">
                       <CalendarOutlined className="detail-icon" />
                       <div>
-                        <Text className="detail-label">订阅时间</Text>
+                        <Text className="detail-label">Subscription Date</Text>
                         <Text className="detail-value">{subscriptionInfo?.created_at || '2024-01-01'}</Text>
                       </div>
                     </div>
@@ -535,7 +535,7 @@ const ProfilePage: React.FC = () => {
               <div className="usage-header">
                 <ThunderboltOutlined className="usage-icon" />
                 <Text className="usage-title">
-                  {subscriptionInfo?.plan_name === 'Free' ? '使用次数' : '积分使用情况'}
+                  {subscriptionInfo?.plan_name === 'Free' ? 'Usage Count' : 'Credits Usage'}
                 </Text>
               </div>
               
@@ -549,7 +549,7 @@ const ProfilePage: React.FC = () => {
                   </span>
                 </div>
                 <Text className="credits-label">
-                  {subscriptionInfo?.plan_name === 'Free' ? '剩余次数' : '剩余积分'}
+                  {subscriptionInfo?.plan_name === 'Free' ? 'Remaining Uses' : 'Remaining Credits'}
                 </Text>
               </div>
               
@@ -564,8 +564,8 @@ const ProfilePage: React.FC = () => {
               
               <div className="usage-summary">
                 <Text className="summary-text">
-                  本月已使用 {subscriptionInfo?.used_credits || 0} 
-                  {subscriptionInfo?.plan_name === 'Free' ? ' 次' : ' 积分'}
+                  Used this month {subscriptionInfo?.used_credits || 0} 
+                  {subscriptionInfo?.plan_name === 'Free' ? ' times' : ' credits'}
                 </Text>
               </div>
             </div>
@@ -588,14 +588,14 @@ const ProfilePage: React.FC = () => {
               }}
               className="upgrade-btn"
             >
-              升级套餐
+              Upgrade Plan
             </Button>
             <Button 
               icon={<CreditCardOutlined />}
               onClick={() => navigate('/billing')}
               className="billing-btn"
             >
-              查看账单
+              View Billing
             </Button>
             <Button 
               icon={<SettingOutlined />}
@@ -603,7 +603,7 @@ const ProfilePage: React.FC = () => {
               className="manage-btn"
               danger={subscriptionInfo?.status === 'Active'}
             >
-              {subscriptionInfo?.status === 'Active' ? '取消订阅' : '管理订阅'}
+              {subscriptionInfo?.status === 'Active' ? 'Cancel Subscription' : 'Manage Subscription'}
             </Button>
           </Space>
         </div>
@@ -614,7 +614,7 @@ const ProfilePage: React.FC = () => {
         <Col xs={24} sm={8}>
           <Card className="usage-card">
             <Statistic
-              title="本月生成视频"
+              title="Videos Generated This Month"
               value={Math.floor((subscriptionInfo?.used_credits || 0) / 30)}
               prefix={<TrophyOutlined />}
               valueStyle={{ color: '#FF8C00' }}
@@ -624,7 +624,7 @@ const ProfilePage: React.FC = () => {
         <Col xs={24} sm={8}>
           <Card className="usage-card">
             <Statistic
-              title="累计使用积分"
+              title="Total Credits Used"
               value={subscriptionInfo?.monthly_usage || 0}
               prefix={<ThunderboltOutlined />}
               valueStyle={{ color: '#1890ff' }}
@@ -634,7 +634,7 @@ const ProfilePage: React.FC = () => {
         <Col xs={24} sm={8}>
           <Card className="usage-card">
             <Statistic
-              title="订阅天数"
+              title="Subscription Days"
               value={Math.floor((Date.now() - new Date(subscriptionInfo?.created_at || '2024-01-01').getTime()) / (1000 * 60 * 60 * 24))}
               prefix={<CalendarOutlined />}
               valueStyle={{ color: '#52c41a' }}
@@ -649,8 +649,8 @@ const ProfilePage: React.FC = () => {
           type="warning"
           showIcon
           icon={<ExclamationCircleOutlined />}
-          message="订阅已取消"
-          description={`您的订阅将在 ${subscriptionInfo.expires_at} 到期，之后将转为免费版本。`}
+          message="Subscription Cancelled"
+          description={`Your subscription will expire on ${subscriptionInfo.expires_at}, after which it will revert to the free version.`}
           action={
             <Button 
               size="small" 
@@ -665,7 +665,7 @@ const ProfilePage: React.FC = () => {
                 }
               }}
             >
-              重新订阅
+              Resubscribe
             </Button>
           }
           className="status-alert"
@@ -677,8 +677,8 @@ const ProfilePage: React.FC = () => {
           type="error"
           showIcon
           icon={<ClockCircleOutlined />}
-          message="订阅已过期"
-          description="您的订阅已过期，请续费以继续使用高级功能。"
+          message="Subscription Expired"
+          description="Your subscription has expired. Please renew to continue using premium features."
           action={
             <Button 
               size="small" 
@@ -693,7 +693,7 @@ const ProfilePage: React.FC = () => {
                 }
               }}
             >
-              立即续费
+              Renew Now
             </Button>
           }
           className="status-alert"
@@ -706,10 +706,10 @@ const ProfilePage: React.FC = () => {
             <Col xs={24} md={16}>
               <div className="upgrade-content">
                 <Title level={4} className="upgrade-title">
-                  💡 升级建议
+                  💡 Upgrade Suggestion
                 </Title>
                 <Paragraph className="upgrade-description">
-                  您的积分使用率较高，升级到更高级别的套餐可以获得更多积分和优先处理权限。
+                  Your credit usage is high. Upgrading to a higher-tier plan will give you more credits and priority processing privileges.
                 </Paragraph>
               </div>
             </Col>
@@ -729,7 +729,7 @@ const ProfilePage: React.FC = () => {
                 }}
                 className="upgrade-cta-btn"
               >
-                查看升级选项
+                View Upgrade Options
               </Button>
             </Col>
           </Row>
@@ -745,10 +745,10 @@ const ProfilePage: React.FC = () => {
         <div className="works-title">
           <TrophyOutlined style={{ color: '#FF8C00', marginRight: 8, fontSize: 20 }} />
           <Title level={3} style={{ color: 'white', margin: 0 }}>
-            我的作品
+            My Works
           </Title>
           <Text style={{ color: '#cccccc', marginLeft: 16 }}>
-            共 {totalWorks} 个作品
+            {totalWorks} works total
           </Text>
         </div>
         <Button 
@@ -756,7 +756,7 @@ const ProfilePage: React.FC = () => {
           style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00' }}
           onClick={() => navigate('/workspace')}
         >
-          创建新作品
+          Create New Work
         </Button>
       </div>
 
@@ -809,7 +809,7 @@ const ProfilePage: React.FC = () => {
                               borderColor: '#FF8C00'
                             }}
                           >
-                            预览
+                            Preview
                           </Button>
                         </div>
                         
@@ -835,7 +835,7 @@ const ProfilePage: React.FC = () => {
                         onClick={() => handleDownload(work)}
                         style={{ color: '#1890ff' }}
                       >
-                        下载
+                        Download
                       </Button>,
                       <Dropdown
                         key="more"
@@ -858,7 +858,7 @@ const ProfilePage: React.FC = () => {
                           ellipsis={{ tooltip: work.prompt }} 
                           style={{ color: 'white' }}
                         >
-                          {work.prompt ? work.prompt.substring(0, 30) + '...' : '无标题'}
+                          {work.prompt ? work.prompt.substring(0, 30) + '...' : 'Untitled'}
                         </Text>
                       }
                       description={
@@ -891,7 +891,7 @@ const ProfilePage: React.FC = () => {
                   showSizeChanger={false}
                   showQuickJumper
                   showTotal={(total, range) => 
-                    `第 ${range[0]}-${range[1]} 条，共 ${total} 条`
+                    `${range[0]}-${range[1]} of ${total} items`
                   }
                   style={{ color: '#cccccc' }}
                 />
@@ -904,10 +904,10 @@ const ProfilePage: React.FC = () => {
             description={
               <div>
                 <Title level={4} style={{ color: '#8c8c8c' }}>
-                  暂无作品
+                  No Works Yet
                 </Title>
                 <Text style={{ color: '#666666' }}>
-                  开始创作您的第一个AI视频吧
+                  Start creating your first AI video
                 </Text>
               </div>
             }
@@ -917,7 +917,7 @@ const ProfilePage: React.FC = () => {
               onClick={() => navigate('/workspace')}
               style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00' }}
             >
-              立即创作
+              Start Creating
             </Button>
           </Empty>
         )}
@@ -937,7 +937,7 @@ const ProfilePage: React.FC = () => {
                 <Card className="info-panel user-info-panel">
                   <div className="panel-header">
                     <UserOutlined className="panel-icon" />
-                    <Title level={4} style={{ color: 'white', margin: 0 }}>个人信息</Title>
+                    <Title level={4} style={{ color: 'white', margin: 0 }}>Personal Info</Title>
                   </div>
                   <div className="user-profile-section">
                     <Avatar
@@ -949,7 +949,7 @@ const ProfilePage: React.FC = () => {
                       }}
                     />
                     <Title level={4} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                      {authState.user?.fullName || '用户'}
+                      {authState.user?.fullName || 'User'}
                 </Title>
                     <Text style={{ color: '#cccccc', fontSize: 14 }}>
                       {authState.user?.email || 'user@example.com'}
@@ -972,8 +972,8 @@ const ProfilePage: React.FC = () => {
                         </Col>
                         <Col span={12}>
                           <div className="stat-item">
-                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>创作视频</Text>
-                            <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>{videoWorks.length} 个</Text>
+                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>Created Videos</Text>
+                            <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>{videoWorks.length} videos</Text>
             </div>
                         </Col>
                       </Row>
@@ -985,7 +985,7 @@ const ProfilePage: React.FC = () => {
                 <Card className="info-panel subscription-info-panel">
                   <div className="panel-header">
                     <CrownOutlined className="panel-icon" />
-                    <Title level={4} style={{ color: 'white', margin: 0 }}>订阅信息</Title>
+                    <Title level={4} style={{ color: 'white', margin: 0 }}>Subscription Info</Title>
                   </div>
                   <div className="subscription-content">
                     <div className="plan-info-compact">
@@ -1001,7 +1001,7 @@ const ProfilePage: React.FC = () => {
                         <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>
                           {subscriptionInfo?.remaining_credits || 0}
                         </Text>
-                        <Text style={{ color: '#8c8c8c', fontSize: 12 }}>积分余额</Text>
+                        <Text style={{ color: '#8c8c8c', fontSize: 12 }}>Credits Balance</Text>
                       </div>
                       
                       <Progress
@@ -1031,7 +1031,7 @@ const ProfilePage: React.FC = () => {
                         onClick={() => navigate('/#pricing-section')}
                         style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00', marginBottom: 8 }}
                       >
-                        升级套餐
+                        Upgrade Plan
                       </Button>
                       <Button 
                         icon={<SettingOutlined />}
@@ -1039,7 +1039,7 @@ const ProfilePage: React.FC = () => {
                         onClick={() => setCancelModalVisible(true)}
                         danger={subscriptionInfo?.status === 'Active'}
                       >
-                        {subscriptionInfo?.status === 'Active' ? '取消订阅' : '管理订阅'}
+                        {subscriptionInfo?.status === 'Active' ? 'Cancel Subscription' : 'Manage Subscription'}
                       </Button>
                     </div>
                   </div>
@@ -1056,11 +1056,11 @@ const ProfilePage: React.FC = () => {
                   <div className="works-title-simple">
                     <TrophyOutlined style={{ color: '#FF8C00', marginRight: 8, fontSize: 18 }} />
                     <Title level={3} style={{ color: 'white', margin: 0 }}>
-                      我的作品
+                      My Works
                     </Title>
-                    <Text style={{ color: '#8c8c8c', marginLeft: 12, fontSize: 14 }}>
-                      共 {totalWorks} 个作品
-                    </Text>
+                                          <Text style={{ color: '#8c8c8c', marginLeft: 12, fontSize: 14 }}>
+                        {totalWorks} works total
+                      </Text>
                   </div>
                   <Button 
                     type="primary"
@@ -1072,7 +1072,7 @@ const ProfilePage: React.FC = () => {
                       fontWeight: 'bold'
                     }}
                   >
-                    创作新视频
+                    Create New Video
                   </Button>
                 </div>
 
@@ -1125,7 +1125,7 @@ const ProfilePage: React.FC = () => {
                                       borderColor: '#FF8C00'
                                     }}
                                   >
-                                    预览
+                                    Preview
                                   </Button>
                                 </div>
                                 
@@ -1142,7 +1142,7 @@ const ProfilePage: React.FC = () => {
                                 onClick={() => handlePreview(work)}
                                 style={{ color: '#FF8C00' }}
                               >
-                                预览
+                                Preview
                               </Button>,
                               <Button
                                 key="download"
@@ -1151,7 +1151,7 @@ const ProfilePage: React.FC = () => {
                                 onClick={() => handleDownload(work)}
                                 style={{ color: '#1890ff' }}
                               >
-                                下载
+                                Download
                               </Button>,
                               <Dropdown
                                 key="more"
@@ -1174,7 +1174,7 @@ const ProfilePage: React.FC = () => {
                                   ellipsis={{ tooltip: work.prompt }} 
                                   style={{ color: 'white', fontSize: 14 }}
                                 >
-                                  {work.prompt ? work.prompt.substring(0, 25) + '...' : '无标题'}
+                                  {work.prompt ? work.prompt.substring(0, 25) + '...' : 'Untitled'}
                                 </Text>
                               }
                               description={
@@ -1206,7 +1206,7 @@ const ProfilePage: React.FC = () => {
                             showSizeChanger={false}
                             showQuickJumper
                             showTotal={(total, range) => 
-                              `第 ${range[0]}-${range[1]} 条，共 ${total} 条`
+                              `${range[0]}-${range[1]} of ${total} items`
                             }
                           />
                         </div>
@@ -1218,10 +1218,10 @@ const ProfilePage: React.FC = () => {
                       description={
                         <div>
                           <Title level={4} style={{ color: '#8c8c8c' }}>
-                            暂无作品
+                            No Works Yet
                           </Title>
                           <Text style={{ color: '#666666' }}>
-                            开始创作您的第一个AI视频吧
+                            Start creating your first AI video
                           </Text>
                         </div>
                       }
@@ -1232,7 +1232,7 @@ const ProfilePage: React.FC = () => {
                         onClick={() => navigate('/workspace')}
                         style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00' }}
                       >
-                        立即创作
+                        Start Creating
                       </Button>
                     </Empty>
                   )}
@@ -1243,15 +1243,15 @@ const ProfilePage: React.FC = () => {
 
           {/* 视频预览Modal */}
           <Modal
-            title="视频预览"
+            title="Video Preview"
             open={previewModal}
             onCancel={() => setPreviewModal(false)}
             footer={[
               <Button key="download" icon={<DownloadOutlined />} onClick={() => selectedWork && handleDownload(selectedWork)}>
-                下载
+                Download
               </Button>,
               <Button key="close" onClick={() => setPreviewModal(false)}>
-                关闭
+                Close
               </Button>
             ]}
             width={800}
@@ -1271,10 +1271,10 @@ const ProfilePage: React.FC = () => {
                   <div style={{ marginTop: 8 }}>
                     <Space split={<Divider type="vertical" />}>
                       <Text style={{ color: '#cccccc' }}>
-                        分辨率: {selectedWork.resolution}
+                        Resolution: {selectedWork.resolution}
                       </Text>
                       <Text style={{ color: '#cccccc' }}>
-                        时长: {formatDuration(selectedWork.video_duration || selectedWork.duration || 0)}
+                        Duration: {formatDuration(selectedWork.video_duration || selectedWork.duration || 0)}
                       </Text>
                       <Text style={{ color: '#cccccc' }}>
                         大小: {formatFileSize(selectedWork.file_size || 0)}
@@ -1283,7 +1283,7 @@ const ProfilePage: React.FC = () => {
                   </div>
                   {selectedWork.camera_movements && selectedWork.camera_movements.length > 0 && (
                     <div style={{ marginTop: 8 }}>
-                      <Text style={{ color: '#cccccc' }}>运镜方式: </Text>
+                      <Text style={{ color: '#cccccc' }}>Camera Movements: </Text>
                       {selectedWork.camera_movements.map((movement, index) => (
                         <Tag key={index} style={{ marginLeft: 4 }}>{movement}</Tag>
                       ))}
@@ -1296,12 +1296,12 @@ const ProfilePage: React.FC = () => {
 
           {/* 取消订阅Modal */}
           <Modal
-            title="确认取消订阅"
+            title="Confirm Subscription Cancellation"
             open={cancelModalVisible}
             onCancel={() => setCancelModalVisible(false)}
             onOk={handleCancelSubscription}
-            okText="确认取消"
-            cancelText="保留订阅"
+            okText="Confirm Cancellation"
+            cancelText="Keep Subscription"
             okType="danger"
             className="cancel-modal"
           >
@@ -1309,16 +1309,16 @@ const ProfilePage: React.FC = () => {
               <ExclamationCircleOutlined className="warning-icon" />
               <div>
                 <Paragraph>
-                  <strong>取消订阅后将会发生以下变化：</strong>
+                  <strong>The following changes will occur after cancelling your subscription:</strong>
                 </Paragraph>
                 <ul>
-                  <li>您将在当前计费周期结束后失去高级功能访问权限</li>
-                  <li>积分余额将被清零，无法退还</li>
-                  <li>下载的视频将包含水印</li>
-                  <li>失去优先队列处理权限</li>
+                  <li>You will lose access to premium features after the current billing cycle ends</li>
+                  <li>Credit balance will be cleared and cannot be refunded</li>
+                  <li>Downloaded videos will contain watermarks</li>
+                  <li>You will lose priority queue processing privileges</li>
                 </ul>
                 <Paragraph style={{ marginTop: 16 }}>
-                  您确定要取消订阅吗？
+                  Are you sure you want to cancel your subscription?
                 </Paragraph>
               </div>
             </div>

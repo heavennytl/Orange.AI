@@ -24,10 +24,10 @@ const RegisterPage: React.FC = () => {
         values.language
       );
       
-      // 注册成功后跳转到登录页
+      // Navigate to login page after successful registration
       navigate('/auth/login', { 
         state: { 
-          message: '注册成功！请检查您的邮箱进行验证。' 
+          message: 'Registration successful! Please check your email for verification.' 
         }
       });
     } catch (error) {

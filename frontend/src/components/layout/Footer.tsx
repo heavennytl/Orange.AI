@@ -19,7 +19,7 @@ const Footer: React.FC = () => {
                 🍊 Orange.ai
               </Title>
               <Text style={{ color: '#cccccc' }}>
-                AI驱动的专业视频生成平台
+                AI-powered professional video generation platform
               </Text>
             </div>
           </Col>
@@ -28,13 +28,13 @@ const Footer: React.FC = () => {
             <div style={{ textAlign: 'right' }}>
               <Space size="large">
                 <Link href="/privacy" style={{ color: '#cccccc' }}>
-                  隐私政策
+                  Privacy Policy
                 </Link>
                 <Link href="/terms" style={{ color: '#cccccc' }}>
-                  服务条款
+                  Terms of Service
                 </Link>
                 <Link href="/contact" style={{ color: '#cccccc' }}>
-                  联系我们
+                  Contact Us
                 </Link>
               </Space>
             </div>
@@ -48,7 +48,7 @@ const Footer: React.FC = () => {
           textAlign: 'center'
         }}>
           <Text style={{ color: '#999' }}>
-            &copy; 2024 Orange.ai. 保留所有权利。
+            &copy; 2024 Orange.ai. All rights reserved.
           </Text>
         </div>
       </div>

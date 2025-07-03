@@ -99,7 +99,7 @@ const Header: React.FC<HeaderProps> = ({
   } else if (authState.user) {
     finalUser = authState.user;
   } else {
-    finalUser = { fullName: '未登录用户', email: '' };
+    finalUser = { fullName: 'Guest User', email: '' };
   }
   
   const finalCredits = userCredits !== undefined ? userCredits : credits;
@@ -151,11 +151,11 @@ const Header: React.FC<HeaderProps> = ({
   const userMenu = (
     <Menu>
       <Menu.Item key="profile" icon={<UserOutlined />} onClick={() => navigate('/profile')}>
-        个人中心
+        Profile
       </Menu.Item>
       <Menu.Divider />
       <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-        退出登录
+        Logout
       </Menu.Item>
     </Menu>
   );
@@ -225,7 +225,7 @@ const Header: React.FC<HeaderProps> = ({
               alignItems: 'center'
             }}
           >
-            首页
+            Home
           </Button>
           
           {finalAuthStatus && (
@@ -242,7 +242,7 @@ const Header: React.FC<HeaderProps> = ({
                 alignItems: 'center'
               }}
             >
-              工作台
+              Workspace
             </Button>
           )}
           
@@ -259,7 +259,7 @@ const Header: React.FC<HeaderProps> = ({
               alignItems: 'center'
             }}
           >
-            套餐价格
+            Pricing
           </Button>
         </Space>
       </div>
@@ -283,7 +283,7 @@ const Header: React.FC<HeaderProps> = ({
             alignItems: 'center'
           }}>
             <Text style={{ color: '#FF8C00', fontWeight: 'bold', fontSize: 14 }}>
-              💎 {finalCredits} 积分
+              💎 {finalCredits} Credits
             </Text>
           </div>
         )}
@@ -332,7 +332,7 @@ const Header: React.FC<HeaderProps> = ({
                   textOverflow: 'ellipsis',
                   marginBottom: 2
                 }}>
-                  {finalUser.fullName || '用户'}
+                  {finalUser.fullName || 'User'}
                 </div>
                 <div style={{ 
                   fontSize: 11, 
@@ -361,7 +361,7 @@ const Header: React.FC<HeaderProps> = ({
                 height: 36
               }}
             >
-              登录
+              Login
             </Button>
             <Button 
               type="primary"
@@ -372,7 +372,7 @@ const Header: React.FC<HeaderProps> = ({
                 height: 36
               }}
             >
-              注册
+              Register
             </Button>
           </Space>
         )}
