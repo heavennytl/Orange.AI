@@ -36,6 +36,162 @@ print_error() {
     echo -e "${RED}[ERROR]${NC} $1"
 }
 
+# 详细内存分析函数
+analyze_memory_usage() {
+    print_info "=== 详细内存使用分析 ==="
+    
+    # 基础内存信息
+    local total_mem=$(free -m | awk '/^Mem:/{print $2}')
+    local used_mem=$(free -m | awk '/^Mem:/{print $3}')
+    local free_mem=$(free -m | awk '/^Mem:/{print $4}')
+    local available_mem=$(free -m | awk '/^Mem:/{print $7}')
+    local cache_mem=$(free -m | awk '/^Mem:/{print $6}')
+    
+    echo "总内存: ${total_mem}MB"
+    echo "已使用: ${used_mem}MB"
+    echo "空闲: ${free_mem}MB"
+    echo "可用: ${available_mem}MB"
+    echo "缓存: ${cache_mem}MB"
+    echo
+    
+    # 分析主要进程内存使用
+    print_info "主要进程内存使用："
+    
+    # VSCode Remote SSH相关进程
+    local vscode_mem=0
+    if pgrep -f "cursor-server\|vscode-server\|code-server" >/dev/null; then
+        vscode_mem=$(ps aux | grep -E "cursor-server|vscode-server|code-server" | grep -v grep | awk '{sum+=$6} END {printf "%.0f", sum/1024}')
+        echo "VSCode Remote Server: ${vscode_mem}MB"
+    fi
+    
+    # TypeScript Language Server
+    local ts_mem=0
+    if pgrep -f "tsserver" >/dev/null; then
+        ts_mem=$(ps aux | grep tsserver | grep -v grep | awk '{sum+=$6} END {printf "%.0f", sum/1024}')
+        echo "TypeScript Server: ${ts_mem}MB"
+    fi
+    
+    # Python Language Server
+    local py_mem=0
+    if pgrep -f "pylsp\|pyright" >/dev/null; then
+        py_mem=$(ps aux | grep -E "pylsp|pyright" | grep -v grep | awk '{sum+=$6} END {printf "%.0f", sum/1024}')
+        echo "Python Language Server: ${py_mem}MB"
+    fi
+    
+    # Node.js进程
+    local node_mem=0
+    if pgrep -f "node" >/dev/null; then
+        node_mem=$(ps aux | grep node | grep -v grep | awk '{sum+=$6} END {printf "%.0f", sum/1024}')
+        echo "Node.js进程: ${node_mem}MB"
+    fi
+    
+    # PostgreSQL
+    local pg_mem=0
+    if pgrep -f "postgres" >/dev/null; then
+        pg_mem=$(ps aux | grep postgres | grep -v grep | awk '{sum+=$6} END {printf "%.0f", sum/1024}')
+        echo "PostgreSQL: ${pg_mem}MB"
+    fi
+    
+    # Redis
+    local redis_mem=0
+    if pgrep -f "redis" >/dev/null; then
+        redis_mem=$(ps aux | grep redis | grep -v grep | awk '{sum+=$6} END {printf "%.0f", sum/1024}')
+        echo "Redis: ${redis_mem}MB"
+    fi
+    
+    echo
+    
+    # 计算开发工具总内存使用
+    local dev_tools_mem=$((vscode_mem + ts_mem + py_mem))
+    local system_services_mem=$((pg_mem + redis_mem))
+    local estimated_safe_node_mem=$((available_mem - 200)) # 预留200MB缓冲
+    
+    print_info "内存使用汇总："
+    echo "开发工具总计: ${dev_tools_mem}MB"
+    echo "系统服务总计: ${system_services_mem}MB"
+    echo "估算可用于Node.js: ${estimated_safe_node_mem}MB"
+    echo
+    
+    # 内存使用建议
+    if [ $available_mem -lt 1000 ]; then
+        print_warning "可用内存不足1GB，建议优化："
+        echo "1. 关闭不必要的VSCode扩展"
+        echo "2. 使用轻量级主题"
+        echo "3. 减少同时打开的文件数量"
+        echo "4. 考虑升级服务器内存"
+    elif [ $available_mem -lt 1500 ]; then
+        print_warning "可用内存较少，构建可能较慢"
+        echo "建议使用低内存模式构建"
+    else
+        print_success "内存充足，可以正常构建"
+    fi
+    echo
+    
+    # 返回推荐的Node.js内存限制
+    if [ $estimated_safe_node_mem -gt 1536 ]; then
+        echo "1536"
+    elif [ $estimated_safe_node_mem -gt 1024 ]; then
+        echo "1024" 
+    elif [ $estimated_safe_node_mem -gt 768 ]; then
+        echo "768"
+    else
+        echo "512"
+    fi
+}
+
+# 智能内存配置函数
+get_optimal_node_memory() {
+    local purpose=$1  # "build" 或 "install"
+    
+    # 获取推荐内存
+    local recommended_mem=$(analyze_memory_usage | tail -n 1)
+    
+    # 根据用途调整
+    case $purpose in
+        "build")
+            # 构建需要更多内存
+            if [ $recommended_mem -ge 1024 ]; then
+                echo $recommended_mem
+            else
+                echo "768"  # 构建最低要求
+            fi
+            ;;
+        "install")
+            # 安装相对需要较少内存
+            if [ $recommended_mem -gt 1024 ]; then
+                echo "1024"
+            else
+                echo $recommended_mem
+            fi
+            ;;
+        *)
+            echo $recommended_mem
+            ;;
+    esac
+}
+
+# 内存优化建议
+show_memory_optimization_tips() {
+    print_info "=== 内存优化建议 ==="
+    echo "在开发环境中优化内存使用（不会断开连接）："
+    echo
+    echo "1. VSCode 扩展优化："
+    echo "   - 禁用不必要的扩展"
+    echo "   - 使用轻量级主题"
+    echo "   - 关闭预览功能"
+    echo
+    echo "2. 工作方式优化："
+    echo "   - 减少同时打开的文件"
+    echo "   - 关闭不用的标签页"
+    echo "   - 暂时关闭文件监听"
+    echo
+    echo "3. 系统级优化："
+    echo "   - 清理系统缓存"
+    echo "   - 关闭不必要的系统服务"
+    echo
+    print_warning "注意：我们不会强制停止开发工具，因为那会断开您的连接"
+}
+
 # 检查服务状态
 check_service_status() {
     local service_name=$1
@@ -148,40 +304,117 @@ build_frontend() {
         return 1
     fi
     
+    # 构建前的系统资源检查和清理
+    print_info "进行构建前系统资源检查..."
+    
+    # 检查可用内存
+    local available_mem=$(free -m | awk '/^Mem:/{print $7}')
+    if [ "$available_mem" -lt 1500 ]; then
+        print_warning "可用内存不足 ${available_mem}MB，建议至少1500MB"
+        print_info "尝试清理系统内存..."
+        
+        # 清理页面缓存
+        sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
+        
+        # 等待内存清理完成
+        sleep 2
+        available_mem=$(free -m | awk '/^Mem:/{print $7}')
+        print_info "清理后可用内存: ${available_mem}MB"
+    fi
+    
+    # 清理可能存在的Node.js进程
+    print_info "清理残留的Node.js构建进程..."
+    pkill -f "react-scripts build" 2>/dev/null || true
+    pkill -f "webpack" 2>/dev/null || true
+    sleep 1
+    
     # 切换到前端目录
     cd "$FRONTEND_DIR" || {
         print_error "无法切换到前端目录: $FRONTEND_DIR"
         return 1
     }
     
+    # 清理构建缓存
+    print_info "清理构建缓存..."
+    rm -rf build/ 2>/dev/null || true
+    rm -rf node_modules/.cache/ 2>/dev/null || true
+    
     # 检查node_modules是否存在，如果不存在则安装依赖
     if [ ! -d "node_modules" ]; then
         print_info "node_modules不存在，正在安装依赖..."
-        if ! npm install; then
+        
+        # 智能设置npm安装内存限制
+        local npm_memory=$(get_optimal_node_memory "install")
+        print_info "设置npm安装内存限制为: ${npm_memory}MB"
+        
+        # 使用内存优化的npm安装
+        if ! NODE_OPTIONS="--max-old-space-size=${npm_memory}" npm install --no-optional; then
             print_error "依赖安装失败"
             return 1
         fi
         print_success "依赖安装完成"
     fi
     
-    # 执行构建
-    print_info "正在构建前端应用（这可能需要几分钟）..."
-    if npm run build; then
-        print_success "前端构建完成"
+    # 执行构建（带重试机制）
+    local max_attempts=2
+    local attempt=1
+    
+    while [ $attempt -le $max_attempts ]; do
+        print_info "正在构建前端应用（尝试 $attempt/$max_attempts，这可能需要几分钟）..."
         
-        # 检查构建结果
-        if [ -d "build" ] && [ -f "build/index.html" ]; then
-            local build_time=$(stat -c %y build/index.html 2>/dev/null || date)
-            print_info "构建时间: $build_time"
-            return 0
+        # 智能设置Node.js内存限制
+        local node_memory=$(get_optimal_node_memory "build")
+        local available_mem=$(free -m | awk '/^Mem:/{print $7}')
+        
+        print_info "设置Node.js内存限制为: ${node_memory}MB (可用内存: ${available_mem}MB)"
+        
+        # 设置构建环境变量和Node.js内存限制
+        export NODE_OPTIONS="--max-old-space-size=${node_memory}"
+        export GENERATE_SOURCEMAP=false
+        export NODE_ENV=production
+        export CI=false
+        
+        # 执行构建命令
+        if npm run build; then
+            print_success "前端构建完成"
+            
+            # 检查构建结果
+            if [ -d "build" ] && [ -f "build/index.html" ]; then
+                local build_time=$(stat -c %y build/index.html 2>/dev/null || date)
+                local build_size=$(du -sh build/ 2>/dev/null | cut -f1 || "未知")
+                print_info "构建时间: $build_time"
+                print_info "构建大小: $build_size"
+                
+                # 清理构建后的临时文件
+                rm -rf node_modules/.cache/ 2>/dev/null || true
+                
+                return 0
+            else
+                print_error "构建似乎失败了，build目录或index.html不存在"
+                attempt=$((attempt + 1))
+            fi
         else
-            print_error "构建似乎失败了，build目录或index.html不存在"
-            return 1
+            local exit_code=$?
+            print_error "前端构建失败 (退出码: $exit_code)"
+            
+            if [ $attempt -lt $max_attempts ]; then
+                print_info "准备重试构建..."
+                
+                # 清理内存和缓存
+                sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
+                rm -rf build/ node_modules/.cache/ 2>/dev/null || true
+                
+                # 等待系统稳定
+                sleep 5
+                attempt=$((attempt + 1))
+            else
+                print_error "前端构建失败，已达到最大重试次数"
+                return 1
+            fi
         fi
-    else
-        print_error "前端构建失败"
-        return 1
-    fi
+    done
+    
+    return 1
 }
 
 # 启动服务
@@ -477,6 +710,7 @@ show_help() {
     echo "  build               构建前端应用"
     echo "  dev                 启动开发模式"
     echo "  logs <service>      查看服务日志"
+    echo "  memory              分析内存使用情况和优化建议"
     echo "  health              健康检查"
     echo "  help                显示此帮助信息"
     echo
@@ -494,6 +728,7 @@ show_help() {
     echo "  $0 restart-all             # 重启所有服务"
     echo "  $0 build                   # 构建前端应用"
     echo "  $0 logs backend            # 查看后端日志"
+    echo "  $0 memory                  # 分析内存使用情况"
     echo "  $0 dev                     # 启动开发模式"
 }
 
@@ -566,13 +801,18 @@ main() {
         logs)
             logs $2
             ;;
-        health)
-            health_check
-            ;;
-        help|--help|-h)
-            show_help
-            ;;
-        *)
+                 memory|mem)
+             analyze_memory_usage
+             echo
+             show_memory_optimization_tips
+             ;;
+         health)
+             health_check
+             ;;
+         help|--help|-h)
+             show_help
+             ;;
+         *)
             print_error "未知命令: $1"
             echo
             show_help

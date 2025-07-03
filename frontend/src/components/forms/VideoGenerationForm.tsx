@@ -77,7 +77,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         setSelectedModel(defaultModel);
         form.setFieldsValue({ 
           model: defaultModel,
-          resolution: '720P',
+          resolution: '768P',
           duration: 6
         });
       }
@@ -98,13 +98,13 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     // 根据新的任务类型设置默认模型
     const filteredModels = newActiveTab === 'text_to_video' 
       ? [
-          { name: 'hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
-          { name: 't2v-01-director', supports_camera_movement: true, supports_text_to_video: true }
+          { name: 'MiniMax-Hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
+          { name: 'T2V-01-Director', supports_camera_movement: true, supports_text_to_video: true }
         ]
       : [
-          { name: 'hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
-          { name: 'i2v-01-director', supports_camera_movement: true, supports_image_to_video: true },
-          { name: 'i2v-01-live', supports_camera_movement: false, supports_image_to_video: true }
+          { name: 'MiniMax-Hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
+          { name: 'I2V-01-Director', supports_camera_movement: true, supports_image_to_video: true },
+          { name: 'I2V-01-live', supports_camera_movement: false, supports_image_to_video: true }
         ];
     
     const defaultModel = filteredModels[0]?.name;
@@ -112,7 +112,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       setSelectedModel(defaultModel);
       form.setFieldsValue({ 
         model: defaultModel,
-        resolution: '720P',
+        resolution: '768P',
         duration: 6
       });
     }
@@ -165,7 +165,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
 
   // 检查是否为Hailuo-02模型
   const isHailuo02Model = () => {
-    return selectedModel.toLowerCase().includes('hailuo') && selectedModel.includes('02');
+    return selectedModel === 'MiniMax-Hailuo-02';
   };
 
   // 获取可用的分辨率选项
@@ -176,6 +176,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         { value: '1080P', label: '1080P' }
       ];
     }
+    // 01系列模型使用720P
     return [{ value: '720P', label: '720P (固定)' }];
   };
 
@@ -195,12 +196,12 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     setSelectedModel(model);
     
     // 如果新模型不支持运镜，清空运镜选择
-    if (model === 'i2v-01-live') {
+    if (model === 'I2V-01-live') {
       setSelectedMovements([]);
     }
     
     // 如果不是Hailuo-02模型，重置分辨率和时长为默认值
-    if (!model.toLowerCase().includes('hailuo') || !model.includes('02')) {
+    if (model !== 'MiniMax-Hailuo-02') {
       form.setFieldsValue({
         resolution: '720P',
         duration: 6
@@ -297,7 +298,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         model: selectedModel,
         prompt: values.prompt,
         duration: values.duration || 6,
-        resolution: values.resolution || '720p',
+        resolution: values.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P'),
         camera_movements: selectedMovements,
         prompt_optimizer: values.prompt_optimizer !== false,
         first_frame_image: activeTab === 'image_to_video' ? uploadedImage : undefined,
@@ -312,29 +313,29 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   // 获取过滤后的模型列表
   const getFilteredModels = () => {
       if (activeTab === 'text_to_video') {
-      // 文生视频模型：hailuo-02, t2v-01-director
+      // 文生视频模型：使用完整的MiniMax模型名称
       return [
-        { name: 'hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
-        { name: 't2v-01-director', supports_camera_movement: true, supports_text_to_video: true }
+        { name: 'MiniMax-Hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
+        { name: 'T2V-01-Director', supports_camera_movement: true, supports_text_to_video: true }
       ];
       } else {
-      // 图生视频模型：hailuo-02, i2v-01-director, i2v-01-live
+      // 图生视频模型：使用完整的MiniMax模型名称
       return [
-        { name: 'hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
-        { name: 'i2v-01-director', supports_camera_movement: true, supports_image_to_video: true },
-        { name: 'i2v-01-live', supports_camera_movement: false, supports_image_to_video: true }
+        { name: 'MiniMax-Hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
+        { name: 'I2V-01-Director', supports_camera_movement: true, supports_image_to_video: true },
+        { name: 'I2V-01-live', supports_camera_movement: false, supports_image_to_video: true }
       ];
       }
   };
 
   // 检查当前模型是否支持运镜
   const isModelSupportCameraMovement = () => {
-    // i2v-01-live 不支持运镜控制
-    if (selectedModel === 'i2v-01-live') {
+    // I2V-01-live 不支持运镜控制
+    if (selectedModel === 'I2V-01-live') {
       return false;
     }
     // 其他模型都支持运镜
-    return ['hailuo-02', 't2v-01-director', 'i2v-01-director'].includes(selectedModel);
+    return ['MiniMax-Hailuo-02', 'T2V-01-Director', 'I2V-01-Director'].includes(selectedModel);
   };
 
   const filteredModels = getFilteredModels();
@@ -361,7 +362,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             layout="vertical"
             initialValues={{
               duration: 6,
-            resolution: '720P',
+            resolution: '768P',
               prompt_optimizer: true
             }}
           style={{ flex: 1, display: 'flex', flexDirection: 'column' }}

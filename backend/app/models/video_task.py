@@ -106,6 +106,7 @@ class VideoFile(Base):
     format = Column(String(10), default="mp4")
 
     # 存储信息
+    original_video_url = Column(String(500))  # MiniMax API返回的原始视频URL
     oss_key = Column(String(500), nullable=False)  # OSS存储键
     oss_url = Column(String(500), nullable=False)  # OSS访问URL
     thumbnail_oss_key = Column(String(500))  # 缩略图OSS键

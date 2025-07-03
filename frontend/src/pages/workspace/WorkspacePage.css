@@ -264,6 +264,22 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  padding: 8px 0;
+}
+
+/* 任务卡片容器优化 */
+.queue-card .ant-card-body {
+  padding: 16px !important;
+  background: transparent !important;
+}
+
+/* 确保任务卡片在队列中正确显示 */
+.queue-card .video-task-card {
+  margin-bottom: 16px;
+}
+
+.queue-card .video-task-card:last-child {
+  margin-bottom: 0;
 }
 
 /* 空状态样式 */

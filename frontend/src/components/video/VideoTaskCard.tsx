@@ -12,6 +12,7 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { VideoTask } from '../../types/video';
+import './VideoTaskCard.css';
 
 const { Text, Paragraph } = Typography;
 
@@ -100,18 +101,23 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
     return movements.slice(0, 3).join(', ') + (movements.length > 3 ? '...' : '');
   };
 
+  // 获取状态对应的CSS类名
+  const getStatusClassName = (status: string) => {
+    const statusMap: Record<string, string> = {
+      'Success': 'status-success',
+      'Processing': 'status-processing',
+      'Queueing': 'status-queuing',
+      'Preparing': 'status-processing',
+      'Fail': 'status-failed'
+    };
+    return statusMap[status] || '';
+  };
+
   return (
     <Card
-      className={className}
+      className={`video-task-card ${getStatusClassName(task.status)} ${loading ? 'loading' : ''} ${className || ''}`}
       size="small"
       loading={loading}
-      style={{ 
-        marginBottom: '12px', 
-        borderRadius: '8px',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-        transition: 'all 0.3s ease'
-      }}
-      bodyStyle={{ padding: '16px' }}
       hoverable
       actions={[
         // 预览按钮
@@ -161,31 +167,32 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
         <div style={{ flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <Tag color={statusInfo.color} icon={statusInfo.icon}>
+            <Tag color={statusInfo.color} icon={statusInfo.icon} className="task-status-tag">
               {statusInfo.text}
             </Tag>
-            <Text type="secondary" style={{ fontSize: '12px' }}>
+            <Text className="task-id-text">
               ID: {task.id}
             </Text>
           </div>
-          <Text type="secondary" style={{ fontSize: '11px' }}>
+          <Text className="task-time-text">
             {formatTime(task.created_at)}
           </Text>
         </div>
         
         {/* 缩略图 */}
         {task.thumbnail_url && (
-          <Image
-            src={task.thumbnail_url}
-            alt="视频缩略图"
-            style={{ 
-              width: '60px', 
-              height: '40px', 
-              objectFit: 'cover',
-              borderRadius: '4px'
-            }}
-            preview={false}
-          />
+          <div className="thumbnail-container">
+            <Image
+              src={task.thumbnail_url}
+              alt="视频缩略图"
+              style={{ 
+                width: '60px', 
+                height: '40px', 
+                objectFit: 'cover'
+              }}
+              preview={false}
+            />
+          </div>
         )}
       </div>
 
@@ -194,88 +201,74 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
         <Progress 
           percent={statusInfo.progress} 
           size="small" 
-          strokeColor="#ff6b35"
           style={{ marginBottom: '12px' }}
         />
       )}
 
       {/* 提示词 */}
       <div style={{ marginBottom: '12px' }}>
-        <Text strong style={{ fontSize: '13px', display: 'block', marginBottom: '4px' }}>
+        <div className="prompt-title">
           {t('提示词')}:
-        </Text>
+        </div>
         <Paragraph 
           ellipsis={{ rows: 2, expandable: true }}
-          style={{ 
-            margin: 0, 
-            fontSize: '12px', 
-            color: '#666',
-            lineHeight: '1.4'
-          }}
+          style={{ margin: 0 }}
         >
           {task.prompt || t('无提示词')}
         </Paragraph>
       </div>
 
-      <Divider style={{ margin: '12px 0' }} />
+      <Divider />
 
       {/* 参数信息 */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '11px' }}>
-        <div>
-          <Text type="secondary">{t('模型')}: </Text>
-          <Text>{task.model}</Text>
+      <div className="task-params-grid">
+        <div className="param-item">
+          <span className="param-label">{t('模型')}</span>
+          <span className="param-value">{task.model}</span>
         </div>
-        <div>
-          <Text type="secondary">{t('时长')}: </Text>
-          <Text>{task.duration}s</Text>
+        <div className="param-item">
+          <span className="param-label">{t('时长')}</span>
+          <span className="param-value">{task.duration}s</span>
         </div>
-        <div>
-          <Text type="secondary">{t('分辨率')}: </Text>
-          <Text>{task.resolution}</Text>
+        <div className="param-item">
+          <span className="param-label">{t('分辨率')}</span>
+          <span className="param-value">{task.resolution}</span>
         </div>
-        <div>
-          <Text type="secondary">{t('类型')}: </Text>
-          <Text>{task.task_type === 'text_to_video' ? t('文生视频') : t('图生视频')}</Text>
+        <div className="param-item">
+          <span className="param-label">{t('类型')}</span>
+          <span className="param-value">{task.task_type === 'text_to_video' ? t('文生视频') : t('图生视频')}</span>
         </div>
       </div>
 
       {/* 运镜信息 */}
       {task.camera_movements && task.camera_movements.length > 0 && (
-        <div style={{ marginTop: '8px' }}>
-          <Text type="secondary" style={{ fontSize: '11px' }}>
+        <div className="camera-movements-info">
+          <span className="camera-movements-label">
             {t('运镜')}: 
-          </Text>
-          <Text style={{ fontSize: '11px' }}>
+          </span>
+          <span className="camera-movements-value">
             {formatCameraMovements(task.camera_movements)}
-          </Text>
+          </span>
         </div>
       )}
 
       {/* 积分信息 */}
-      <div style={{ 
-        marginTop: '12px', 
-        padding: '8px', 
-        backgroundColor: '#f5f5f5', 
-        borderRadius: '4px',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}>
+      <div className="credits-info">
         <Space size="small">
-          <Text type="secondary" style={{ fontSize: '11px' }}>
+          <span className="credits-label">
             {t('消耗积分')}: 
-          </Text>
-          <Text style={{ fontSize: '11px', color: '#ff6b35' }}>
+          </span>
+          <span className="credits-consumed">
             {task.credits_consumed}
-          </Text>
+          </span>
           {task.credits_refunded > 0 && (
             <>
-              <Text type="secondary" style={{ fontSize: '11px' }}>
+              <span className="credits-label">
                 {t('退还')}: 
-              </Text>
-              <Text style={{ fontSize: '11px', color: '#52c41a' }}>
+              </span>
+              <span className="credits-refunded">
                 {task.credits_refunded}
-              </Text>
+              </span>
             </>
           )}
         </Space>
@@ -283,16 +276,10 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
 
       {/* 错误信息 */}
       {isFailed && task.error_message && (
-        <div style={{ 
-          marginTop: '8px', 
-          padding: '8px', 
-          backgroundColor: '#fff2f0', 
-          borderRadius: '4px',
-          borderLeft: '3px solid #ff4d4f'
-        }}>
-          <Text type="danger" style={{ fontSize: '11px' }}>
+        <div className="error-info">
+          <span className="error-text">
             {t('错误')}: {task.error_message}
-          </Text>
+          </span>
         </div>
       )}
     </Card>

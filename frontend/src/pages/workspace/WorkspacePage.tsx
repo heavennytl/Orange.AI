@@ -117,13 +117,16 @@ const WorkspacePage: React.FC = () => {
     setFormLoading(true);
     
     try {
+      // 将运镜方式数组转换为字符串数组
+      const cameraMovements = formData.camera_movements?.map(movement => movement.toString()) || [];
+      
       const response = await api.post('/videos/generate', {
         task_type: formData.task_type,
         model: formData.model,
         prompt: formData.prompt,
         duration: formData.duration,
         resolution: formData.resolution,
-        camera_movements: formData.camera_movements,
+        camera_movements: cameraMovements.length > 0 ? cameraMovements : undefined,
         prompt_optimizer: formData.prompt_optimizer,
         first_frame_image: formData.first_frame_image
       });

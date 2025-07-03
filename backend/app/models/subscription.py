@@ -1,4 +1,14 @@
-from sqlalchemy import Column, Integer, String, DateTime, Enum
+from sqlalchemy import (
+    Column,
+    Integer,
+    String,
+    DateTime,
+    Enum,
+    Numeric,
+    Text,
+    Boolean,
+    JSON,
+)
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from sqlalchemy import ForeignKey
@@ -22,8 +32,70 @@ class SubscriptionStatus(str, enum.Enum):
     ACTIVE = "active"
     CANCELLED = "cancelled"
     EXPIRED = "expired"
-    SUSPENDED = "suspended"
-    PENDING = "pending"
+
+
+class SubscriptionPlan(Base):
+    """订阅套餐配置表"""
+
+    __tablename__ = "subscription_plans"
+
+    id = Column(Integer, primary_key=True, index=True)
+    tier = Column(Enum(SubscriptionTier), nullable=False, unique=True)
+
+    # 基本信息
+    name = Column(String(100), nullable=False)
+    name_zh = Column(String(100), nullable=False)
+    description = Column(Text)
+    description_zh = Column(Text)
+
+    # 价格信息
+    price_monthly = Column(Numeric(10, 2), nullable=False, default=0)
+    price_yearly = Column(Numeric(10, 2), nullable=False, default=0)
+    original_price_monthly = Column(Numeric(10, 2))  # 原价，用于显示划线价格
+    original_price_yearly = Column(Numeric(10, 2))  # 原价，用于显示划线价格
+
+    # 积分配置
+    credits_monthly = Column(Integer, nullable=False, default=0)
+    credits_yearly = Column(Integer, nullable=False, default=0)
+
+    # 免费用户生命周期限制
+    lifetime_video_limit = Column(Integer)  # 仅用于FREE套餐
+
+    # 功能特性
+    features = Column(JSON)  # 英文特性列表
+    features_zh = Column(JSON)  # 中文特性列表
+
+    # 显示配置
+    is_popular = Column(Boolean, default=False)
+    button_text = Column(String(100))
+    button_text_zh = Column(String(100))
+    color = Column(String(20))  # 主题颜色
+    bg_color = Column(String(50))  # 背景颜色
+
+    # PayPal配置
+    paypal_plan_id_monthly = Column(String(255))
+    paypal_plan_id_yearly = Column(String(255))
+
+    # 业务配置
+    max_concurrent_tasks = Column(Integer, default=1)
+    priority_level = Column(
+        String(20), default="normal"
+    )  # low, normal, high, highest
+    max_video_duration = Column(Integer, default=6)  # 最大视频时长(秒)
+    max_resolution = Column(String(20), default="720P")  # 最高分辨率
+
+    # 状态
+    is_active = Column(Boolean, default=True)
+    sort_order = Column(Integer, default=0)  # 显示顺序
+
+    # 时间戳
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    def __repr__(self):
+        return f"<SubscriptionPlan(tier={self.tier}, name={self.name})>"
 
 
 class Subscription(Base):
@@ -33,6 +105,9 @@ class Subscription(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    plan_id = Column(
+        Integer, ForeignKey("subscription_plans.id"), nullable=False
+    )
     tier = Column(
         Enum(SubscriptionTier), nullable=False, default=SubscriptionTier.FREE
     )
@@ -47,6 +122,7 @@ class Subscription(Base):
     paypal_plan_id = Column(String(255), nullable=True)
 
     # 订阅周期信息
+    billing_cycle = Column(String(20), default="monthly")  # monthly, yearly
     current_period_start = Column(DateTime(timezone=True), nullable=True)
     current_period_end = Column(DateTime(timezone=True), nullable=True)
 
@@ -64,6 +140,7 @@ class Subscription(Base):
 
     # 关联关系
     user = relationship("User", back_populates="subscription")
+    plan = relationship("SubscriptionPlan")
     quota = relationship(
         "UserQuota", back_populates="subscription", uselist=False
     )
@@ -121,7 +198,8 @@ class UserQuota(Base):
         )
 
 
-# 套餐配置常量
+# 保留旧的配置常量以确保向后兼容，但标记为废弃
+# TODO: 在完成数据迁移后删除此配置
 SUBSCRIPTION_TIERS_CONFIG = {
     SubscriptionTier.FREE: {
         "name": "Free",
@@ -147,19 +225,19 @@ SUBSCRIPTION_TIERS_CONFIG = {
     SubscriptionTier.STANDARD: {
         "name": "Standard",
         "name_zh": "标准版",
-        "price_monthly": 9.99,
-        "price_yearly": 99.99,
-        "credits_monthly": 50,
+        "price_monthly": 12.99,
+        "price_yearly": 129.99,
+        "credits_monthly": 1000,
         "lifetime_videos": None,  # 无限制
         "features": [
-            "50 monthly video credits",
+            "1000 monthly video credits",
             "Text & image to video",
             "HD quality output",
             "No watermarks",
             "Basic camera movements",
         ],
         "features_zh": [
-            "每月50积分视频生成",
+            "每月1000积分视频生成",
             "文本和图片转视频",
             "高清质量输出",
             "无水印下载",
@@ -170,12 +248,12 @@ SUBSCRIPTION_TIERS_CONFIG = {
     SubscriptionTier.PRO: {
         "name": "Pro",
         "name_zh": "专业版",
-        "price_monthly": 19.99,
-        "price_yearly": 199.99,
-        "credits_monthly": 150,
+        "price_monthly": 44.99,
+        "price_yearly": 449.99,
+        "credits_monthly": 4500,
         "lifetime_videos": None,
         "features": [
-            "150 monthly video credits",
+            "4500 monthly video credits",
             "All generation modes",
             "Premium quality",
             "Advanced camera movements",
@@ -183,7 +261,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
             "Extended video length",
         ],
         "features_zh": [
-            "每月150积分视频生成",
+            "每月4500积分视频生成",
             "所有生成模式",
             "优质输出",
             "高级运镜功能",
@@ -195,12 +273,12 @@ SUBSCRIPTION_TIERS_CONFIG = {
     SubscriptionTier.ULTIMATE: {
         "name": "Ultimate",
         "name_zh": "旗舰版",
-        "price_monthly": 39.99,
-        "price_yearly": 399.99,
-        "credits_monthly": 400,
+        "price_monthly": 129.99,
+        "price_yearly": 1299.99,
+        "credits_monthly": 15000,
         "lifetime_videos": None,
         "features": [
-            "400 monthly video credits",
+            "15000 monthly video credits",
             "All premium features",
             "4K quality output",
             "Unlimited camera movements",
@@ -209,7 +287,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
             "API access",
         ],
         "features_zh": [
-            "每月400积分视频生成",
+            "每月15000积分视频生成",
             "所有高级功能",
             "4K质量输出",
             "无限运镜组合",

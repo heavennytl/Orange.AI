@@ -7,6 +7,7 @@ from app.database import Base
 from app.models.user import User, EmailToken
 from app.models.subscription import (
     Subscription,
+    SubscriptionPlan,
     UserQuota,
     SubscriptionTier,
     SubscriptionStatus,
@@ -28,6 +29,7 @@ __all__ = [
     "User",
     "EmailToken",
     "Subscription",
+    "SubscriptionPlan",
     "UserQuota",
     "SubscriptionTier",
     "SubscriptionStatus",

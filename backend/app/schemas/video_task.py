@@ -62,7 +62,9 @@ class VideoTaskCreate(BaseModel):
         ..., max_length=2000, description="提示词，最多2000字符"
     )
     duration: Optional[int] = Field(6, description="视频时长(秒)，6或10")
-    resolution: Optional[str] = Field("768P", description="分辨率：768P/1080P")
+    resolution: Optional[str] = Field(
+        "768P", description="分辨率：720P/768P/1080P"
+    )
     camera_movements: Optional[List[CameraMovement]] = Field(
         None, description="运镜方式，最多3种"
     )
@@ -86,8 +88,8 @@ class VideoTaskCreate(BaseModel):
 
     @validator("resolution")
     def validate_resolution(cls, v):
-        if v not in ["768P", "1080P"]:
-            raise ValueError("分辨率只能是768P或1080P")
+        if v not in ["720P", "768P", "1080P"]:
+            raise ValueError("分辨率只能是720P、768P或1080P")
         return v
 
     @validator("prompt")
