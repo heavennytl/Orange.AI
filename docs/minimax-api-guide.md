@@ -45,13 +45,13 @@
 ##### Body 参数
 | 参数名 | 类型 | 必填 | 说明 |
 |--------|------|------|------|
-| **model** | string | 是 | 调用的算法模型ID。可选项：MiniMax-Hailuo-02、T2V-01-Director、I2V-01-Director、S2V-01、I2V-01-live、I2V-01、T2V-01 |
+| **model** | string | 是 | 调用的算法模型ID。可选项：MiniMax-Hailuo-02、T2V-01-Director、I2V-01-Director、I2V-01-live |
 | **prompt** | string | 否 | 生成视频的描述（最大支持2000字符） |
 | **prompt_optimizer** | boolean | 否 | 默认为True，模型会自动优化传入的prompt以提升生成质量 |
 | **duration** | int | 否 | 生成视频时长，单位秒。枚举值：6，10，默认值为6 |
 | **resolution** | string | 否 | 生成视频的分辨率，枚举值：768P，1080P，默认值为768P |
 | **first_frame_image** | string | 条件必填 | 当model选择为I2V系列时必填。支持Base64编码或公网URL |
-| **subject_reference** | array | 条件必填 | 当model选择为S2V-01时可用。目前仅支持单主体参考 |
+
 | **callback_url** | string | 否 | 回调地址 |
 
 #### 运镜控制功能
@@ -76,7 +76,7 @@
 
 #### 时长与分辨率限制
 
-##### 01系列模型（T2V-01, I2V-01, T2V-01-Director, I2V-01-Director, I2V-01-live, S2V-01）
+##### 01系列模型（T2V-01-Director, I2V-01-Director, I2V-01-live）
 - **时长**: 默认6s，仅支持6s
 - **分辨率**: 720P（不支持设置resolution参数）
 
@@ -146,39 +146,7 @@ response = requests.request("POST", url, headers=headers, data=payload)
 print(response.text)
 ```
 
-##### 视频主题参考示例
-```python
-import requests
-import json
-import base64
 
-url = "https://api.minimaxi.com/v1/video_generation"
-API_KEY = ""  # 在此填写您的API Key
-your_file_path = ""  # 在此填写主体参考图片文件路径
-
-with open(your_file_path, "rb") as image_file:
-    data = base64.b64encode(image_file.read()).decode('utf-8')
-
-payload = json.dumps({
-    "model": "S2V-01", 
-    "prompt": "",   # 在此输入prompt，必填
-    "subject_reference": [
-        {
-            "type": "character",
-            "image": [
-                f"data:image/jpeg;base64,{data}"
-            ]
-        }
-    ]
-})
-headers = {
-    'authorization': f'Bearer {API_KEY}',
-    'Content-Type': 'application/json',
-}
-
-response = requests.request("POST", url, headers=headers, data=payload)  
-print(response.text)
-```
 
 ##### Callback回调示例
 ```python
