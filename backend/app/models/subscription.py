@@ -122,7 +122,9 @@ class Subscription(Base):
     paypal_plan_id = Column(String(255), nullable=True)
 
     # 订阅周期信息
-    billing_cycle = Column(String(20), default="monthly")  # monthly, yearly
+    billing_cycle = Column(
+        String(20), nullable=True
+    )  # monthly, yearly, null for free users
     current_period_start = Column(DateTime(timezone=True), nullable=True)
     current_period_end = Column(DateTime(timezone=True), nullable=True)
 
@@ -198,26 +200,25 @@ class UserQuota(Base):
         )
 
 
-# 保留旧的配置常量以确保向后兼容，但标记为废弃
-# TODO: 在完成数据迁移后删除此配置
+# 订阅套餐配置（与PRD保持一致）
 SUBSCRIPTION_TIERS_CONFIG = {
     SubscriptionTier.FREE: {
         "name": "Free",
         "name_zh": "免费版",
         "price_monthly": 0,
         "price_yearly": 0,
-        "credits_monthly": 0,  # Free用户无月度积分
-        "lifetime_videos": 2,  # 生命周期2次
+        "credits_monthly": 60,  # Free用户基于积分制，生命周期60积分
+        "lifetime_videos": None,  # 不再使用次数制
         "features": [
-            "2 lifetime video generations",
-            "Basic text-to-video",
-            "Standard quality",
+            "60 lifetime credits",
+            "1 task in queue max",
+            "1 concurrent processing",
             "Watermarked downloads",
         ],
         "features_zh": [
-            "生命周期2次视频生成",
-            "基础文本转视频",
-            "标准质量",
+            "生命周期60积分",
+            "队列最多1个任务",
+            "同时处理1个任务",
             "下载带水印",
         ],
         "popular": False,
@@ -230,18 +231,18 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "credits_monthly": 1000,
         "lifetime_videos": None,  # 无限制
         "features": [
-            "1000 monthly video credits",
-            "Text & image to video",
-            "HD quality output",
+            "1000 monthly credits",
+            "Priority queue processing",
+            "2 tasks in queue max",
+            "2 concurrent processing",
             "No watermarks",
-            "Basic camera movements",
         ],
         "features_zh": [
-            "每月1000积分视频生成",
-            "文本和图片转视频",
-            "高清质量输出",
+            "每月1000积分",
+            "优先队列处理",
+            "队列最多2个任务",
+            "同时处理2个任务",
             "无水印下载",
-            "基础运镜功能",
         ],
         "popular": False,
     },
@@ -253,20 +254,18 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "credits_monthly": 4500,
         "lifetime_videos": None,
         "features": [
-            "4500 monthly video credits",
-            "All generation modes",
-            "Premium quality",
-            "Advanced camera movements",
-            "Priority processing",
-            "Extended video length",
+            "4500 monthly credits",
+            "Priority queue processing",
+            "3 tasks in queue max",
+            "2 concurrent processing",
+            "No watermarks",
         ],
         "features_zh": [
-            "每月4500积分视频生成",
-            "所有生成模式",
-            "优质输出",
-            "高级运镜功能",
-            "优先处理",
-            "更长视频时长",
+            "每月4500积分",
+            "优先队列处理",
+            "队列最多3个任务",
+            "同时处理2个任务",
+            "无水印下载",
         ],
         "popular": True,  # Most Popular
     },
@@ -278,22 +277,18 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "credits_monthly": 15000,
         "lifetime_videos": None,
         "features": [
-            "15000 monthly video credits",
-            "All premium features",
-            "4K quality output",
-            "Unlimited camera movements",
-            "Fastest processing",
-            "Commercial license",
-            "API access",
+            "15000 monthly credits",
+            "Priority queue processing",
+            "5 tasks in queue max",
+            "2 concurrent processing",
+            "No watermarks",
         ],
         "features_zh": [
-            "每月15000积分视频生成",
-            "所有高级功能",
-            "4K质量输出",
-            "无限运镜组合",
-            "最快处理速度",
-            "商业许可",
-            "API访问",
+            "每月15000积分",
+            "优先队列处理",
+            "队列最多5个任务",
+            "同时处理2个任务",
+            "无水印下载",
         ],
         "popular": False,
     },

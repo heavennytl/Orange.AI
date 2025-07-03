@@ -121,6 +121,10 @@ class PayPalService:
         self, tier: SubscriptionTier, billing_cycle: str = "monthly"
     ) -> Dict[str, Any]:
         """创建PayPal订阅计划"""
+        # Free用户不应该创建PayPal订阅计划
+        if tier == SubscriptionTier.FREE:
+            raise PayPalServiceError("Free用户不需要PayPal订阅计划")
+
         config = SUBSCRIPTION_TIERS_CONFIG[tier]
 
         # 确定价格和周期

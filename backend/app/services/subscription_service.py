@@ -48,11 +48,16 @@ class SubscriptionService:
                 logger.warning(f"用户 {user_id} 已有订阅，跳过创建")
                 return existing_subscription
 
-            # 创建免费订阅
+            # 创建免费订阅 - Free用户无周期、无自动续费
             subscription = Subscription(
                 user_id=user_id,
                 tier=SubscriptionTier.FREE,
                 status=SubscriptionStatus.ACTIVE,
+                billing_cycle=None,  # Free用户无计费周期
+                current_period_start=None,  # Free用户无周期开始时间
+                current_period_end=None,  # Free用户无周期结束时间
+                paypal_subscription_id=None,  # Free用户无PayPal订阅
+                paypal_plan_id=None,  # Free用户无PayPal计划
             )
             self.db.add(subscription)
             self.db.flush()
@@ -62,11 +67,15 @@ class SubscriptionService:
             quota = UserQuota(
                 user_id=user_id,
                 subscription_id=subscription.id,
-                total_credits=config["credits_monthly"],
+                total_credits=config[
+                    "credits_monthly"
+                ],  # Free用户生命周期60积分
                 used_credits=0,
-                remaining_credits=config["credits_monthly"],
+                remaining_credits=config["credits_monthly"],  # 初始剩余60积分
+                credits_reset_date=None,  # Free用户积分永不重置
+                last_reset_date=None,  # Free用户无重置历史
                 lifetime_video_count=0,
-                lifetime_max_videos=config["lifetime_videos"],
+                lifetime_max_videos=None,  # 不再使用次数限制
             )
             self.db.add(quota)
             self.db.commit()
@@ -105,19 +114,7 @@ class SubscriptionService:
         if not subscription:
             return False, "未找到用户订阅信息"
 
-        # Free用户检查生命周期限制
-        subscription_tier = getattr(subscription, "tier", None)
-        if subscription_tier == SubscriptionTier.FREE:
-            lifetime_video_count = getattr(quota, "lifetime_video_count", 0)
-            lifetime_max_videos = getattr(quota, "lifetime_max_videos", 0)
-            if lifetime_video_count >= lifetime_max_videos:
-                return (
-                    False,
-                    f"免费用户已达到生命周期限制({lifetime_max_videos}次)",
-                )
-            return True, "可以生成视频"
-
-        # 付费用户检查积分余额
+        # 所有用户统一检查积分余额
         remaining_credits = getattr(quota, "remaining_credits", 0)
         if remaining_credits <= 0:
             return False, "积分余额不足"
@@ -142,45 +139,23 @@ class SubscriptionService:
 
             balance_before = quota.remaining_credits
 
-            # Free用户只增加生命周期计数
-            subscription_tier = getattr(subscription, "tier", None)
-            if subscription_tier == SubscriptionTier.FREE:
-                current_count = getattr(quota, "lifetime_video_count", 0)
-                setattr(quota, "lifetime_video_count", current_count + 1)
-                balance_after = getattr(quota, "remaining_credits", 0)  # 不变
+            # 所有用户统一扣除积分
+            current_used = getattr(quota, "used_credits", 0)
+            current_remaining = getattr(quota, "remaining_credits", 0)
+            setattr(quota, "used_credits", current_used + credits)
+            setattr(quota, "remaining_credits", current_remaining - credits)
+            balance_after = getattr(quota, "remaining_credits", 0)
 
-                # 记录交易
-                new_count = getattr(quota, "lifetime_video_count", 0)
-                max_videos = getattr(quota, "lifetime_max_videos", 0)
-                transaction = CreditTransaction(
-                    user_id=user_id,
-                    amount=-1,  # 消耗1次
-                    transaction_type="VIDEO_GENERATION",
-                    description=f"免费用户视频生成 (第{new_count}次)",
-                    video_task_id=task_id,
-                    balance_before=max_videos - (new_count - 1),
-                    balance_after=max_videos - new_count,
-                )
-            else:
-                # 付费用户扣除积分
-                current_used = getattr(quota, "used_credits", 0)
-                current_remaining = getattr(quota, "remaining_credits", 0)
-                setattr(quota, "used_credits", current_used + credits)
-                setattr(
-                    quota, "remaining_credits", current_remaining - credits
-                )
-                balance_after = getattr(quota, "remaining_credits", 0)
-
-                # 记录积分交易
-                transaction = CreditTransaction(
-                    user_id=user_id,
-                    amount=-credits,
-                    transaction_type="VIDEO_GENERATION",
-                    description=f"视频生成消费 {credits} 积分",
-                    video_task_id=task_id,
-                    balance_before=balance_before,
-                    balance_after=balance_after,
-                )
+            # 记录积分交易
+            transaction = CreditTransaction(
+                user_id=user_id,
+                amount=-credits,
+                transaction_type="VIDEO_GENERATION",
+                description=f"视频生成消费 {credits} 积分",
+                video_task_id=task_id,
+                balance_before=balance_before,
+                balance_after=balance_after,
+            )
 
             self.db.add(transaction)
             self.db.commit()
@@ -210,46 +185,23 @@ class SubscriptionService:
 
             balance_before = getattr(quota, "remaining_credits", 0)
 
-            # Free用户减少生命周期计数
-            subscription_tier = getattr(subscription, "tier", None)
-            if subscription_tier == SubscriptionTier.FREE:
-                current_count = getattr(quota, "lifetime_video_count", 0)
-                if current_count > 0:
-                    setattr(quota, "lifetime_video_count", current_count - 1)
-                balance_after = getattr(quota, "remaining_credits", 0)  # 不变
+            # 所有用户统一退还积分
+            current_used = getattr(quota, "used_credits", 0)
+            current_remaining = getattr(quota, "remaining_credits", 0)
+            setattr(quota, "used_credits", max(0, current_used - credits))
+            setattr(quota, "remaining_credits", current_remaining + credits)
+            balance_after = getattr(quota, "remaining_credits", 0)
 
-                # 记录交易
-                new_count = getattr(quota, "lifetime_video_count", 0)
-                max_videos = getattr(quota, "lifetime_max_videos", 0)
-                transaction = CreditTransaction(
-                    user_id=user_id,
-                    amount=1,  # 退还1次
-                    transaction_type="VIDEO_FAILED_REFUND",
-                    description=f"免费用户{reason}",
-                    video_task_id=task_id,
-                    balance_before=max_videos - (new_count + 1),
-                    balance_after=max_videos - new_count,
-                )
-            else:
-                # 付费用户退还积分
-                current_used = getattr(quota, "used_credits", 0)
-                current_remaining = getattr(quota, "remaining_credits", 0)
-                setattr(quota, "used_credits", max(0, current_used - credits))
-                setattr(
-                    quota, "remaining_credits", current_remaining + credits
-                )
-                balance_after = getattr(quota, "remaining_credits", 0)
-
-                # 记录积分交易
-                transaction = CreditTransaction(
-                    user_id=user_id,
-                    amount=credits,
-                    transaction_type="VIDEO_FAILED_REFUND",
-                    description=f"{reason}: 退还 {credits} 积分",
-                    video_task_id=task_id,
-                    balance_before=balance_before,
-                    balance_after=balance_after,
-                )
+            # 记录积分交易
+            transaction = CreditTransaction(
+                user_id=user_id,
+                amount=credits,
+                transaction_type="VIDEO_FAILED_REFUND",
+                description=f"{reason}: 退还 {credits} 积分",
+                video_task_id=task_id,
+                balance_before=balance_before,
+                balance_after=balance_after,
+            )
 
             self.db.add(transaction)
             self.db.commit()
@@ -270,32 +222,31 @@ class SubscriptionService:
         if not subscription or not quota:
             raise SubscriptionServiceError("未找到用户订阅或配额信息")
 
-        # 计算使用率
-        subscription_tier = getattr(subscription, "tier", None)
-        if subscription_tier == SubscriptionTier.FREE:
-            # 免费用户：将生命周期次数转换为等效积分（每次30积分）
-            lifetime_max_videos = getattr(quota, "lifetime_max_videos", 0)
-            lifetime_video_count = getattr(quota, "lifetime_video_count", 0)
-            total = lifetime_max_videos * 30  # 转换为等效积分
-            used = lifetime_video_count * 30  # 转换为等效积分
-            remaining = max(0, total - used) if total > 0 else 0
-            usage_percentage = (used / total * 100) if total > 0 else 0
-        else:
-            total = getattr(quota, "total_credits", 0)
-            used = getattr(quota, "used_credits", 0)
-            remaining = getattr(quota, "remaining_credits", 0)
-            usage_percentage = (used / total * 100) if total > 0 else 0
+        # 计算使用率 - 所有用户统一按积分制
+        total = getattr(quota, "total_credits", 0)
+        used = getattr(quota, "used_credits", 0)
+        remaining = getattr(quota, "remaining_credits", 0)
+        usage_percentage = (used / total * 100) if total > 0 else 0
 
-        # 计算距离重置的天数
+        # 计算距离重置的天数 - 仅适用于付费用户
         days_until_reset = None
-        current_period_end = getattr(subscription, "current_period_end", None)
-        if current_period_end is not None:
-            delta = current_period_end - datetime.now(timezone.utc)
-            days_until_reset = max(0, delta.days)
+        current_period_end = None
+        subscription_tier = getattr(
+            subscription, "tier", SubscriptionTier.FREE
+        )
+
+        if subscription_tier != SubscriptionTier.FREE:
+            # 付费用户才有重置周期
+            current_period_end = getattr(
+                subscription, "current_period_end", None
+            )
+            if current_period_end is not None:
+                delta = current_period_end - datetime.now(timezone.utc)
+                days_until_reset = max(0, delta.days)
 
         return {
             "user_id": user_id,
-            "current_tier": getattr(subscription, "tier", None),
+            "current_tier": subscription_tier,
             "current_status": getattr(subscription, "status", None),
             "total_credits": total,
             "used_credits": used,
@@ -352,12 +303,22 @@ class SubscriptionService:
                 cancel_url=settings.PAYPAL_CANCEL_URL,
             )
 
-            # 创建支付记录
-            amount = (
+            # 获取当前套餐价格
+            current_tier = getattr(subscription, "tier", SubscriptionTier.FREE)
+            current_config = SUBSCRIPTION_TIERS_CONFIG[current_tier]
+
+            # 计算差价（直接差价，不考虑剩余天数）
+            current_price = (
+                current_config["price_yearly"]
+                if billing_cycle == "yearly"
+                else current_config["price_monthly"]
+            )
+            new_price = (
                 config["price_yearly"]
                 if billing_cycle == "yearly"
                 else config["price_monthly"]
             )
+            amount = new_price - current_price
             payment = Payment(
                 user_id=user_id,
                 subscription_id=subscription.id,

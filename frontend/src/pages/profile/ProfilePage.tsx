@@ -69,17 +69,18 @@ const ProfilePage: React.FC = () => {
       console.log('📊 原始后端数据:', response.data);
       
       const backendData = response.data;
+      const currentTier = backendData.current_tier || 'free';
       
       // 映射后端数据到前端接口
       const mappedData: SubscriptionInfo = {
-        plan_name: backendData.current_tier || 'Free',
+        plan_name: currentTier === 'free' ? 'Free' : currentTier,
         status: backendData.current_status || 'Active',
-        expires_at: backendData.next_reset_date || '2024-12-31',
-        next_billing_date: backendData.next_reset_date || 'None',
+        expires_at: currentTier === 'free' ? 'Never' : (backendData.next_reset_date || '2024-12-31'),
+        next_billing_date: currentTier === 'free' ? 'No billing cycle' : (backendData.next_reset_date || 'None'),
         remaining_credits: backendData.remaining_credits || 0,
         total_credits: backendData.total_credits || 0,
         used_credits: backendData.used_credits || 0,
-        refresh_date: backendData.next_reset_date || '2024-02-01',
+        refresh_date: currentTier === 'free' ? 'Never' : (backendData.next_reset_date || '2024-02-01'),
         monthly_usage: backendData.used_credits || 0,
         created_at: '2024-01-01', // 暂时硬编码，后续可从用户信息获取
         paypal_subscription_id: undefined
@@ -91,16 +92,16 @@ const ProfilePage: React.FC = () => {
     } catch (error) {
       console.error('❌ 获取订阅信息失败:', error);
       console.log('🔄 使用模拟数据');
-      // 使用模拟数据 - 免费用户60积分（2次 × 30积分/次）
+      // 使用模拟数据 - 免费用户60积分，无周期
       setSubscriptionInfo({
         plan_name: 'Free',
         status: 'Active',
-        expires_at: '2024-12-31',
-        next_billing_date: 'None',
-        remaining_credits: 60,  // 2次剩余 × 30积分/次
-        total_credits: 60,      // 2次总共 × 30积分/次
-        used_credits: 0,        // 0次使用 × 30积分/次
-        refresh_date: '2024-02-01',
+        expires_at: 'Never',
+        next_billing_date: 'No billing cycle',
+        remaining_credits: 60,  // 生命周期剩余积分
+        total_credits: 60,      // 生命周期总积分
+        used_credits: 0,        // 已使用积分
+        refresh_date: 'Never',
         monthly_usage: 0,
         created_at: '2024-01-01',
         paypal_subscription_id: undefined

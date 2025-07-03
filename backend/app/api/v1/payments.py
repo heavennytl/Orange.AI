@@ -260,26 +260,134 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
             logger.error("订阅激活事件缺少subscription_id")
             return
 
-        from app.models.subscription import Subscription, SubscriptionStatus
+        from app.models.subscription import (
+            Subscription,
+            SubscriptionStatus,
+            UserQuota,
+            SUBSCRIPTION_TIERS_CONFIG,
+        )
+        from app.models.payment import CreditTransaction
 
-        # 更新订阅状态
+        # 查找订阅
         subscription = (
             db.query(Subscription)
             .filter(Subscription.paypal_subscription_id == subscription_id)
             .first()
         )
 
-        if subscription:
-            # 正确的SQLAlchemy属性更新方式
+        if not subscription:
+            logger.warning(f"未找到订阅 {subscription_id}")
+            return
+
+        # 查找对应的支付记录来获取新套餐信息
+        payment = (
+            db.query(Payment)
+            .filter(Payment.paypal_subscription_id == subscription_id)
+            .filter(Payment.status == PaymentStatus.PENDING)
+            .first()
+        )
+
+        if payment:
+            # 获取新套餐配置
+            new_tier_str = getattr(payment, "subscription_tier", None)
+            if new_tier_str:
+                # 解析新套餐
+                from app.models.subscription import SubscriptionTier
+
+                # 获取当前和新套餐配置
+                current_tier = getattr(
+                    subscription, "tier", SubscriptionTier.FREE
+                )
+                current_config = SUBSCRIPTION_TIERS_CONFIG.get(
+                    current_tier, {}
+                )
+
+                new_tier = SubscriptionTier(new_tier_str)
+                new_config = SUBSCRIPTION_TIERS_CONFIG[new_tier]
+
+                # 更新订阅信息
+                db.query(Subscription).filter(
+                    Subscription.paypal_subscription_id == subscription_id
+                ).update(
+                    {
+                        Subscription.status: SubscriptionStatus.ACTIVE,
+                        Subscription.tier: new_tier,
+                    }
+                )
+
+                # 更新用户配额 - 新增加的积分 = 新套餐积分总额度 - 之前套餐积分总额度
+                quota = (
+                    db.query(UserQuota)
+                    .filter(UserQuota.user_id == subscription.user_id)
+                    .first()
+                )
+
+                if quota:
+                    current_credits_monthly = current_config.get(
+                        "credits_monthly", 0
+                    )
+                    new_credits_monthly = new_config["credits_monthly"]
+                    credit_increase = (
+                        new_credits_monthly - current_credits_monthly
+                    )
+
+                    balance_before = getattr(quota, "remaining_credits", 0)
+
+                    # 更新配额信息
+                    db.query(UserQuota).filter(
+                        UserQuota.user_id == subscription.user_id
+                    ).update(
+                        {
+                            UserQuota.total_credits: new_credits_monthly,
+                            UserQuota.remaining_credits: balance_before
+                            + credit_increase,
+                        }
+                    )
+
+                    # 记录积分增加交易
+                    if credit_increase > 0:
+                        transaction = CreditTransaction(
+                            user_id=subscription.user_id,
+                            amount=credit_increase,
+                            transaction_type="UPGRADE_BONUS",
+                            description=f"升级到{new_config['name']}套餐获得积分",
+                            payment_id=payment.id,
+                            balance_before=balance_before,
+                            balance_after=balance_before + credit_increase,
+                        )
+                        db.add(transaction)
+
+                # 更新支付状态
+                db.query(Payment).filter(
+                    Payment.paypal_subscription_id == subscription_id
+                ).update(
+                    {
+                        Payment.status: PaymentStatus.COMPLETED,
+                        Payment.completed_at: datetime.now(timezone.utc),
+                    }
+                )
+
+                db.commit()
+                logger.info(
+                    f"订阅 {subscription_id} 升级成功，新套餐: {new_tier_str}"
+                )
+            else:
+                # 普通激活，只更新状态
+                db.query(Subscription).filter(
+                    Subscription.paypal_subscription_id == subscription_id
+                ).update({Subscription.status: SubscriptionStatus.ACTIVE})
+                db.commit()
+                logger.info(f"订阅 {subscription_id} 已激活")
+        else:
+            # 没有找到支付记录，只激活订阅
             db.query(Subscription).filter(
                 Subscription.paypal_subscription_id == subscription_id
             ).update({Subscription.status: SubscriptionStatus.ACTIVE})
             db.commit()
             logger.info(f"订阅 {subscription_id} 已激活")
-        else:
-            logger.warning(f"未找到订阅 {subscription_id}")
 
     except Exception as e:
+        db.rollback()
         logger.error(f"处理订阅激活事件失败: {e}")
 
 
