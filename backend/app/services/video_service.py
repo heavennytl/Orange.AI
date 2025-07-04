@@ -62,7 +62,33 @@ class VideoService:
             if not user:
                 raise ValueError("用户不存在")
 
-            # 2. 使用新的订阅服务检查和消费配额
+            # 2. 🔥 强化参数验证 - 验证模型参数组合
+            from app.services.minimax_service import minimax_service
+
+            validation_result = minimax_service.validate_video_parameters(
+                model=model,
+                duration=duration,
+                resolution=resolution,
+                camera_movements=camera_movements,
+            )
+
+            if not validation_result.get("valid", False):
+                raise ValueError(
+                    f"参数验证失败: {validation_result.get('error')}"
+                )
+
+            # 3. 🔥 动态积分计算 - 替换固定积分消费
+            credit_result = minimax_service.calculate_required_credits(
+                model=model,
+                duration=duration,
+                resolution=resolution,
+                camera_movements=camera_movements,
+            )
+
+            required_credits = credit_result.get("credits", 30)
+            logger.info(f"任务积分计算: {credit_result}")
+
+            # 4. 使用新的订阅服务检查和消费配额
             subscription_service = SubscriptionService(db)
 
             # 检查是否可以生成视频
@@ -126,7 +152,7 @@ class VideoService:
                 camera_movements=camera_movements,
                 first_frame_image_url=first_frame_image_url,
                 prompt_optimizer=prompt_optimizer,
-                credits_consumed=self.default_credits_cost,
+                credits_consumed=required_credits,  # 🔥 使用动态积分计算
             )
 
             db.add(video_task)
@@ -136,7 +162,7 @@ class VideoService:
             task_id = getattr(video_task, "id", None)
             success = subscription_service.consume_quota(
                 user_id=user_id,
-                credits=self.default_credits_cost,
+                credits=required_credits,  # 🔥 使用动态积分计算
                 task_id=task_id,
             )
 

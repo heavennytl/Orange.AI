@@ -120,8 +120,8 @@ def process_video_generation_task(self, task_id: int):
                 f"任务{task_id}MiniMax API调用成功: {result['task_id']}"
             )
 
-            # 启动状态轮询任务
-            poll_video_generation_status.delay(task_id)
+            # 🔥 启动状态轮询任务 - 从0开始计数
+            poll_video_generation_status.delay(task_id, 0)
 
             return {"success": True, "minimax_task_id": result["task_id"]}
 
@@ -205,12 +205,13 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
 
 
 @celery_app.task(bind=True)
-def poll_video_generation_status(self, task_id: int):
+def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
     """
-    轮询视频生成状态
+    轮询视频生成状态 - 🔥 使用智能轮询策略
 
     Args:
         task_id: 任务ID
+        poll_count: 轮询次数，用于实现渐进式轮询间隔
     """
     db = next(get_db())
     try:
@@ -289,12 +290,50 @@ def poll_video_generation_status(self, task_id: int):
                         f"任务{task_id}状态更新: {old_status} -> {new_status}"
                     )
 
-                # 1分钟后再次轮询
-                poll_video_generation_status.apply_async(
-                    args=[task_id], countdown=60
+                # 🔥 智能轮询策略 - 渐进式轮询间隔
+                poll_intervals = [60, 120, 180]  # 1分钟→2分钟→3分钟
+                poll_index = min(poll_count, len(poll_intervals) - 1)
+                next_poll_delay = poll_intervals[poll_index]
+
+                # 🔥 差异化超时检查 - 基于视频时长
+                duration = int(getattr(task, "duration", 6))
+                max_poll_count = (
+                    15 if duration <= 6 else 25
+                )  # 6秒视频最多轮询15次，10秒视频25次
+
+                if poll_count >= max_poll_count:
+                    # 超时，标记任务失败
+                    logger.warning(
+                        f"任务{task_id}轮询超时，poll_count: {poll_count}"
+                    )
+                    setattr(task, "status", TaskStatus.FAIL)
+                    setattr(task, "error_message", "任务处理超时")
+                    setattr(task, "completed_at", datetime.now())
+                    db.commit()
+
+                    # 退还积分
+                    try:
+                        run_async(refund_task_credits(db, task))
+                    except Exception as refund_error:
+                        logger.error(f"退还积分失败: {refund_error}")
+
+                    return {"error": "Task timeout"}
+
+                logger.info(
+                    f"任务{task_id}安排下次轮询: {next_poll_delay}秒后 "
+                    f"(第{poll_count + 1}次轮询)"
                 )
 
-                return {"status": "polling", "current_status": new_status}
+                # 安排下次轮询
+                poll_video_generation_status.apply_async(
+                    args=[task_id, poll_count + 1], countdown=next_poll_delay
+                )
+
+                return {
+                    "status": "polling",
+                    "current_status": new_status,
+                    "poll_count": poll_count,
+                }
 
         except MiniMaxError as e:
             logger.error(f"查询任务状态失败(MiniMax错误): {e.message}")
@@ -313,10 +352,17 @@ def poll_video_generation_status(self, task_id: int):
             elif should_retry_error(e):
                 # 可重试的错误，不更新任务状态，继续轮询
                 logger.info(f"任务{task_id}查询状态遇到可重试错误，将重新轮询")
+
+                # 🔥 对于错误重试，使用更长的间隔但保持计数
                 poll_video_generation_status.apply_async(
-                    args=[task_id], countdown=120  # 2分钟后重试
+                    args=[task_id, poll_count + 1],
+                    countdown=180,  # 3分钟后重试
                 )
-                return {"status": "polling", "error": "temporary_error"}
+                return {
+                    "status": "polling",
+                    "error": "temporary_error",
+                    "poll_count": poll_count,
+                }
             else:
                 # 不可重试的错误
                 setattr(task, "status", TaskStatus.FAIL)
@@ -326,11 +372,14 @@ def poll_video_generation_status(self, task_id: int):
 
         except Exception as e:
             logger.error(f"查询任务状态失败: {e}")
-            # 对于其他异常，也安排重试
+            # 🔥 对于其他异常，也安排重试，使用智能计数
             poll_video_generation_status.apply_async(
-                args=[task_id], countdown=120
+                args=[task_id, poll_count + 1], countdown=180  # 3分钟后重试
             )
-            return {"error": f"Status query failed: {str(e)}"}
+            return {
+                "error": f"Status query failed: {str(e)}",
+                "poll_count": poll_count,
+            }
 
     except Exception as e:
         logger.error(f"轮询任务状态异常: {e}")

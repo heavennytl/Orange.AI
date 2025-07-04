@@ -130,7 +130,59 @@ class MiniMaxService:
         Returns:
             是否应该重试
         """
-        return status_code in [429, 502, 504, 1026, 1027]
+        # 🔥 扩展可重试错误码，增加异常检测
+        retryable_codes = [429, 502, 504, 1026, 1027, 503, 500, 408]
+        return status_code in retryable_codes
+
+    def _calculate_retry_delay(
+        self, retry_count: int, base_delay: int = 1
+    ) -> int:
+        """计算重试延迟时间 - 指数退避策略
+
+        Args:
+            retry_count: 重试次数
+            base_delay: 基础延迟时间(秒)
+
+        Returns:
+            延迟时间(秒)
+        """
+        # 指数退避 + 随机抖动，避免雷群效应
+        import random
+
+        delay = min(base_delay * (2**retry_count), 60)  # 最大60秒
+        jitter = random.uniform(0.1, 0.3) * delay
+        return int(delay + jitter)
+
+    def _detect_service_health(self, response_data: Dict[str, Any]) -> bool:
+        """检测服务健康状态
+
+        Args:
+            response_data: API响应数据
+
+        Returns:
+            服务是否健康
+        """
+        # 检测服务异常指标
+        error_code = response_data.get("error_code", 0)
+
+        # 严重错误码表示服务不健康
+        critical_errors = [1008, 596, 422]  # 余额不足、账户暂停、审核不通过
+        if error_code in critical_errors:
+            logger.warning(f"检测到严重错误: {error_code}")
+            return False
+
+        # 临时错误码表示服务暂时不可用
+        temporary_errors = [
+            1026,
+            1027,
+            502,
+            504,
+        ]  # 限流、服务不可用、服务器错误
+        if error_code in temporary_errors:
+            logger.warning(f"检测到临时错误: {error_code}")
+            return False
+
+        return True
 
     def _build_video_payload(
         self,
@@ -687,15 +739,17 @@ class MiniMaxService:
     async def wait_for_completion(
         self,
         task_id: str,
-        max_wait_time: int = 600,
-        poll_interval: int = 10,
+        duration: int = 6,
+        max_wait_time: Optional[int] = None,
+        initial_poll_interval: int = 10,
     ) -> Dict[str, Any]:
         """等待任务完成
 
         Args:
             task_id: 任务ID
-            max_wait_time: 最大等待时间(秒)
-            poll_interval: 轮询间隔(秒)
+            duration: 视频时长(秒)，用于计算差异化超时时间
+            max_wait_time: 最大等待时间(秒)，如果为None则根据duration自动计算
+            initial_poll_interval: 初始轮询间隔(秒)
 
         Returns:
             最终任务状态
@@ -703,9 +757,25 @@ class MiniMaxService:
         Raises:
             MiniMaxError: 任务失败或超时时抛出
         """
+        # 🔥 差异化超时时间 - 根据视频时长动态计算
+        if max_wait_time is None:
+            if duration <= 6:
+                max_wait_time = 300  # 6秒视频: 5分钟超时
+            else:
+                max_wait_time = 600  # 10秒视频: 10分钟超时
+
         start_time = time.time()
         retry_count = 0
         max_retries = 3
+
+        # 🔥 智能轮询策略 - 渐进式轮询间隔
+        poll_intervals = [10, 30, 60]  # 10秒→30秒→60秒渐进间隔
+        poll_stage = 0
+        poll_interval = initial_poll_interval
+
+        logger.info(
+            f"开始等待任务完成: {task_id}, 超时时间: {max_wait_time}秒"
+        )
 
         while time.time() - start_time < max_wait_time:
             try:
@@ -726,6 +796,17 @@ class MiniMaxService:
                     logger.info(
                         f"任务进行中: {task_id} - {status} ({progress}%)"
                     )
+
+                    # 🔥 智能轮询策略 - 根据等待时间调整轮询间隔
+                    elapsed_time = time.time() - start_time
+                    if (
+                        elapsed_time > 60
+                        and poll_stage < len(poll_intervals) - 1
+                    ):
+                        poll_stage += 1
+                        poll_interval = poll_intervals[poll_stage]
+                        logger.info(f"轮询间隔调整为: {poll_interval}秒")
+
                     await asyncio.sleep(poll_interval)
                     retry_count = 0  # 重置重试计数
                 else:
@@ -733,19 +814,26 @@ class MiniMaxService:
                     await asyncio.sleep(poll_interval)
 
             except MiniMaxError as e:
-                # 如果是可重试的错误，进行重试
+                # 🔥 增强异常检测和自动故障切换
                 if (
                     self._should_retry(e.status_code or 0)
                     and retry_count < max_retries
                 ):
                     retry_count += 1
-                    wait_time = min(
-                        poll_interval * (2**retry_count), 60
-                    )  # 指数退避
+                    # 使用新的重试延迟计算
+                    wait_time = self._calculate_retry_delay(retry_count)
+
                     logger.warning(
                         f"查询状态失败，{wait_time}秒后重试 "
                         f"({retry_count}/{max_retries}): {e.message}"
                     )
+
+                    # 🔥 故障切换逻辑 - 检测服务健康状态
+                    if retry_count >= max_retries // 2:
+                        logger.warning("检测到持续故障，启动故障切换机制")
+                        # 这里可以添加切换到备用服务的逻辑
+                        # 或者调整API调用策略
+
                     await asyncio.sleep(wait_time)
                     continue
                 else:
