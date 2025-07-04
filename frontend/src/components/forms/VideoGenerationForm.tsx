@@ -13,18 +13,21 @@ import {
   Tag,
   message,
   Row,
-  Col
+  Col,
+  Badge
 } from 'antd';
 import { 
   SendOutlined, 
   PictureOutlined, 
   UploadOutlined,
-  SettingOutlined
+  SettingOutlined,
+  CreditCardOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { RcFile } from 'antd/es/upload';
 import CameraMovementSelector from '../video/CameraMovementSelector';
 import { CameraMovement, formatCameraMovementsForPrompt } from '../../constants/cameraMovements';
+import CreditCalculator, { CreditCalculationResult } from '../../utils/creditCalculator';
 
 const { Title, Text } = Typography;
 const { TabPane } = Tabs;
@@ -46,7 +49,7 @@ interface VideoGenerationFormProps {
   onSubmit: (data: VideoGenerationFormData) => void;
   loading?: boolean;
   userCredits?: number;
-  creditCost?: number;
+  creditCost?: number; // 保留向后兼容，但已被动态计算替代
   className?: string;
 }
 
@@ -66,6 +69,73 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   const [imagePreview, setImagePreview] = useState<string>('');
   const [showCameraPanel, setShowCameraPanel] = useState<boolean>(false);
   const [originalMovements, setOriginalMovements] = useState<CameraMovement[]>([]);
+  
+  // 🔥 动态积分计算状态
+  const [currentCreditCalculation, setCurrentCreditCalculation] = useState<CreditCalculationResult | null>(null);
+  const [calculatedCredits, setCalculatedCredits] = useState<number>(30); // 默认30积分
+
+  // 🔥 动态积分计算 - 监听参数变化
+  useEffect(() => {
+    const calculateCurrentCredits = () => {
+      if (!selectedModel) return;
+
+      const formValues = form.getFieldsValue();
+      const duration = formValues.duration || 6;
+      const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
+
+      try {
+        const calculation = CreditCalculator.calculateCredits(
+          selectedModel,
+          duration,
+          resolution,
+          selectedMovements
+        );
+        
+        setCurrentCreditCalculation(calculation);
+        setCalculatedCredits(calculation.credits);
+        
+        // 可选：显示警告信息
+        if (calculation.warning) {
+          console.warn('积分计算警告:', calculation.warning);
+        }
+      } catch (error) {
+        console.error('积分计算失败:', error);
+        setCalculatedCredits(30); // 使用默认值
+      }
+    };
+
+    // 添加小延迟确保表单值已更新
+    const timer = setTimeout(calculateCurrentCredits, 100);
+    return () => clearTimeout(timer);
+  }, [selectedModel, selectedMovements]); // 监听关键参数变化
+
+  // 🔥 监听表单字段变化触发积分重新计算
+  const handleFormChange = () => {
+    // 当表单值变化时触发积分重新计算
+    const timer = setTimeout(() => {
+      if (selectedModel) {
+        const formValues = form.getFieldsValue();
+        const duration = formValues.duration || 6;
+        const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
+
+        try {
+          const calculation = CreditCalculator.calculateCredits(
+            selectedModel,
+            duration,
+            resolution,
+            selectedMovements
+          );
+          
+          setCurrentCreditCalculation(calculation);
+          setCalculatedCredits(calculation.credits);
+        } catch (error) {
+          console.error('积分计算失败:', error);
+        }
+      }
+    }, 100);
+    
+    return () => clearTimeout(timer);
+  };
 
   // 初始化默认模型
   useEffect(() => {
@@ -215,6 +285,21 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         });
       }
     }
+    
+    // 🔥 触发积分重新计算（通过useEffect依赖项）
+    // selectedModel状态变化会触发useEffect重新计算
+  };
+
+  // 🔥 处理分辨率变更 - 触发积分重新计算
+  const handleResolutionChange = (resolution: string) => {
+    form.setFieldsValue({ resolution });
+    // 表单值变化会通过useEffect监听触发重新计算
+  };
+
+  // 🔥 处理时长变更 - 触发积分重新计算  
+  const handleDurationChange = (duration: number) => {
+    form.setFieldsValue({ duration });
+    // 表单值变化会通过useEffect监听触发重新计算
   };
 
   // 处理图片上传
@@ -287,9 +372,22 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     try {
       const values = await form.validateFields();
       
-      // 检查积分是否足够
-      if (userCredits < creditCost) {
+      // 🔥 使用动态计算的积分进行检查
+      const requiredCredits = calculatedCredits;
+      if (userCredits < requiredCredits) {
         message.error(t('Insufficient credits, please upgrade plan or purchase credits'));
+        return;
+      }
+
+      // 🔥 验证配置有效性
+      const validation = CreditCalculator.validateConfiguration(
+        selectedModel,
+        values.duration || 6,
+        values.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P')
+      );
+
+      if (!validation.valid) {
+        message.error(validation.error || 'Invalid configuration');
         return;
       }
 
@@ -365,6 +463,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             resolution: '768P',
               prompt_optimizer: true
             }}
+            onValuesChange={handleFormChange}
           style={{ flex: 1, display: 'flex', flexDirection: 'column' }}
         >
           {/* 图片上传区域 - 仅在图生视频时显示 */}
@@ -489,6 +588,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                      size="large" 
                      placeholder="Resolution"
                      disabled={!isHailuo02Model()}
+                     onChange={handleResolutionChange}
                    >
                      {getAvailableResolutions().map(option => (
                        <Option key={option.value} value={option.value}>
@@ -508,6 +608,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                      size="large" 
                      placeholder="Duration"
                      disabled={!isHailuo02Model()}
+                     onChange={handleDurationChange}
                    >
                      {getAvailableDurations().map(option => (
                        <Option key={option.value} value={option.value}>
@@ -540,38 +641,75 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
               </Col>
             </Row>
 
-      {/* 生成按钮 */}
+      {/* 生成按钮区域 */}
              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                 <Text style={{ color: '#cccccc' }}>Generate Count:</Text>
-                 <Select 
-                   defaultValue={1} 
-                   size="small" 
-                   style={{ width: '60px' }}
-                   disabled
-                 >
-                   <Option value={1}>1</Option>
-                 </Select>
+               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                 {/* 🔥 动态积分显示 */}
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                   <CreditCardOutlined style={{ color: '#FF8C00', fontSize: '16px' }} />
+                   <Text style={{ color: '#cccccc' }}>Cost:</Text>
+                   <Badge 
+                     count={calculatedCredits} 
+                     style={{ 
+                       backgroundColor: currentCreditCalculation?.tier === 'premium' ? '#FF4D4F' : '#FF8C00',
+                       fontSize: '14px',
+                       fontWeight: 'bold'
+                     }} 
+                   />
+                   <Text style={{ fontSize: '12px', color: '#888' }}>
+                     {currentCreditCalculation?.tier === 'premium' ? 'Premium' : 'Standard'}
+                   </Text>
+                 </div>
+                 
+                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                   <Text style={{ color: '#cccccc' }}>Count:</Text>
+                   <Select 
+                     defaultValue={1} 
+                     size="small" 
+                     style={{ width: '60px' }}
+                     disabled
+                   >
+                     <Option value={1}>1</Option>
+                   </Select>
+                 </div>
                </div>
 
-      <Button
-        type="primary"
-        size="large"
-        icon={<SendOutlined />}
-        loading={loading}
-        onClick={handleSubmit}
-        style={{ 
-          height: '48px',
-                   padding: '0 32px',
-          fontSize: '16px',
-                   backgroundColor: '#FF8C00',
-                   borderColor: '#FF8C00',
-                   borderRadius: '24px',
-                   fontWeight: 'bold'
-        }}
-      >
-                 {loading ? 'Generating...' : 'Generate'}
-      </Button>
+               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                 {/* 🔥 积分余额提示 */}
+                 <div style={{ textAlign: 'right' }}>
+                   <Text style={{ 
+                     color: userCredits >= calculatedCredits ? '#52c41a' : '#ff4d4f',
+                     fontSize: '12px'
+                   }}>
+                     Balance: {userCredits} credits
+                   </Text>
+                   {userCredits < calculatedCredits && (
+                     <div style={{ fontSize: '10px', color: '#ff4d4f' }}>
+                       Insufficient credits
+                     </div>
+                   )}
+                 </div>
+
+                 <Button
+                   type="primary"
+                   size="large"
+                   icon={<SendOutlined />}
+                   loading={loading}
+                   onClick={handleSubmit}
+                   disabled={userCredits < calculatedCredits}
+                   style={{ 
+                     height: '48px',
+                     padding: '0 32px',
+                     fontSize: '16px',
+                     backgroundColor: userCredits >= calculatedCredits ? '#FF8C00' : '#666',
+                     borderColor: userCredits >= calculatedCredits ? '#FF8C00' : '#666',
+                     borderRadius: '24px',
+                     fontWeight: 'bold'
+                   }}
+                 >
+                   {loading ? 'Generating...' : 'Generate'}
+                 </Button>
+               </div>
              </div>
           </div>
         </Form>
