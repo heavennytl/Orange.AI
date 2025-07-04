@@ -8,7 +8,7 @@ import asyncio
 from app.config import settings
 from app.database import get_db
 from app.models.video_task import VideoTask, TaskStatus
-from app.services.minimax_service import MiniMaxService
+from app.services.minimax_service import MiniMaxService, MiniMaxError
 from app.services.file_service import FileService
 from app.services.subscription_service import SubscriptionService
 
@@ -21,11 +21,7 @@ logger = logging.getLogger(__name__)
 minimax_service = MiniMaxService()
 
 
-# 自定义异常类
-class MiniMaxError(Exception):
-    """MiniMax API错误"""
-
-    pass
+# 移除本地的MiniMaxError定义，使用从services导入的版本
 
 
 # 创建Celery应用
@@ -232,15 +228,15 @@ def poll_video_generation_status(self, task_id: int):
             )
 
             old_status = getattr(task, "status", None)
-            # 映射MiniMax状态到我们的状态
+            # 使用标准化的状态映射
             status_mapping = {
-                "Queueing": TaskStatus.QUEUEING,
-                "Processing": TaskStatus.PROCESSING,
-                "Success": TaskStatus.SUCCESS,
-                "Fail": TaskStatus.FAIL,
+                "queueing": TaskStatus.QUEUEING,
+                "processing": TaskStatus.PROCESSING,
+                "success": TaskStatus.SUCCESS,
+                "failed": TaskStatus.FAIL,
             }
 
-            minimax_status = status_result.get("status", "")
+            minimax_status = status_result.get("status", "unknown")
             new_status = status_mapping.get(
                 minimax_status, TaskStatus.PROCESSING
             )
@@ -250,8 +246,9 @@ def poll_video_generation_status(self, task_id: int):
 
             if new_status == TaskStatus.SUCCESS:
                 # 任务成功，处理结果
-                if "file_id" in status_result:
-                    task.file_id = status_result["file_id"]
+                file_id = status_result.get("file_id")
+                if file_id:
+                    task.file_id = file_id
                 setattr(task, "completed_at", datetime.now())
                 db.commit()
 
@@ -263,7 +260,7 @@ def poll_video_generation_status(self, task_id: int):
                 return {
                     "success": True,
                     "status": "completed",
-                    "file_id": getattr(task, "file_id", None),
+                    "file_id": file_id,
                 }
 
             elif new_status == TaskStatus.FAIL:
@@ -299,8 +296,40 @@ def poll_video_generation_status(self, task_id: int):
 
                 return {"status": "polling", "current_status": new_status}
 
+        except MiniMaxError as e:
+            logger.error(f"查询任务状态失败(MiniMax错误): {e.message}")
+
+            # 处理特定错误码
+            if e.status_code == 1008:  # 余额不足
+                setattr(task, "status", TaskStatus.FAIL)
+                setattr(task, "error_message", "MiniMax账户余额不足")
+                db.commit()
+                return {"error": "MiniMax account insufficient balance"}
+            elif e.status_code == 1004:  # 内容违规
+                setattr(task, "status", TaskStatus.FAIL)
+                setattr(task, "error_message", "内容审核不通过")
+                db.commit()
+                return {"error": "Content moderation failed"}
+            elif should_retry_error(e):
+                # 可重试的错误，不更新任务状态，继续轮询
+                logger.info(f"任务{task_id}查询状态遇到可重试错误，将重新轮询")
+                poll_video_generation_status.apply_async(
+                    args=[task_id], countdown=120  # 2分钟后重试
+                )
+                return {"status": "polling", "error": "temporary_error"}
+            else:
+                # 不可重试的错误
+                setattr(task, "status", TaskStatus.FAIL)
+                setattr(task, "error_message", f"API错误: {e.message}")
+                db.commit()
+                return {"error": f"API error: {e.message}"}
+
         except Exception as e:
             logger.error(f"查询任务状态失败: {e}")
+            # 对于其他异常，也安排重试
+            poll_video_generation_status.apply_async(
+                args=[task_id], countdown=120
+            )
             return {"error": f"Status query failed: {str(e)}"}
 
     except Exception as e:
@@ -340,7 +369,7 @@ def download_and_store_video(self, task_id: int):
         try:
             # 从MiniMax下载视频文件
             video_data = run_async(
-                minimax_service.download_video_file(file_id)
+                minimax_service.download_video_file(file_id=file_id)
             )
 
             if not video_data:
@@ -584,3 +613,44 @@ celery_app.conf.beat_schedule = {
 }
 
 # 时区设置已在上面第40行的 conf.update() 中配置了 timezone="UTC"
+
+
+def should_retry_error(error: Exception) -> bool:
+    """
+    判断错误是否应该重试
+
+    Args:
+        error: 异常对象
+
+    Returns:
+        是否应该重试
+    """
+    if isinstance(error, MiniMaxError):
+        # 可重试的错误码
+        retryable_codes = [429, 502, 504, 1026, 1027]
+        return error.status_code in retryable_codes
+
+    # 网络相关错误也可以重试
+    error_str = str(error).lower()
+    network_errors = ["timeout", "connection", "network", "dns"]
+    return any(keyword in error_str for keyword in network_errors)
+
+
+def get_retry_delay(error: Exception, retry_count: int) -> int:
+    """
+    根据错误类型和重试次数获取重试延迟
+
+    Args:
+        error: 异常对象
+        retry_count: 当前重试次数
+
+    Returns:
+        重试延迟(秒)
+    """
+    if isinstance(error, MiniMaxError):
+        if error.status_code == 429:  # 频率限制
+            return min(60 * (2**retry_count), 300)  # 指数退避，最大5分钟
+        elif error.status_code in [502, 504]:  # 服务器错误
+            return min(30 * (2**retry_count), 120)  # 较短的延迟
+
+    return 60  # 默认1分钟

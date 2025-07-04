@@ -9,6 +9,7 @@ from app.utils.camera_movements import (
     format_camera_movements_for_prompt,
     validate_camera_movements,
 )
+from app.utils.credit_calculator import CreditCalculator
 
 
 class MiniMaxError(Exception):
@@ -26,7 +27,6 @@ class MiniMaxService:
     def __init__(self):
         """初始化MiniMax服务"""
         self.api_key = settings.MINIMAX_API_KEY
-        self.group_id = settings.MINIMAX_GROUP_ID
         self.base_url = settings.MINIMAX_BASE_URL or "https://api.minimax.chat"
 
         # 请求超时配置
@@ -36,6 +36,7 @@ class MiniMaxService:
         self.endpoints = {
             "text_to_video": f"{self.base_url}/v1/video_generation",
             "query_video": f"{self.base_url}/v1/query/video_generation",
+            "file_retrieve": f"{self.base_url}/v1/files/retrieve",
         }
 
         # 支持的模型配置
@@ -62,6 +63,21 @@ class MiniMaxService:
             },
         }
 
+        # MiniMax错误码映射
+        self.error_codes = {
+            1002: "模型不存在或不可用",
+            1004: "提示词内容违规",
+            1008: "余额不足",
+            1026: "请求频率过高",
+            1027: "服务暂时不可用",
+            412: "账户余额不足",
+            422: "内容审核不通过",
+            429: "请求频率限制",
+            502: "服务器繁忙",
+            504: "请求超时",
+            596: "账户被暂停使用",
+        }
+
     def _get_headers(self) -> Dict[str, str]:
         """获取API请求头
 
@@ -77,8 +93,44 @@ class MiniMaxService:
         """验证API配置"""
         if not self.api_key:
             raise MiniMaxError("MiniMax API密钥未配置")
-        if not self.group_id:
-            raise MiniMaxError("MiniMax Group ID未配置")
+
+    def _handle_api_error(
+        self, status_code: int, response_data: Dict[str, Any]
+    ) -> str:
+        """处理API错误响应
+
+        Args:
+            status_code: HTTP状态码
+            response_data: 响应数据
+
+        Returns:
+            错误信息
+        """
+        error_code = response_data.get("error_code", status_code)
+        error_message = response_data.get("message", "未知错误")
+
+        # 获取预定义的错误信息
+        predefined_msg = self.error_codes.get(error_code)
+        if predefined_msg:
+            error_message = f"{predefined_msg}: {error_message}"
+
+        logger.error(
+            f"MiniMax API错误 - 状态码: {status_code}, "
+            f"错误码: {error_code}",
+            f"消息: {error_message}",
+        )
+        return error_message
+
+    def _should_retry(self, status_code: int) -> bool:
+        """判断是否应该重试
+
+        Args:
+            status_code: HTTP状态码
+
+        Returns:
+            是否应该重试
+        """
+        return status_code in [429, 502, 504, 1026, 1027]
 
     def _build_video_payload(
         self,
@@ -128,17 +180,14 @@ class MiniMaxService:
             if camera_prompt:
                 formatted_prompt = f"{prompt} {camera_prompt}"
 
+        # 使用新的API格式，移除废弃的video_setting结构
         payload = {
-            "group_id": self.group_id,
             "model": model,
             "prompt": formatted_prompt,
-            "video_setting": {
-                "video_duration": duration,
-                "video_aspect_ratio": "16:9",
-                "video_quality": resolution,
-                "fps": 25,
-                "seed": -1,
-            },
+            "duration": duration,
+            "resolution": resolution,
+            "aspect_ratio": "16:9",
+            "fps": 25,
             "prompt_optimizer": prompt_optimizer,
         }
 
@@ -189,6 +238,7 @@ class MiniMaxService:
                 logger.info(
                     f"创建文本转视频任务 - 模型: {model}, 运镜: {camera_movements}"
                 )
+                logger.debug(f"请求载荷: {payload}")
 
                 response = await client.post(
                     self.endpoints["text_to_video"],
@@ -196,27 +246,71 @@ class MiniMaxService:
                     json=payload,
                 )
 
-                response.raise_for_status()
-                data = response.json()
+                # 获取响应数据
+                response_text = response.text
+                logger.debug(
+                    f"API响应状态: {response.status_code}, 内容: {response_text}"
+                )
 
-                if data.get("success", False):
-                    task_id = data.get("task_id")
+                # 尝试解析JSON响应
+                try:
+                    data = response.json()
+                except Exception as json_error:
+                    logger.error(
+                        f"响应JSON解析失败: {json_error}, 原始响应: {response_text}"
+                    )
+                    raise MiniMaxError(f"API响应格式错误: {response_text}")
+
+                # 处理HTTP错误状态
+                if response.status_code != 200:
+                    error_msg = self._handle_api_error(
+                        response.status_code, data
+                    )
+                    raise MiniMaxError(error_msg, response.status_code)
+
+                # 🔥 修复响应解析逻辑 - 检查多种可能的task_id字段
+                task_id = (
+                    data.get("task_id")
+                    or data.get("videoId")
+                    or data.get("id")
+                    or data.get("job_id")
+                )
+
+                if task_id:
                     logger.info(f"文本转视频任务创建成功: {task_id}")
-                    return data
+                    # 标准化响应格式
+                    return {
+                        "task_id": task_id,
+                        "status": data.get("status", "submitted"),
+                        "model": model,
+                        "prompt": prompt,
+                        "raw_response": data,
+                    }
                 else:
-                    error_msg = data.get("message", "未知错误")
+                    # 如果没有找到task_id，可能是其他错误
+                    error_msg = (
+                        data.get("message")
+                        or data.get("error")
+                        or "未知错误：无法获取任务ID"
+                    )
+                    logger.error(f"任务创建失败 - 响应中无task_id: {data}")
                     raise MiniMaxError(f"任务创建失败: {error_msg}")
 
         except httpx.HTTPStatusError as e:
-            error_msg = f"MiniMax API错误: {e.response.status_code}"
+            error_msg = f"MiniMax API HTTP错误: {e.response.status_code}"
             try:
                 error_detail = e.response.json()
-                error_msg += f" - {error_detail.get('message', '未知错误')}"
+                error_msg = self._handle_api_error(
+                    e.response.status_code, error_detail
+                )
             except Exception:
                 error_msg += f" - {e.response.text}"
 
             logger.error(error_msg)
             raise MiniMaxError(error_msg, e.response.status_code)
+
+        except MiniMaxError:
+            raise  # 重新抛出MiniMaxError
 
         except Exception as e:
             error_msg = f"MiniMax API调用失败: {str(e)}"
@@ -270,6 +364,7 @@ class MiniMaxService:
                 logger.info(
                     f"创建图像转视频任务 - 模型: {model}, 运镜: {camera_movements}"
                 )
+                logger.debug(f"请求载荷: {payload}")
 
                 response = await client.post(
                     self.endpoints["text_to_video"],
@@ -277,27 +372,72 @@ class MiniMaxService:
                     json=payload,
                 )
 
-                response.raise_for_status()
-                data = response.json()
+                # 获取响应数据
+                response_text = response.text
+                logger.debug(
+                    f"API响应状态: {response.status_code}, 内容: {response_text}"
+                )
 
-                if data.get("success", False):
-                    task_id = data.get("task_id")
+                # 尝试解析JSON响应
+                try:
+                    data = response.json()
+                except Exception as json_error:
+                    logger.error(
+                        f"响应JSON解析失败: {json_error}, 原始响应: {response_text}"
+                    )
+                    raise MiniMaxError(f"API响应格式错误: {response_text}")
+
+                # 处理HTTP错误状态
+                if response.status_code != 200:
+                    error_msg = self._handle_api_error(
+                        response.status_code, data
+                    )
+                    raise MiniMaxError(error_msg, response.status_code)
+
+                # 检查多种可能的task_id字段
+                task_id = (
+                    data.get("task_id")
+                    or data.get("videoId")
+                    or data.get("id")
+                    or data.get("job_id")
+                )
+
+                if task_id:
                     logger.info(f"图像转视频任务创建成功: {task_id}")
-                    return data
+                    # 标准化响应格式
+                    return {
+                        "task_id": task_id,
+                        "status": data.get("status", "submitted"),
+                        "model": model,
+                        "prompt": prompt,
+                        "image_url": image_url,
+                        "raw_response": data,
+                    }
                 else:
-                    error_msg = data.get("message", "未知错误")
+                    # 如果没有找到task_id，可能是其他错误
+                    error_msg = (
+                        data.get("message")
+                        or data.get("error")
+                        or "未知错误：无法获取任务ID"
+                    )
+                    logger.error(f"任务创建失败 - 响应中无task_id: {data}")
                     raise MiniMaxError(f"任务创建失败: {error_msg}")
 
         except httpx.HTTPStatusError as e:
-            error_msg = f"MiniMax API错误: {e.response.status_code}"
+            error_msg = f"MiniMax API HTTP错误: {e.response.status_code}"
             try:
                 error_detail = e.response.json()
-                error_msg += f" - {error_detail.get('message', '未知错误')}"
+                error_msg = self._handle_api_error(
+                    e.response.status_code, error_detail
+                )
             except Exception:
                 error_msg += f" - {e.response.text}"
 
             logger.error(error_msg)
             raise MiniMaxError(error_msg, e.response.status_code)
+
+        except MiniMaxError:
+            raise  # 重新抛出MiniMaxError
 
         except Exception as e:
             error_msg = f"MiniMax API调用失败: {str(e)}"
@@ -328,35 +468,177 @@ class MiniMaxService:
                     headers=self._get_headers(),
                 )
 
-                response.raise_for_status()
-                data = response.json()
+                # 获取响应数据
+                response_text = response.text
+                logger.debug(
+                    f"查询任务状态响应: {response.status_code}, 内容: {response_text}"
+                )
+
+                # 尝试解析JSON响应
+                try:
+                    data = response.json()
+                except Exception as json_error:
+                    logger.error(
+                        f"状态查询响应JSON解析失败: {json_error}, 原始响应: {response_text}"
+                    )
+                    raise MiniMaxError(
+                        f"状态查询响应格式错误: {response_text}"
+                    )
+
+                # 处理HTTP错误状态
+                if response.status_code != 200:
+                    error_msg = self._handle_api_error(
+                        response.status_code, data
+                    )
+                    raise MiniMaxError(error_msg, response.status_code)
+
+                # 标准化状态映射
+                status_mapping = {
+                    "Queueing": "queueing",
+                    "Processing": "processing",
+                    "Success": "success",
+                    "Fail": "failed",
+                    "Failed": "failed",
+                    "Completed": "success",
+                    "Complete": "success",
+                    "Running": "processing",
+                    "Pending": "queueing",
+                }
+
+                original_status = data.get("status", "unknown")
+                standardized_status = status_mapping.get(
+                    original_status, original_status.lower()
+                )
 
                 logger.debug(
-                    f"任务状态查询成功: {task_id} - {data.get('status')}"
+                    f"任务状态查询成功: {task_id} - {standardized_status}"
                 )
-                return data
+
+                # 标准化响应格式
+                return {
+                    "task_id": task_id,
+                    "status": standardized_status,
+                    "original_status": original_status,
+                    "file_id": data.get("file_id"),
+                    "video_url": data.get("video_url"),
+                    "download_url": data.get("download_url"),
+                    "error_message": data.get("error_message"),
+                    "progress": data.get("progress", data.get("percent", 0)),
+                    "raw_response": data,
+                }
 
         except httpx.HTTPStatusError as e:
-            error_msg = f"查询任务状态失败: {e.response.status_code}"
+            error_msg = f"查询任务状态HTTP错误: {e.response.status_code}"
             try:
                 error_detail = e.response.json()
-                error_msg += f" - {error_detail.get('message', '未知错误')}"
+                error_msg = self._handle_api_error(
+                    e.response.status_code, error_detail
+                )
             except Exception:
                 error_msg += f" - {e.response.text}"
 
             logger.error(error_msg)
             raise MiniMaxError(error_msg, e.response.status_code)
 
+        except MiniMaxError:
+            raise
+
         except Exception as e:
             error_msg = f"查询任务状态失败: {str(e)}"
             logger.error(error_msg)
             raise MiniMaxError(error_msg)
 
-    async def download_video_file(self, file_url: str) -> bytes:
+    async def get_file_download_url(self, file_id: str) -> str:
+        """通过file_id获取文件下载链接
+
+        Args:
+            file_id: 文件ID
+
+        Returns:
+            文件下载URL
+
+        Raises:
+            MiniMaxError: 获取失败时抛出
+        """
+        if not file_id:
+            raise MiniMaxError("文件ID不能为空")
+
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.get(
+                    f"{self.endpoints['file_retrieve']}?file_id={file_id}",
+                    headers=self._get_headers(),
+                )
+
+                # 获取响应数据
+                response_text = response.text
+                logger.debug(
+                    f"文件获取响应: {response.status_code}, 内容: {response_text}"
+                )
+
+                # 尝试解析JSON响应
+                try:
+                    data = response.json()
+                except Exception as json_error:
+                    logger.error(
+                        f"文件获取响应JSON解析失败: {json_error}, 原始响应: {response_text}"
+                    )
+                    raise MiniMaxError(
+                        f"文件获取响应格式错误: {response_text}"
+                    )
+
+                # 处理HTTP错误状态
+                if response.status_code != 200:
+                    error_msg = self._handle_api_error(
+                        response.status_code, data
+                    )
+                    raise MiniMaxError(error_msg, response.status_code)
+
+                # 获取下载URL
+                download_url = (
+                    data.get("download_url")
+                    or data.get("file_url")
+                    or data.get("url")
+                )
+
+                if download_url:
+                    logger.info(f"文件下载链接获取成功: {file_id}")
+                    return download_url
+                else:
+                    logger.error(
+                        f"文件下载链接获取失败，响应中无下载URL: {data}"
+                    )
+                    raise MiniMaxError("无法获取文件下载链接")
+
+        except httpx.HTTPStatusError as e:
+            error_msg = f"获取文件下载链接HTTP错误: {e.response.status_code}"
+            try:
+                error_detail = e.response.json()
+                error_msg = self._handle_api_error(
+                    e.response.status_code, error_detail
+                )
+            except Exception:
+                error_msg += f" - {e.response.text}"
+
+            logger.error(error_msg)
+            raise MiniMaxError(error_msg, e.response.status_code)
+
+        except MiniMaxError:
+            raise
+
+        except Exception as e:
+            error_msg = f"获取文件下载链接失败: {str(e)}"
+            logger.error(error_msg)
+            raise MiniMaxError(error_msg)
+
+    async def download_video_file(
+        self, file_url: Optional[str] = None, file_id: Optional[str] = None
+    ) -> bytes:
         """下载生成的视频文件
 
         Args:
-            file_url: 视频文件URL
+            file_url: 直接的视频文件URL（可选）
+            file_id: 文件ID，用于获取下载链接（可选）
 
         Returns:
             视频文件内容
@@ -364,19 +646,41 @@ class MiniMaxService:
         Raises:
             MiniMaxError: 下载失败时抛出
         """
-        if not file_url:
-            raise MiniMaxError("文件URL不能为空")
+        # 确定下载URL
+        download_url = file_url
+        if not download_url and file_id:
+            download_url = await self.get_file_download_url(file_id)
+
+        if not download_url:
+            raise MiniMaxError("必须提供file_url或file_id之一")
 
         try:
             async with httpx.AsyncClient(timeout=120.0) as client:
-                response = await client.get(file_url)
+                logger.info(f"开始下载视频文件: {download_url}")
+                response = await client.get(download_url)
                 response.raise_for_status()
 
-                logger.info(f"视频文件下载成功: {file_url}")
+                content_length = response.headers.get("content-length")
+                if content_length:
+                    logger.info(
+                        f"视频文件下载成功: {download_url}, "
+                        f"大小: {content_length} bytes"
+                    )
+                else:
+                    logger.info(f"视频文件下载成功: {download_url}")
+
                 return response.content
 
+        except httpx.HTTPStatusError as e:
+            error_msg = (
+                f"视频文件下载HTTP错误: {e.response.status_code} - "
+                f"{download_url}"
+            )
+            logger.error(error_msg)
+            raise MiniMaxError(error_msg)
+
         except Exception as e:
-            error_msg = f"视频文件下载失败: {str(e)}"
+            error_msg = f"视频文件下载失败: {str(e)} - {download_url}"
             logger.error(error_msg)
             raise MiniMaxError(error_msg)
 
@@ -400,29 +704,55 @@ class MiniMaxService:
             MiniMaxError: 任务失败或超时时抛出
         """
         start_time = time.time()
+        retry_count = 0
+        max_retries = 3
 
         while time.time() - start_time < max_wait_time:
-            status_data = await self.query_task_status(task_id)
-            status = status_data.get("status")
+            try:
+                status_data = await self.query_task_status(task_id)
+                status = status_data.get("status")
 
-            if status == "Success":
-                logger.info(f"任务完成: {task_id}")
-                return status_data
-            elif status == "Fail":
-                error_msg = f"任务失败: {task_id}"
-                if "error_message" in status_data:
-                    error_msg += f" - {status_data['error_message']}"
-                logger.error(error_msg)
-                raise MiniMaxError(error_msg)
-            elif status in ["Preparing", "Queueing", "Processing"]:
-                logger.info(f"任务进行中: {task_id} - {status}")
-                await asyncio.sleep(poll_interval)
-            else:
-                logger.warning(f"未知任务状态: {task_id} - {status}")
-                await asyncio.sleep(poll_interval)
+                if status == "success":
+                    logger.info(f"任务完成: {task_id}")
+                    return status_data
+                elif status == "failed":
+                    error_msg = f"任务失败: {task_id}"
+                    if status_data.get("error_message"):
+                        error_msg += f" - {status_data['error_message']}"
+                    logger.error(error_msg)
+                    raise MiniMaxError(error_msg)
+                elif status in ["queueing", "processing"]:
+                    progress = status_data.get("progress", 0)
+                    logger.info(
+                        f"任务进行中: {task_id} - {status} ({progress}%)"
+                    )
+                    await asyncio.sleep(poll_interval)
+                    retry_count = 0  # 重置重试计数
+                else:
+                    logger.warning(f"未知任务状态: {task_id} - {status}")
+                    await asyncio.sleep(poll_interval)
+
+            except MiniMaxError as e:
+                # 如果是可重试的错误，进行重试
+                if (
+                    self._should_retry(e.status_code or 0)
+                    and retry_count < max_retries
+                ):
+                    retry_count += 1
+                    wait_time = min(
+                        poll_interval * (2**retry_count), 60
+                    )  # 指数退避
+                    logger.warning(
+                        f"查询状态失败，{wait_time}秒后重试 "
+                        f"({retry_count}/{max_retries}): {e.message}"
+                    )
+                    await asyncio.sleep(wait_time)
+                    continue
+                else:
+                    raise
 
         # 超时
-        error_msg = f"任务等待超时: {task_id}"
+        error_msg = f"任务等待超时: {task_id} (等待时间: {max_wait_time}秒)"
         logger.error(error_msg)
         raise MiniMaxError(error_msg)
 
@@ -433,6 +763,74 @@ class MiniMaxService:
     def is_model_supported(self, model: str) -> bool:
         """检查模型是否受支持"""
         return model in self.supported_models
+
+    def calculate_required_credits(
+        self,
+        model: str,
+        duration: int,
+        resolution: str,
+        camera_movements: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """
+        计算视频生成所需积分
+
+        Args:
+            model: 模型名称
+            duration: 视频时长(秒)
+            resolution: 视频分辨率
+            camera_movements: 运镜方式列表
+
+        Returns:
+            积分计算结果
+        """
+        # 使用积分计算器
+        credit_result = CreditCalculator.calculate_credits(
+            model=model,
+            duration=duration,
+            resolution=resolution,
+            camera_movements=camera_movements,
+        )
+
+        logger.info(f"积分计算结果: {credit_result}")
+        return credit_result
+
+    def validate_video_parameters(
+        self,
+        model: str,
+        duration: int,
+        resolution: str,
+        camera_movements: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """
+        验证视频生成参数
+
+        Args:
+            model: 模型名称
+            duration: 视频时长(秒)
+            resolution: 视频分辨率
+            camera_movements: 运镜方式列表
+
+        Returns:
+            验证结果
+        """
+        # 配置验证
+        config_validation = CreditCalculator.validate_configuration(
+            model=model, duration=duration, resolution=resolution
+        )
+
+        if not config_validation["valid"]:
+            return config_validation
+
+        # 运镜验证
+        if camera_movements:
+            camera_validation = validate_camera_movements(camera_movements)
+            if not camera_validation["valid"]:
+                return {
+                    "valid": False,
+                    "error": f"运镜方式验证失败: {camera_validation['errors']}",
+                }
+
+        return {"valid": True, "validated_config": config_validation}
 
 
 # 创建全局服务实例
