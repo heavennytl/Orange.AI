@@ -32,9 +32,9 @@ class VideoService:
         user_id: int,
         task_type: str,
         prompt: str,
-        model: str = "video-01",
+        model: str = "MiniMax-Hailuo-02",
         duration: int = 6,
-        resolution: str = "720P",
+        resolution: str = "768P",
         camera_movements: Optional[list] = None,
         first_frame_image_url: Optional[str] = None,
         prompt_optimizer: bool = True,
@@ -204,7 +204,7 @@ class VideoService:
             # 安全获取任务属性
             task_type = str(getattr(task, "task_type", "text_to_video"))
             prompt = str(getattr(task, "prompt", ""))
-            model = str(getattr(task, "model", "video-01"))
+            model = str(getattr(task, "model", "MiniMax-Hailuo-02"))
             duration = int(getattr(task, "duration", 6))
             resolution = str(getattr(task, "resolution", "720P"))
             camera_movements = getattr(task, "camera_movements", []) or []

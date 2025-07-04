@@ -79,7 +79,7 @@ class OSSService:
             logger.error(f"OSS上传失败: {e}")
             raise FileServiceError(f"文件上传失败: {str(e)}")
 
-    def generate_signed_url(self, key: str, expires: int = 3600) -> str:
+    def generate_signed_url(self, key: str, expires: int = 86400) -> str:
         """生成签名访问URL
 
         Args:
@@ -829,8 +829,8 @@ class FileService:
                     "video/", "video/watermarked/"
                 )
                 download_url = self.oss.generate_signed_url(
-                    watermarked_key, expires=3600
-                )
+                    watermarked_key, expires=86400
+                )  # 🔥 统一24小时有效期
 
                 # 4. 清理临时文件
                 self.cleanup_temp_files(original_video_path, watermarked_path)
@@ -838,7 +838,9 @@ class FileService:
                 return download_url
             else:
                 # 付费用户直接返回原始链接
-                return self.oss.generate_signed_url(oss_key, expires=3600)
+                return self.oss.generate_signed_url(
+                    oss_key, expires=86400
+                )  # 🔥 统一24小时有效期
 
         except Exception as e:
             logger.error(f"创建视频下载链接失败: {e}")

@@ -16,8 +16,6 @@ class CreditCalculator:
         "standard": {
             "credits": 30,
             "configurations": [
-                # video-01 所有配置
-                {"model": "video-01", "duration": 6, "resolution": "720p"},
                 # T2V-01-Director 所有配置
                 {
                     "model": "T2V-01-Director",
@@ -38,6 +36,12 @@ class CreditCalculator:
                 {
                     "model": "I2V-01-Director",
                     "duration": 10,
+                    "resolution": "720p",
+                },
+                # I2V-01-live 所有配置
+                {
+                    "model": "I2V-01-live",
+                    "duration": 6,
                     "resolution": "720p",
                 },
                 # MiniMax-Hailuo-02 标准配置
@@ -188,12 +192,12 @@ class CreditCalculator:
         """
         normalized_resolution = cls._normalize_resolution(resolution)
 
-        # 模型验证
+        # 模型验证 - 🔥 更新为官方支持的模型
         supported_models = [
-            "video-01",
             "MiniMax-Hailuo-02",
             "T2V-01-Director",
             "I2V-01-Director",
+            "I2V-01-live",
         ]
 
         if model not in supported_models:
@@ -234,10 +238,13 @@ class CreditCalculator:
                     "valid": False,
                     "error": "MiniMax-Hailuo-02 10秒时长仅支持768P分辨率",
                 }
-        elif model in ["video-01", "T2V-01-Director", "I2V-01-Director"]:
+        elif model in ["T2V-01-Director", "I2V-01-Director", "I2V-01-live"]:
             # 01系列模型限制
-            if duration == 10 and model == "video-01":
-                return {"valid": False, "error": "video-01模型仅支持6秒时长"}
+            if duration == 10 and model == "I2V-01-live":
+                return {
+                    "valid": False,
+                    "error": "I2V-01-live模型仅支持6秒时长",
+                }
             if normalized_resolution != "720p":
                 return {
                     "valid": False,
@@ -284,9 +291,9 @@ class CreditCalculator:
 
         for i, task in enumerate(tasks):
             result = cls.calculate_credits(
-                model=task.get("model", "video-01"),
+                model=task.get("model", "MiniMax-Hailuo-02"),
                 duration=task.get("duration", 6),
-                resolution=task.get("resolution", "720p"),
+                resolution=task.get("resolution", "768P"),
             )
 
             task_breakdown.append(

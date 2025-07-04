@@ -310,7 +310,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     }
   };
 
-  // 获取过滤后的模型列表
+  // 获取过滤后的模型列表 - 🔥 只使用官方支持的模型
   const getFilteredModels = () => {
       if (activeTab === 'text_to_video') {
       // 文生视频模型：使用完整的MiniMax模型名称

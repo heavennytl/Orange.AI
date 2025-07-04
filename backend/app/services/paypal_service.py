@@ -14,38 +14,38 @@ class PayPalServiceError(Exception):
     pass
 
 
-# 订阅套餐配置（与前端保持一致）
+# 订阅套餐配置（🔥 统一为PRD标准）
 SUBSCRIPTION_TIERS_CONFIG = {
     SubscriptionTier.FREE: {
         "name": "Free",
         "name_zh": "免费版",
         "price_monthly": 0,
         "price_yearly": 0,
-        "credits_monthly": 0,
-        "lifetime_quota": 2,
+        "credits_monthly": 60,  # Free用户基于积分制，生命周期60积分
+        "lifetime_quota": None,  # 不再使用次数制
     },
     SubscriptionTier.STANDARD: {
         "name": "Standard",
         "name_zh": "标准版",
-        "price_monthly": 29,
-        "price_yearly": 299,
-        "credits_monthly": 300,
-        "lifetime_quota": None,
+        "price_monthly": 12.99,
+        "price_yearly": 129.99,
+        "credits_monthly": 1000,
+        "lifetime_quota": None,  # 无限制
     },
     SubscriptionTier.PRO: {
         "name": "Pro",
         "name_zh": "专业版",
-        "price_monthly": 59,
-        "price_yearly": 599,
-        "credits_monthly": 750,
+        "price_monthly": 44.99,
+        "price_yearly": 449.99,
+        "credits_monthly": 4500,
         "lifetime_quota": None,
     },
     SubscriptionTier.ULTIMATE: {
         "name": "Ultimate",
         "name_zh": "旗舰版",
-        "price_monthly": 149,
-        "price_yearly": 1499,
-        "credits_monthly": 2250,
+        "price_monthly": 129.99,
+        "price_yearly": 1299.99,
+        "credits_monthly": 15000,
         "lifetime_quota": None,
     },
 }

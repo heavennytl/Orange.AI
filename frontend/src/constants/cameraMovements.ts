@@ -4,7 +4,8 @@
  * 运镜功能说明：
  * - 运镜方式只是UI选择功能，选中的运镜作为提示词参数传递给MiniMax API
  * - 不需要复杂的业务逻辑，只需要将选中的运镜方式添加到prompt中
- * - 仅支持特定模型：MiniMax-Hailuo-02、T2V-01-Director、I2V-01-Director
+ * - 🔥 支持运镜的模型：MiniMax-Hailuo-02、T2V-01-Director、I2V-01-Director
+ * - 注意：I2V-01-live模型不支持运镜功能
  */
 
 export enum CameraMovement {

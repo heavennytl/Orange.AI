@@ -77,7 +77,7 @@ def process_video_generation_task(self, task_id: int):
             # 准备参数 - 安全获取属性值
             first_frame_url = getattr(task, "first_frame_image_url", None)
             prompt = str(getattr(task, "prompt", ""))
-            model = str(getattr(task, "model", "video-01"))
+            model = str(getattr(task, "model", "MiniMax-Hailuo-02"))
             duration = int(getattr(task, "duration", 6))
             resolution = str(getattr(task, "resolution", "720P"))
             camera_movements = getattr(task, "camera_movements", []) or []

@@ -13,12 +13,9 @@ export enum TaskType {
 
 export enum VideoModel {
   HAILUO_02 = 'MiniMax-Hailuo-02',
-  T2V_01_DIRECTOR = 'T2V-01-Director', 
-  T2V_01 = 'T2V-01',
+  T2V_01_DIRECTOR = 'T2V-01-Director',
   I2V_01_DIRECTOR = 'I2V-01-Director',
-  I2V_01_LIVE = 'I2V-01-live',
-  I2V_01 = 'I2V-01',
-  S2V_01 = 'S2V-01'
+  I2V_01_LIVE = 'I2V-01-live'
 }
 
 export enum CameraMovement {

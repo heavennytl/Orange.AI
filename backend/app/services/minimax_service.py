@@ -41,11 +41,6 @@ class MiniMaxService:
 
         # 支持的模型配置
         self.supported_models = {
-            "video-01": {
-                "supports_camera_movement": True,
-                "max_duration": 6,
-                "default_duration": 6,
-            },
             "MiniMax-Hailuo-02": {
                 "supports_camera_movement": True,
                 "max_duration": 10,
@@ -59,6 +54,11 @@ class MiniMaxService:
             "I2V-01-Director": {
                 "supports_camera_movement": True,
                 "max_duration": 10,
+                "default_duration": 6,
+            },
+            "I2V-01-live": {
+                "supports_camera_movement": False,
+                "max_duration": 6,
                 "default_duration": 6,
             },
         }
@@ -187,9 +187,9 @@ class MiniMaxService:
     def _build_video_payload(
         self,
         prompt: str,
-        model: str = "video-01",
+        model: str = "MiniMax-Hailuo-02",
         duration: int = 6,
-        resolution: str = "720p",
+        resolution: str = "768p",
         camera_movements: Optional[List[str]] = None,
         prompt_optimizer: bool = True,
         image_url: Optional[str] = None,
@@ -252,9 +252,9 @@ class MiniMaxService:
     async def create_text_to_video_task(
         self,
         prompt: str,
-        model: str = "video-01",
+        model: str = "MiniMax-Hailuo-02",
         duration: int = 6,
-        resolution: str = "720p",
+        resolution: str = "768P",
         camera_movements: Optional[List[str]] = None,
         prompt_optimizer: bool = True,
     ) -> Dict[str, Any]:

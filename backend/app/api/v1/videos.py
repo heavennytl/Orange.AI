@@ -51,7 +51,7 @@ async def get_supported_models():
                     default_duration=config.get("default_duration", 6),
                     supports_text_to_video=True,
                     supports_image_to_video=model_name.startswith("I2V")
-                    or model_name == "video-01",
+                    or model_name == "MiniMax-Hailuo-02",
                 )
             )
 
@@ -623,7 +623,8 @@ async def preview_video(
         thumbnail_url = None
         if getattr(video_file, "thumbnail_oss_key", None):
             thumbnail_url = file_service.oss.generate_signed_url(
-                str(video_file.thumbnail_oss_key), expires=3600
+                str(video_file.thumbnail_oss_key),
+                expires=86400,  # 🔥 统一24小时有效期
             )
 
         preview_info = {
