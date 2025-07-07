@@ -1,0 +1,304 @@
+# Orange.ai 视频生成任务监控配置
+# 包含Prometheus告警规则和监控指标定义
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+# 告警规则配置
+rule_files:
+  - "video_generation_alerts.yml"
+
+# 监控目标配置
+scrape_configs:
+  # Orange.ai Backend API监控
+  - job_name: 'orangeai-backend'
+    static_configs:
+      - targets: ['localhost:8000']
+    metrics_path: '/metrics'
+    scrape_interval: 10s
+    scrape_timeout: 5s
+    
+  # Redis监控
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['localhost:9121']
+    scrape_interval: 30s
+    
+  # PostgreSQL监控
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['localhost:9187']
+    scrape_interval: 30s
+    
+  # 系统监控
+  - job_name: 'node'
+    static_configs:
+      - targets: ['localhost:9100']
+    scrape_interval: 30s
+    
+  # Celery任务监控
+  - job_name: 'celery'
+    static_configs:
+      - targets: ['localhost:9540']
+    scrape_interval: 15s
+
+# 告警管理器配置
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - localhost:9093
+
+---
+# 视频生成告警规则
+# 文件名: video_generation_alerts.yml
+
+groups:
+  - name: video_generation_alerts
+    rules:
+      # 🚨 高优先级告警
+      
+      # API响应时间过长
+      - alert: VideoAPIHighLatency
+        expr: avg_over_time(http_request_duration_seconds{job="orangeai-backend",endpoint="/api/v1/videos/generate"}[5m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+          service: video_generation
+        annotations:
+          summary: "视频生成API响应时间过长"
+          description: "视频生成API平均响应时间超过5秒，当前值: {{ $value }}秒"
+          
+      # API错误率过高
+      - alert: VideoAPIHighErrorRate
+        expr: rate(http_requests_total{job="orangeai-backend",endpoint="/api/v1/videos/generate",status=~"5.."}[5m]) / rate(http_requests_total{job="orangeai-backend",endpoint="/api/v1/videos/generate"}[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: critical
+          service: video_generation
+        annotations:
+          summary: "视频生成API错误率过高"
+          description: "视频生成API 5xx错误率超过10%，当前值: {{ $value | humanizePercentage }}"
+          
+      # 任务队列积压
+      - alert: VideoTaskQueueBacklog
+        expr: celery_queue_length{queue="video_generation"} > 50
+        for: 5m
+        labels:
+          severity: warning
+          service: video_generation
+        annotations:
+          summary: "视频生成任务队列积压"
+          description: "视频生成队列任务数量: {{ $value }}，超过阈值50"
+          
+      # 任务失败率过高
+      - alert: VideoTaskHighFailureRate
+        expr: rate(celery_task_total{status="FAILURE",task_name=~".*video.*"}[10m]) / rate(celery_task_total{task_name=~".*video.*"}[10m]) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          service: video_generation
+        annotations:
+          summary: "视频生成任务失败率过高"
+          description: "视频生成任务失败率超过20%，当前值: {{ $value | humanizePercentage }}"
+          
+      # MiniMax API连接失败
+      - alert: MinimaxAPIConnectionFailure
+        expr: increase(minimax_api_requests_total{status="connection_error"}[5m]) > 5
+        for: 2m
+        labels:
+          severity: critical
+          service: minimax_integration
+        annotations:
+          summary: "MiniMax API连接失败"
+          description: "5分钟内MiniMax API连接失败次数: {{ $value }}"
+          
+      # 🟡 中优先级告警
+      
+      # 数据库连接池耗尽
+      - alert: DatabaseConnectionPoolExhausted
+        expr: database_connections_active / database_connections_max > 0.9
+        for: 3m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "数据库连接池接近耗尽"
+          description: "数据库连接池使用率: {{ $value | humanizePercentage }}"
+          
+      # Redis连接数过高
+      - alert: RedisHighConnections
+        expr: redis_connected_clients > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Redis连接数过高"
+          description: "Redis当前连接数: {{ $value }}"
+          
+      # 磁盘空间不足
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/var/www/OrangeAI"} / node_filesystem_size_bytes{mountpoint="/var/www/OrangeAI"}) < 0.1
+        for: 5m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "应用目录磁盘空间不足"
+          description: "应用目录可用空间: {{ $value | humanizePercentage }}"
+          
+      # 内存使用率过高
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "系统内存使用率过高"
+          description: "内存使用率: {{ $value | humanizePercentage }}"
+          
+      # 💙 低优先级告警
+      
+      # 缓存命中率过低
+      - alert: LowCacheHitRate
+        expr: redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total) < 0.8
+        for: 10m
+        labels:
+          severity: info
+          service: redis
+        annotations:
+          summary: "Redis缓存命中率过低"
+          description: "缓存命中率: {{ $value | humanizePercentage }}"
+          
+      # API并发数过高
+      - alert: HighAPIConcurrency
+        expr: avg_over_time(http_requests_in_flight{job="orangeai-backend"}[5m]) > 20
+        for: 5m
+        labels:
+          severity: info
+          service: api
+        annotations:
+          summary: "API并发请求数过高"
+          description: "平均并发请求数: {{ $value }}"
+
+---
+# Grafana仪表板配置
+# 文件名: video_generation_dashboard.json
+
+{
+  "dashboard": {
+    "id": null,
+    "title": "Orange.ai 视频生成监控",
+    "tags": ["orangeai", "video", "generation"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "API请求统计",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "rate(http_requests_total{job=\"orangeai-backend\",endpoint=\"/api/v1/videos/generate\"}[5m])",
+            "legendFormat": "请求/秒"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "title": "API响应时间",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"orangeai-backend\",endpoint=\"/api/v1/videos/generate\"}[5m]))",
+            "legendFormat": "95th percentile"
+          },
+          {
+            "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket{job=\"orangeai-backend\",endpoint=\"/api/v1/videos/generate\"}[5m]))",
+            "legendFormat": "50th percentile"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "s"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "任务状态分布",
+        "type": "piechart",
+        "targets": [
+          {
+            "expr": "sum by (status) (celery_task_total{task_name=~\".*video.*\"})",
+            "legendFormat": "{{ status }}"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "队列长度",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "celery_queue_length{queue=\"video_generation\"}",
+            "legendFormat": "视频生成队列"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "short"
+          }
+        }
+      },
+      {
+        "id": 5,
+        "title": "MiniMax API状态",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "rate(minimax_api_requests_total{status=\"success\"}[5m])",
+            "legendFormat": "成功"
+          },
+          {
+            "expr": "rate(minimax_api_requests_total{status=\"error\"}[5m])",
+            "legendFormat": "失败"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "reqps"
+          }
+        }
+      },
+      {
+        "id": 6,
+        "title": "数据库查询性能",
+        "type": "timeseries",
+        "targets": [
+          {
+            "expr": "avg_over_time(pg_stat_statements_mean_time_ms{query=~\".*video_tasks.*\"}[5m])",
+            "legendFormat": "视频任务查询"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "ms"
+          }
+        }
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "refresh": "30s"
+  }
+} 

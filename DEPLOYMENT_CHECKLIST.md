@@ -109,6 +109,30 @@ curl http://47.250.188.111:8000/docs
 - [ ] **数据库性能**: 查询响应正常
 - [ ] **Redis缓存**: 缓存功能正常
 
+#### 🧪 自动化性能测试
+```bash
+# 运行并发负载测试
+cd backend/tests/performance
+python test_load_performance.py
+
+# 运行数据库性能测试  
+python test_database_optimization.py
+
+# 运行完整pytest性能测试套件
+pytest -m performance backend/tests/performance/
+
+# 查看性能测试报告
+ls -la *_report_*.md
+ls -la *_results_*.json
+```
+
+#### 📊 性能基准要求
+- **并发测试成功率**: ≥ 80%
+- **平均响应时间**: ≤ 5秒
+- **数据库查询时间**: ≤ 2秒
+- **缓存命中率**: ≥ 95%
+- **任务处理能力**: > 1任务/秒
+
 ### 安全检查
 - [ ] **HTTPS重定向**: 暂时跳过 (使用IP访问)
 - [ ] **API限流**: 速率限制是否生效

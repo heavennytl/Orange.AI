@@ -215,3 +215,59 @@ def video_file_data():
 def thumbnail_data():
     """缩略图数据"""
     return b"fake_thumbnail_data_for_testing"
+
+
+# ==================== 性能测试相关配置 ====================
+
+
+@pytest.fixture(scope="session")
+def performance_test_config():
+    """性能测试配置"""
+    return {
+        "api_base_url": "http://localhost:8000",
+        "concurrent_users": 3,
+        "tasks_per_user": 2,
+        "max_response_time": 5.0,
+        "min_success_rate": 80.0,
+        "database_query_timeout": 2.0,
+        "cache_hit_rate_threshold": 95.0,
+    }
+
+
+@pytest.fixture
+def performance_test_user(db_session):
+    """性能测试用户"""
+    user = User(
+        email="perf_test@example.com",
+        password_hash="hashed_password",
+        full_name="Performance Test User",
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    db_session.refresh(user)
+    return user
+
+
+# pytest标记配置
+def pytest_configure(config):
+    """pytest配置"""
+    config.addinivalue_line("markers", "performance: 性能测试相关的测试用例")
+    config.addinivalue_line("markers", "slow: 耗时较长的测试用例 (>30秒)")
+    config.addinivalue_line("markers", "integration: 集成测试用例")
+    config.addinivalue_line("markers", "unit: 单元测试用例")
+
+
+def pytest_collection_modifyitems(config, items):
+    """修改测试收集，为性能测试添加标记"""
+    for item in items:
+        # 为性能测试目录中的测试添加performance标记
+        if "performance" in str(item.fspath):
+            item.add_marker(pytest.mark.performance)
+
+        # 为包含特定名称的测试添加slow标记
+        if any(
+            keyword in item.name.lower()
+            for keyword in ["sustained", "load", "stress"]
+        ):
+            item.add_marker(pytest.mark.slow)
