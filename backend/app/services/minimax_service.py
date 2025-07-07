@@ -106,8 +106,10 @@ class MiniMaxService:
         Returns:
             错误信息
         """
-        error_code = response_data.get("error_code", status_code)
-        error_message = response_data.get("message", "未知错误")
+        # 按照官方文档格式：错误信息在base_resp中
+        base_resp = response_data.get("base_resp", {})
+        error_code = base_resp.get("status_code", status_code)
+        error_message = base_resp.get("status_msg", "未知错误")
 
         # 获取预定义的错误信息
         predefined_msg = self.error_codes.get(error_code)
@@ -116,8 +118,8 @@ class MiniMaxService:
 
         logger.error(
             f"MiniMax API错误 - 状态码: {status_code}, "
-            f"错误码: {error_code}",
-            f"消息: {error_message}",
+            f"错误码: {error_code}, "
+            f"消息: {error_message}"
         )
         return error_message
 
@@ -232,18 +234,16 @@ class MiniMaxService:
             if camera_prompt:
                 formatted_prompt = f"{prompt} {camera_prompt}"
 
-        # 使用新的API格式，移除废弃的video_setting结构
+        # 按照官方文档构建请求载荷
         payload = {
             "model": model,
             "prompt": formatted_prompt,
+            "prompt_optimizer": prompt_optimizer,
             "duration": duration,
             "resolution": resolution,
-            "aspect_ratio": "16:9",
-            "fps": 25,
-            "prompt_optimizer": prompt_optimizer,
         }
 
-        # 添加图像URL（图像转视频）
+        # 添加图像URL（图像转视频时）
         if image_url:
             payload["first_frame_image"] = image_url
 
@@ -320,30 +320,24 @@ class MiniMaxService:
                     )
                     raise MiniMaxError(error_msg, response.status_code)
 
-                # 🔥 修复响应解析逻辑 - 检查多种可能的task_id字段
-                task_id = (
-                    data.get("task_id")
-                    or data.get("videoId")
-                    or data.get("id")
-                    or data.get("job_id")
-                )
+                # 按照官方文档标准格式解析：只获取task_id字段
+                task_id = data.get("task_id")
 
                 if task_id:
                     logger.info(f"文本转视频任务创建成功: {task_id}")
                     # 标准化响应格式
                     return {
                         "task_id": task_id,
-                        "status": data.get("status", "submitted"),
+                        "status": "submitted",
                         "model": model,
                         "prompt": prompt,
                         "raw_response": data,
                     }
                 else:
-                    # 如果没有找到task_id，可能是其他错误
-                    error_msg = (
-                        data.get("message")
-                        or data.get("error")
-                        or "未知错误：无法获取任务ID"
+                    # 按照官方格式获取错误信息
+                    base_resp = data.get("base_resp", {})
+                    error_msg = base_resp.get(
+                        "status_msg", "未知错误：无法获取任务ID"
                     )
                     logger.error(f"任务创建失败 - 响应中无task_id: {data}")
                     raise MiniMaxError(f"任务创建失败: {error_msg}")
@@ -446,31 +440,25 @@ class MiniMaxService:
                     )
                     raise MiniMaxError(error_msg, response.status_code)
 
-                # 检查多种可能的task_id字段
-                task_id = (
-                    data.get("task_id")
-                    or data.get("videoId")
-                    or data.get("id")
-                    or data.get("job_id")
-                )
+                # 按照官方文档标准格式解析：只获取task_id字段
+                task_id = data.get("task_id")
 
                 if task_id:
                     logger.info(f"图像转视频任务创建成功: {task_id}")
                     # 标准化响应格式
                     return {
                         "task_id": task_id,
-                        "status": data.get("status", "submitted"),
+                        "status": "submitted",
                         "model": model,
                         "prompt": prompt,
                         "image_url": image_url,
                         "raw_response": data,
                     }
                 else:
-                    # 如果没有找到task_id，可能是其他错误
-                    error_msg = (
-                        data.get("message")
-                        or data.get("error")
-                        or "未知错误：无法获取任务ID"
+                    # 按照官方格式获取错误信息
+                    base_resp = data.get("base_resp", {})
+                    error_msg = base_resp.get(
+                        "status_msg", "未知错误：无法获取任务ID"
                     )
                     logger.error(f"任务创建失败 - 响应中无task_id: {data}")
                     raise MiniMaxError(f"任务创建失败: {error_msg}")
@@ -544,38 +532,19 @@ class MiniMaxService:
                     )
                     raise MiniMaxError(error_msg, response.status_code)
 
-                # 标准化状态映射
-                status_mapping = {
-                    "Queueing": "queueing",
-                    "Processing": "processing",
-                    "Success": "success",
-                    "Fail": "failed",
-                    "Failed": "failed",
-                    "Completed": "success",
-                    "Complete": "success",
-                    "Running": "processing",
-                    "Pending": "queueing",
-                }
+                # 按照官方文档直接使用标准状态：Preparing、Queueing、Processing、Success、Fail
+                status = data.get("status", "unknown")
 
-                original_status = data.get("status", "unknown")
-                standardized_status = status_mapping.get(
-                    original_status, original_status.lower()
-                )
+                logger.debug(f"任务状态查询成功: {task_id} - {status}")
 
-                logger.debug(
-                    f"任务状态查询成功: {task_id} - {standardized_status}"
-                )
-
-                # 标准化响应格式
+                # 按照官方文档标准格式返回
                 return {
                     "task_id": task_id,
-                    "status": standardized_status,
-                    "original_status": original_status,
+                    "status": status,
                     "file_id": data.get("file_id"),
-                    "video_url": data.get("video_url"),
-                    "download_url": data.get("download_url"),
-                    "error_message": data.get("error_message"),
-                    "progress": data.get("progress", data.get("percent", 0)),
+                    "video_width": data.get("video_width"),
+                    "video_height": data.get("video_height"),
+                    "base_resp": data.get("base_resp", {}),
                     "raw_response": data,
                 }
 
@@ -646,19 +615,20 @@ class MiniMaxService:
                     )
                     raise MiniMaxError(error_msg, response.status_code)
 
-                # 获取下载URL
-                download_url = (
-                    data.get("download_url")
-                    or data.get("file_url")
-                    or data.get("url")
-                )
+                # 按照官方文档标准格式获取下载URL: response['file']['download_url']
+                download_url = None
+                if "file" in data and "download_url" in data["file"]:
+                    download_url = data["file"]["download_url"]
 
                 if download_url:
-                    logger.info(f"文件下载链接获取成功: {file_id}")
+                    logger.info(
+                        f"文件下载链接获取成功: {file_id} -> {download_url}"
+                    )
                     return download_url
                 else:
                     logger.error(
-                        f"文件下载链接获取失败，响应中无下载URL: {data}"
+                        f"文件下载链接获取失败，期望格式为data['file']['download_url']，"
+                        f"实际响应: {data}"
                     )
                     raise MiniMaxError("无法获取文件下载链接")
 
@@ -782,20 +752,18 @@ class MiniMaxService:
                 status_data = await self.query_task_status(task_id)
                 status = status_data.get("status")
 
-                if status == "success":
+                if status == "Success":
                     logger.info(f"任务完成: {task_id}")
                     return status_data
-                elif status == "failed":
+                elif status == "Fail":
                     error_msg = f"任务失败: {task_id}"
-                    if status_data.get("error_message"):
-                        error_msg += f" - {status_data['error_message']}"
+                    base_resp = status_data.get("base_resp", {})
+                    if base_resp.get("status_msg"):
+                        error_msg += f" - {base_resp['status_msg']}"
                     logger.error(error_msg)
                     raise MiniMaxError(error_msg)
-                elif status in ["queueing", "processing"]:
-                    progress = status_data.get("progress", 0)
-                    logger.info(
-                        f"任务进行中: {task_id} - {status} ({progress}%)"
-                    )
+                elif status in ["Preparing", "Queueing", "Processing"]:
+                    logger.info(f"任务进行中: {task_id} - {status}")
 
                     # 🔥 智能轮询策略 - 根据等待时间调整轮询间隔
                     elapsed_time = time.time() - start_time

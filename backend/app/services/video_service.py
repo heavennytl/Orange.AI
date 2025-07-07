@@ -279,29 +279,34 @@ class VideoService:
                 str(minimax_task_id)
             )
 
+            # 按照官方文档使用标准状态：Preparing、Queueing、Processing、Success、Fail
             status = status_result.get("status", "unknown")
 
-            if status == "success":
+            if status == "Success":
                 # 任务成功，下载视频
                 setattr(task, "status", TaskStatus.SUCCESS)
-                setattr(task, "video_url", status_result.get("video_url"))
                 setattr(task, "file_id", status_result.get("file_id"))
                 setattr(task, "completed_at", datetime.now(timezone.utc))
 
                 # 异步下载和存储视频
                 await self.download_and_store_video(db, task)
 
-            elif status == "queueing":
+            elif status == "Queueing":
                 # 仍在排队
                 setattr(task, "status", TaskStatus.QUEUEING)
 
-            elif status == "processing":
+            elif status == "Processing":
                 # 正在处理
                 setattr(task, "status", TaskStatus.PROCESSING)
 
-            elif status == "failed":
-                # 任务失败
-                error_msg = status_result.get("message", "MiniMax处理失败")
+            elif status == "Preparing":
+                # 准备中
+                setattr(task, "status", TaskStatus.PREPARING)
+
+            elif status == "Fail":
+                # 任务失败 - 从base_resp获取错误信息
+                base_resp = status_result.get("base_resp", {})
+                error_msg = base_resp.get("status_msg", "MiniMax处理失败")
                 await self._handle_task_failure(db, task, error_msg)
 
             setattr(task, "updated_at", datetime.now(timezone.utc))

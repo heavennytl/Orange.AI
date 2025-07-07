@@ -174,16 +174,29 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
         user_id = getattr(task, "user_id", None)
         task_id = getattr(task, "id", None)
         credits_consumed = getattr(task, "credits_consumed", 0)
+        credits_refunded = getattr(task, "credits_refunded", 0)
 
         if not user_id or credits_consumed <= 0:
             return
+
+        # 🔥 防止重复退还 - 检查是否已经退还过积分
+        if credits_refunded >= credits_consumed:
+            logger.warning(
+                f"积分已退还，跳过重复退还: user_id={user_id}, "
+                f"task_id={task_id}, refunded={credits_refunded}, "
+                f"consumed={credits_consumed}"
+            )
+            return
+
+        # 计算需要退还的积分（防止部分退还后的重复）
+        remaining_to_refund = credits_consumed - credits_refunded
 
         # 使用新的订阅服务退还配额
         subscription_service = SubscriptionService(db)
 
         success = subscription_service.refund_quota(
             user_id=user_id,
-            credits=credits_consumed,
+            credits=remaining_to_refund,
             reason="任务失败自动退还",
             task_id=task_id,
         )
@@ -195,7 +208,7 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
 
             logger.info(
                 f"积分退还成功: user_id={user_id}, "
-                f"task_id={task_id}, amount={credits_consumed}"
+                f"task_id={task_id}, amount={remaining_to_refund}"
             )
         else:
             logger.error(f"积分退还失败: user_id={user_id}, task_id={task_id}")
@@ -245,11 +258,15 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
             # 更新状态
             setattr(task, "status", new_status)
 
-            if new_status == TaskStatus.SUCCESS:
+            # 按照官方文档使用标准状态：Preparing、Queueing、Processing、Success、Fail
+            api_status = status_result.get("status", "unknown")
+
+            if api_status == "Success":
                 # 任务成功，处理结果
                 file_id = status_result.get("file_id")
                 if file_id:
                     task.file_id = file_id
+                setattr(task, "status", TaskStatus.SUCCESS)
                 setattr(task, "completed_at", datetime.now())
                 db.commit()
 
@@ -264,9 +281,11 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                     "file_id": file_id,
                 }
 
-            elif new_status == TaskStatus.FAIL:
-                # 任务失败
-                error_msg = status_result.get("error_message", "生成失败")
+            elif api_status == "Fail":
+                # 任务失败 - 从base_resp获取错误信息
+                base_resp = status_result.get("base_resp", {})
+                error_msg = base_resp.get("status_msg", "生成失败")
+                setattr(task, "status", TaskStatus.FAIL)
                 setattr(task, "error_message", error_msg)
                 setattr(task, "completed_at", datetime.now())
                 db.commit()
@@ -280,6 +299,18 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                     logger.error(f"退还积分失败: {refund_error}")
 
                 return {"error": error_msg}
+
+            elif api_status == "Queueing":
+                # 排队中
+                setattr(task, "status", TaskStatus.QUEUEING)
+
+            elif api_status == "Processing":
+                # 处理中
+                setattr(task, "status", TaskStatus.PROCESSING)
+
+            elif api_status == "Preparing":
+                # 准备中
+                setattr(task, "status", TaskStatus.PREPARING)
 
             else:
                 # 继续等待，安排下次轮询
@@ -416,6 +447,8 @@ def download_and_store_video(self, task_id: int):
             return {"error": "Missing file_id"}
 
         try:
+            logger.info(f"任务{task_id}开始下载视频文件, file_id: {file_id}")
+
             # 从MiniMax下载视频文件
             video_data = run_async(
                 minimax_service.download_video_file(file_id=file_id)

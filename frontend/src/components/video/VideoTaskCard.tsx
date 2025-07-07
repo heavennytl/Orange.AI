@@ -52,21 +52,21 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
           color: 'processing', 
           icon: <LoadingOutlined spin />, 
           text: t('Generating'), 
-          progress: 60 
+          progress: 75  // 生成中显示75%
         };
       case 'Queueing':
         return { 
           color: 'default', 
           icon: <ClockCircleOutlined />, 
           text: t('Queued'), 
-          progress: 20 
+          progress: 30   // 排队中显示30%
         };
       case 'Preparing':
         return { 
           color: 'processing', 
           icon: <LoadingOutlined spin />, 
           text: t('Preparing'), 
-          progress: 10 
+          progress: 15   // 准备中显示15%
         };
       case 'Fail':
         return { 
@@ -88,7 +88,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
   const statusInfo = getStatusInfo(task.status);
   const isCompleted = task.status === 'Success';
   const isFailed = task.status === 'Fail';
-  const isProcessing = ['Processing', 'Queueing', 'Preparing'].includes(task.status);
+  const isProcessing = ['Preparing', 'Queueing', 'Processing'].includes(task.status);
 
   // 格式化创建时间
   const formatTime = (timeString: string) => {
@@ -198,11 +198,32 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
 
       {/* 进度条 */}
       {isProcessing && (
-        <Progress 
-          percent={statusInfo.progress} 
-          size="small" 
-          style={{ marginBottom: '12px' }}
-        />
+        <div style={{ marginBottom: '12px' }}>
+          <Progress 
+            percent={statusInfo.progress} 
+            size="small" 
+            strokeColor={{
+              '0%': '#FF8C00',
+              '100%': '#ff7a00',
+            }}
+            trailColor="rgba(255, 255, 255, 0.1)"
+            format={(percent) => `${statusInfo.text} ${percent}%`}
+          />
+          <div style={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            marginTop: '4px',
+            fontSize: '11px',
+            color: 'rgba(255, 255, 255, 0.6)'
+          }}>
+            <span>{statusInfo.text}</span>
+            <span>
+              {task.status === 'Processing' && 'Est. 2-3 min remaining'}
+              {task.status === 'Queueing' && 'Waiting in queue...'}
+              {task.status === 'Preparing' && 'Starting generation...'}
+            </span>
+          </div>
+        </div>
       )}
 
       {/* 提示词 */}

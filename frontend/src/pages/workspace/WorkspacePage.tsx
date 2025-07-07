@@ -97,12 +97,20 @@ const WorkspacePage: React.FC = () => {
   useEffect(() => {
     initializePage();
     
-    // 自动刷新任务状态
+    // 智能自动刷新任务状态
     let interval: ReturnType<typeof setInterval>;
     if (autoRefresh) {
+      // 根据是否有处理中的任务调整刷新频率
+      const hasProcessingTasks = tasks.some(task => 
+        ['Preparing', 'Queueing', 'Processing'].includes(task.status)
+      );
+      
+      // 有处理中任务时5秒刷新，否则30秒刷新
+      const refreshInterval = hasProcessingTasks ? 5000 : 30000;
+      
       interval = setInterval(() => {
         refreshTaskList();
-      }, 10000); // 每10秒刷新一次
+      }, refreshInterval);
     }
     
     return () => {
@@ -110,7 +118,7 @@ const WorkspacePage: React.FC = () => {
         clearInterval(interval);
       }
     };
-  }, [autoRefresh, initializePage, refreshTaskList]);
+  }, [autoRefresh, initializePage, refreshTaskList, tasks]);
 
   // 提交视频生成任务
   const handleVideoGeneration = async (formData: VideoGenerationFormData) => {
