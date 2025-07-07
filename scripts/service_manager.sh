@@ -374,8 +374,21 @@ build_frontend() {
         export NODE_ENV=production
         export CI=false
         
+        # 根据可用内存选择合适的构建模式
+        local build_command
+        if [ $available_mem -lt 800 ]; then
+            build_command="npm run build:micro"
+            print_info "使用超低内存构建模式 (200MB限制)"
+        elif [ $available_mem -lt 1200 ]; then
+            build_command="npm run build:low-mem"
+            print_info "使用低内存构建模式 (300MB限制)"
+        else
+            build_command="npm run build"
+            print_info "使用标准构建模式 (400MB限制)"
+        fi
+        
         # 执行构建命令
-        if npm run build; then
+        if $build_command; then
             print_success "前端构建完成"
             
             # 检查构建结果

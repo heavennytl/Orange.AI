@@ -10,6 +10,7 @@ import { authService } from './services/authService';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import WorkspacePage from './pages/workspace/WorkspacePage';
 import { LandingPage } from './pages/home/LandingPage';
 import ProfilePage from './pages/profile/ProfilePage';
@@ -104,6 +105,7 @@ function App() {
             <Route path="/auth/login" element={<LoginPage />} />
             <Route path="/auth/register" element={<RegisterPage />} />
             <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/auth/forgot-password" element={<ResetPasswordPage />} />
             <Route path="/workspace" element={<WorkspacePage />} />

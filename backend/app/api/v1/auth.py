@@ -126,6 +126,16 @@ def login(user_data: UserLogin, db: Session = Depends(get_db)):
             status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive user"
         )
 
+    # 检查邮箱验证状态
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "Email not verified. Please check your email and click the "
+                "verification link."
+            ),
+        )
+
     # 创建令牌
     access_token = AuthService.create_access_token(data={"sub": str(user.id)})
     refresh_token = AuthService.create_refresh_token(

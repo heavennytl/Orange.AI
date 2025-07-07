@@ -24,7 +24,14 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
       });
       message.success(t('auth.loginSuccess'));
     } catch (error: any) {
-      message.error(error.message || t('errors.loginFailed'));
+      // 检查是否是邮箱未验证错误
+      const errorMessage = error.response?.data?.detail || error.message || t('errors.loginFailed');
+      
+      if (errorMessage.includes('Email not verified') || errorMessage.includes('邮箱未验证')) {
+        message.error('邮箱未验证。请检查您的邮箱并点击验证链接。', 8);
+      } else {
+        message.error(errorMessage);
+      }
     }
   };
 
