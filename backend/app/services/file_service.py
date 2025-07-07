@@ -5,6 +5,7 @@ import subprocess
 import tempfile
 import mimetypes
 import hashlib
+import time
 from typing import Optional, Tuple, Dict, Any
 from datetime import datetime
 
@@ -45,6 +46,8 @@ class OSSService:
         self.bucket = oss2.Bucket(
             auth, settings.ALIYUN_OSS_ENDPOINT, settings.ALIYUN_OSS_BUCKET
         )
+        # 签名URL缓存: {cache_key: (url, expiry_time)}
+        self._url_cache: Dict[str, Tuple[str, float]] = {}
 
     def upload_file(
         self, key: str, data: bytes, content_type: Optional[str] = None
@@ -80,7 +83,7 @@ class OSSService:
             raise FileServiceError(f"文件上传失败: {str(e)}")
 
     def generate_signed_url(self, key: str, expires: int = 86400) -> str:
-        """生成签名访问URL
+        """生成签名访问URL（带缓存优化）
 
         Args:
             key: OSS存储键
@@ -90,11 +93,73 @@ class OSSService:
             签名URL
         """
         try:
+            # 生成缓存键
+            cache_key = f"{key}:{expires}"
+            current_time = time.time()
+
+            # 检查缓存是否有效
+            if cache_key in self._url_cache:
+                cached_url, expiry_time = self._url_cache[cache_key]
+                # 如果缓存未过期且还有至少5分钟有效期，则使用缓存
+                if expiry_time > current_time + 300:  # 留5分钟缓冲时间
+                    logger.debug(f"使用缓存的签名URL: {key}")
+                    return cached_url
+                else:
+                    # 缓存已过期，删除
+                    del self._url_cache[cache_key]
+
+            # 生成新的签名URL
             url = self.bucket.sign_url("GET", key, expires)
+
+            # 缓存URL（缓存时间为实际过期时间的90%）
+            cache_expiry = current_time + (expires * 0.9)
+            self._url_cache[cache_key] = (url, cache_expiry)
+
+            # 清理过期缓存（避免内存泄漏）
+            self._cleanup_expired_cache()
+
+            logger.debug(f"生成新的签名URL并缓存: {key}")
             return url
+
         except Exception as e:
             logger.error(f"生成签名URL失败: {e}")
             raise FileServiceError(f"生成访问链接失败: {str(e)}")
+
+    def _cleanup_expired_cache(self) -> None:
+        """清理过期的缓存条目"""
+        current_time = time.time()
+        expired_keys = []
+
+        for cache_key, (_, expiry_time) in self._url_cache.items():
+            if expiry_time <= current_time:
+                expired_keys.append(cache_key)
+
+        for key in expired_keys:
+            del self._url_cache[key]
+
+        if expired_keys:
+            logger.debug(f"清理了 {len(expired_keys)} 个过期缓存条目")
+
+    def get_cache_stats(self) -> Dict[str, Any]:
+        """获取缓存统计信息"""
+        current_time = time.time()
+        total_entries = len(self._url_cache)
+        expired_entries = 0
+
+        for _, (_, expiry_time) in self._url_cache.items():
+            if expiry_time <= current_time:
+                expired_entries += 1
+
+        efficiency = (
+            (total_entries - expired_entries) / max(total_entries, 1)
+        ) * 100
+
+        return {
+            "total_entries": total_entries,
+            "active_entries": total_entries - expired_entries,
+            "expired_entries": expired_entries,
+            "cache_efficiency": f"{efficiency:.1f}%",
+        }
 
     def delete_file(self, key: str) -> bool:
         """删除OSS文件
@@ -657,7 +722,7 @@ class FileService:
         self,
         input_path: str,
         output_path: str,
-        watermark_text: str = "Orange AI",
+        watermark_text: str = "Orange.ai",
     ) -> str:
         """为视频添加水印
 
@@ -892,7 +957,7 @@ class FileService:
 
             # 添加水印
             self.add_watermark_to_video(
-                input_video_path, output_path, "Orange.ai Free"
+                input_video_path, output_path, "Orange.ai"
             )
 
             # 上传到OSS (水印版本)

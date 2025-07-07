@@ -201,8 +201,14 @@ class VideoService:
             是否提交成功
         """
         try:
-            # 安全获取任务属性
-            task_type = str(getattr(task, "task_type", "text_to_video"))
+            # 安全获取任务属性 - 正确处理枚举类型
+            task_type_raw = getattr(task, "task_type", "text_to_video")
+            from app.models.video_task import TaskType
+
+            if isinstance(task_type_raw, TaskType):
+                task_type = task_type_raw.value
+            else:
+                task_type = str(task_type_raw)
             prompt = str(getattr(task, "prompt", ""))
             model = str(getattr(task, "model", "MiniMax-Hailuo-02"))
             duration = int(getattr(task, "duration", 6))
