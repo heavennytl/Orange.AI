@@ -237,4 +237,83 @@ sudo ./scripts/service_manager.sh restart all
 alias oa-status="cd /var/www/OrangeAI && ./scripts/service_manager.sh status"
 alias oa-health="cd /var/www/OrangeAI && ./scripts/service_manager.sh health"
 alias oa-logs="cd /var/www/OrangeAI && ./scripts/service_manager.sh logs"
-``` 
+```
+
+# 脚本使用说明
+
+## sync_failed_videos.py - 重新同步失败的视频任务
+
+### 功能描述
+该脚本用于重新同步因下载存储失败的视频任务。脚本会：
+1. 查找状态为FAIL且有file_id的视频任务
+2. 从MiniMax获取文件下载链接
+3. 下载视频文件并生成缩略图
+4. 上传到OSS存储
+5. 更新数据库记录
+
+### 使用方法
+
+#### 1. 查看需要同步的任务（预览模式）
+```bash
+cd /var/www/OrangeAI/scripts
+python3 sync_failed_videos.py --dry-run
+```
+
+#### 2. 同步所有失败任务
+```bash
+cd /var/www/OrangeAI/scripts
+python3 sync_failed_videos.py
+```
+
+#### 3. 同步指定任务ID
+```bash
+cd /var/www/OrangeAI/scripts
+python3 sync_failed_videos.py --task-ids 1 2
+```
+
+#### 4. 查看指定任务ID（预览模式）
+```bash
+cd /var/www/OrangeAI/scripts
+python3 sync_failed_videos.py --task-ids 1 2 --dry-run
+```
+
+### 参数说明
+
+- `--task-ids`: 指定要同步的任务ID列表，不指定则同步所有失败任务
+- `--dry-run`: 仅显示将要同步的任务，不执行实际同步
+
+### 示例
+
+针对您提供的失败任务（ID为1和2），可以使用以下命令：
+
+```bash
+# 预览要同步的任务
+python3 sync_failed_videos.py --task-ids 1 2 --dry-run
+
+# 执行同步
+python3 sync_failed_videos.py --task-ids 1 2
+```
+
+### 注意事项
+
+1. 脚本会自动检查数据库连接
+2. 只会处理有file_id的失败任务（说明MiniMax生成成功，只是下载失败）
+3. 脚本会创建或更新VideoFile记录
+4. 成功同步后，任务状态会更新为SUCCESS
+5. 如果任务已存在VideoFile记录，会更新现有记录
+
+### 脚本执行权限
+
+如果脚本没有执行权限，请先添加：
+```bash
+chmod +x sync_failed_videos.py
+```
+
+### 日志输出
+
+脚本会输出详细的日志信息，包括：
+- 任务查找结果
+- 下载链接获取状态
+- 文件处理进度
+- 数据库更新结果
+- 最终同步统计 
