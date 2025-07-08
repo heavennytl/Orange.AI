@@ -208,10 +208,10 @@
 }
 
 .queue-title-text {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
   color: white;
-  margin-right: 16px;
+  margin-left: 12px;
 }
 
 .queue-stats {

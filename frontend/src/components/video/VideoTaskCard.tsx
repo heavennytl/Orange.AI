@@ -1,14 +1,14 @@
-import React from 'react';
-import { Card, Button, Progress, Tag, Typography, Space, Image, Tooltip, Divider } from 'antd';
+import React, { useState } from 'react';
+import { Button, Tag, Typography, Tooltip, Popover } from 'antd';
 import { 
   PlayCircleOutlined, 
   DownloadOutlined, 
-  ReloadOutlined,
-  ClockCircleOutlined,
+  InfoCircleOutlined,
+  FullscreenOutlined,
   CheckCircleOutlined,
   ExclamationCircleOutlined,
   LoadingOutlined,
-  EyeOutlined
+  ClockCircleOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { VideoTask } from '../../types/video';
@@ -36,51 +36,46 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
   className
 }) => {
   const { t } = useTranslation();
+  const [isHovering, setIsHovering] = useState(false);
 
-  // 获取状态颜色和图标
+  // 获取状态信息
   const getStatusInfo = (status: string) => {
     switch (status) {
       case 'Success':
         return { 
           color: 'success', 
           icon: <CheckCircleOutlined />, 
-          text: t('Completed'), 
-          progress: 100 
+          text: t('Completed')
         };
       case 'Processing':
         return { 
           color: 'processing', 
           icon: <LoadingOutlined spin />, 
-          text: t('Generating'), 
-          progress: 75  // 生成中显示75%
+          text: t('Generating')
         };
       case 'Queueing':
         return { 
           color: 'default', 
           icon: <ClockCircleOutlined />, 
-          text: t('Queued'), 
-          progress: 30   // 排队中显示30%
+          text: t('Queued')
         };
       case 'Preparing':
         return { 
           color: 'processing', 
           icon: <LoadingOutlined spin />, 
-          text: t('Preparing'), 
-          progress: 15   // 准备中显示15%
+          text: t('Preparing')
         };
       case 'Fail':
         return { 
           color: 'error', 
           icon: <ExclamationCircleOutlined />, 
-          text: t('Failed'), 
-          progress: 0 
+          text: t('Failed')
         };
       default:
         return { 
           color: 'default', 
           icon: <ClockCircleOutlined />, 
-          text: t('Unknown'), 
-          progress: 0 
+          text: t('Unknown')
         };
     }
   };
@@ -90,7 +85,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
   const isFailed = task.status === 'Fail';
   const isProcessing = ['Preparing', 'Queueing', 'Processing'].includes(task.status);
 
-  // 格式化创建时间
+  // 格式化时间
   const formatTime = (timeString: string) => {
     return new Date(timeString).toLocaleString();
   };
@@ -101,209 +96,250 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
     return movements.slice(0, 3).join(', ') + (movements.length > 3 ? '...' : '');
   };
 
-  // 获取状态对应的CSS类名
-  const getStatusClassName = (status: string) => {
-    const statusMap: Record<string, string> = {
-      'Success': 'status-success',
-      'Processing': 'status-processing',
-      'Queueing': 'status-queuing',
-      'Preparing': 'status-processing',
-      'Fail': 'status-failed'
-    };
-    return statusMap[status] || '';
-  };
+  // 详细信息内容
+  const infoContent = (
+    <div style={{ maxWidth: '300px', padding: '8px 0' }}>
+      <div style={{ marginBottom: '12px' }}>
+        <Text strong style={{ color: '#FF8C00', fontSize: '14px' }}>
+          {t('Task Details')}
+        </Text>
+      </div>
+      
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '12px' }}>
+        <div>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Created')}</Text>
+          <div style={{ color: '#fff', fontSize: '12px' }}>{formatTime(task.created_at)}</div>
+        </div>
+        <div>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Model')}</Text>
+          <div style={{ color: '#fff', fontSize: '12px' }}>{task.model}</div>
+        </div>
+        <div>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Duration')}</Text>
+          <div style={{ color: '#fff', fontSize: '12px' }}>{task.duration}s</div>
+        </div>
+        <div>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Resolution')}</Text>
+          <div style={{ color: '#fff', fontSize: '12px' }}>{task.resolution}</div>
+        </div>
+      </div>
 
-  return (
-    <Card
-      className={`video-task-card ${getStatusClassName(task.status)} ${loading ? 'loading' : ''} ${className || ''}`}
-      size="small"
-      loading={loading}
-      hoverable
-      actions={[
-        // 预览按钮
-        <Tooltip title={t('Preview')} key="preview">
-          <Button 
-            type="text" 
-            icon={<EyeOutlined />}
-            onClick={() => onPreview?.(task)}
-            disabled={!isCompleted || !task.thumbnail_url}
-          />
-        </Tooltip>,
-        
-        // 播放按钮
-        <Tooltip title={t('Play')} key="play">
-          <Button 
-            type="text" 
-            icon={<PlayCircleOutlined />}
-            onClick={() => onPlay?.(task)}
-            disabled={!isCompleted || !task.video_url}
-          />
-        </Tooltip>,
-        
-        // 下载按钮
-        <Tooltip title={t('Download')} key="download">
-          <Button 
-            type="text" 
-            icon={<DownloadOutlined />}
-            onClick={() => onDownload?.(task)}
-            disabled={!isCompleted || !task.video_url}
-          />
-        </Tooltip>,
-        
-        // 刷新按钮（处理中状态）
-        isProcessing && (
-          <Tooltip title={t('Refresh Status')} key="refresh">
-            <Button 
-              type="text" 
-              icon={<ReloadOutlined />}
-              onClick={() => onRefresh?.(task)}
-            />
-          </Tooltip>
-        ),
-        
-      ].filter(Boolean)}
-    >
-      {/* 头部信息 */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '12px' }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-            <Tag color={statusInfo.color} icon={statusInfo.icon} className="task-status-tag">
-              {statusInfo.text}
-            </Tag>
-            <Text className="task-id-text">
-              ID: {task.id}
-            </Text>
+      {task.prompt && (
+        <div style={{ marginBottom: '12px' }}>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Prompt')}</Text>
+          <Paragraph 
+            ellipsis={{ rows: 3, expandable: false }}
+            style={{ margin: 0, color: '#fff', fontSize: '12px', lineHeight: '16px' }}
+          >
+            {task.prompt}
+          </Paragraph>
+        </div>
+      )}
+
+      {task.camera_movements && task.camera_movements.length > 0 && (
+        <div style={{ marginBottom: '12px' }}>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Camera Movements')}</Text>
+          <div style={{ color: '#fff', fontSize: '12px' }}>
+            {formatCameraMovements(task.camera_movements)}
           </div>
-          <Text className="task-time-text">
-            {formatTime(task.created_at)}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <Text style={{ color: '#888', fontSize: '12px' }}>{t('Credits')}: </Text>
+          <Text style={{ color: '#FF8C00', fontSize: '12px', fontWeight: 'bold' }}>
+            {task.credits_consumed}
           </Text>
         </div>
-        
-        {/* 缩略图 */}
-        {task.thumbnail_url && (
-          <div className="thumbnail-container">
-            <Image
-              src={task.thumbnail_url}
-              alt="Video thumbnail"
-              style={{ 
-                width: '60px', 
-                height: '40px', 
-                objectFit: 'cover'
+        <Tag 
+          color={statusInfo.color} 
+          icon={statusInfo.icon}
+          style={{ fontSize: '11px', margin: 0 }}
+        >
+          {statusInfo.text}
+        </Tag>
+      </div>
+
+      {isFailed && task.error_message && (
+        <div style={{ marginTop: '8px', padding: '8px', background: 'rgba(255, 77, 79, 0.1)', borderRadius: '4px' }}>
+          <Text style={{ color: '#ff4d4f', fontSize: '12px' }}>
+            {t('Error')}: {task.error_message}
+          </Text>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div
+      className={`video-task-card-container ${className || ''}`}
+      onMouseEnter={() => setIsHovering(true)}
+      onMouseLeave={() => setIsHovering(false)}
+      style={{
+        position: 'relative',
+        borderRadius: '12px',
+        overflow: 'hidden',
+        marginBottom: '16px',
+        background: 'rgba(255, 255, 255, 0.05)',
+        border: '1px solid rgba(255, 140, 0, 0.2)',
+        transition: 'all 0.3s ease'
+      }}
+    >
+      {/* 首帧图 */}
+      <div style={{ 
+        position: 'relative', 
+        aspectRatio: '16/9',
+        background: task.thumbnail_url 
+          ? `url(${task.thumbnail_url}) center/cover` 
+          : 'linear-gradient(135deg, #1a1a1a, #333)',
+        borderRadius: '12px',
+        overflow: 'hidden'
+      }}>
+        {/* 处理中的状态覆盖层 */}
+        {isProcessing && (
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'column',
+            gap: '8px'
+          }}>
+            <LoadingOutlined style={{ fontSize: '32px', color: '#FF8C00' }} />
+            <Text style={{ color: '#fff', fontSize: '14px' }}>{statusInfo.text}</Text>
+          </div>
+        )}
+
+        {/* 失败状态覆盖层 */}
+        {isFailed && (
+          <div style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(255, 77, 79, 0.2)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexDirection: 'column',
+            gap: '8px'
+          }}>
+            <ExclamationCircleOutlined style={{ fontSize: '32px', color: '#ff4d4f' }} />
+            <Text style={{ color: '#ff4d4f', fontSize: '14px' }}>{statusInfo.text}</Text>
+          </div>
+        )}
+
+        {/* 播放按钮（仅成功状态显示） */}
+        {isCompleted && (
+          <div style={{
+            position: 'absolute',
+            top: '50%',
+            left: '50%',
+            transform: 'translate(-50%, -50%)',
+            opacity: isHovering ? 1 : 0.8,
+            transition: 'all 0.3s ease'
+          }}>
+            <Button
+              type="primary"
+              shape="circle"
+              size="large"
+              icon={<PlayCircleOutlined />}
+              onClick={() => onPlay?.(task)}
+              style={{
+                width: '60px',
+                height: '60px',
+                fontSize: '24px',
+                backgroundColor: 'rgba(255, 140, 0, 0.9)',
+                borderColor: '#FF8C00',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.3)'
               }}
-              preview={false}
             />
           </div>
         )}
-      </div>
 
-      {/* 进度条 */}
-      {isProcessing && (
-        <div style={{ marginBottom: '12px' }}>
-          <Progress 
-            percent={statusInfo.progress} 
-            size="small" 
-            strokeColor={{
-              '0%': '#FF8C00',
-              '100%': '#ff7a00',
-            }}
-            trailColor="rgba(255, 255, 255, 0.1)"
-            format={(percent) => `${statusInfo.text} ${percent}%`}
-          />
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            marginTop: '4px',
-            fontSize: '11px',
-            color: 'rgba(255, 255, 255, 0.6)'
+        {/* 播放控件（hover时显示） */}
+        {isCompleted && isHovering && (
+          <div style={{
+            position: 'absolute',
+            bottom: '8px',
+            right: '8px',
+            display: 'flex',
+            gap: '8px',
+            opacity: isHovering ? 1 : 0,
+            transition: 'opacity 0.3s ease'
           }}>
-            <span>{statusInfo.text}</span>
-            <span>
-              {task.status === 'Processing' && 'Est. 2-3 min remaining'}
-              {task.status === 'Queueing' && 'Waiting in queue...'}
-              {task.status === 'Preparing' && 'Starting generation...'}
-            </span>
+            <Tooltip title={t('Fullscreen')}>
+              <Button
+                type="text"
+                size="small"
+                icon={<FullscreenOutlined />}
+                onClick={() => onPlay?.(task)}
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                  color: 'white',
+                  border: 'none'
+                }}
+              />
+            </Tooltip>
+            <Tooltip title={t('Download')}>
+              <Button
+                type="text"
+                size="small"
+                icon={<DownloadOutlined />}
+                onClick={() => onDownload?.(task)}
+                style={{
+                  backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                  color: 'white',
+                  border: 'none'
+                }}
+              />
+            </Tooltip>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* 提示词 */}
-      <div style={{ marginBottom: '12px' }}>
-        <div className="prompt-title">
-          {t('Prompt')}:
-        </div>
-        <Paragraph 
-          ellipsis={{ rows: 2, expandable: true }}
-          style={{ margin: 0 }}
+        {/* 信息icon（右上角） */}
+        <Popover 
+          content={infoContent}
+          title={null}
+          trigger="hover"
+          placement="left"
+          overlayStyle={{
+            backgroundColor: 'rgba(26, 26, 26, 0.95)',
+            backdropFilter: 'blur(10px)'
+          }}
+          overlayInnerStyle={{
+            backgroundColor: 'rgba(26, 26, 26, 0.95)',
+            color: 'white'
+          }}
         >
-          {task.prompt || t('No prompt')}
-        </Paragraph>
+          <Button
+            type="text"
+            size="small"
+            icon={<InfoCircleOutlined />}
+            style={{
+              position: 'absolute',
+              top: '8px',
+              right: '8px',
+              backgroundColor: 'rgba(0, 0, 0, 0.6)',
+              color: 'white',
+              border: 'none',
+              opacity: isHovering ? 1 : 0.7,
+              transition: 'opacity 0.3s ease'
+            }}
+          />
+        </Popover>
       </div>
-
-      <Divider />
-
-      {/* 参数信息 */}
-      <div className="task-params-grid">
-        <div className="param-item">
-          <span className="param-label">{t('Model')}</span>
-          <span className="param-value">{task.model}</span>
-        </div>
-        <div className="param-item">
-          <span className="param-label">{t('Duration')}</span>
-          <span className="param-value">{task.duration}s</span>
-        </div>
-        <div className="param-item">
-          <span className="param-label">{t('Resolution')}</span>
-          <span className="param-value">{task.resolution}</span>
-        </div>
-        <div className="param-item">
-          <span className="param-label">{t('Type')}</span>
-          <span className="param-value">{task.task_type === 'text_to_video' ? t('Text to Video') : t('Image to Video')}</span>
-        </div>
-      </div>
-
-      {/* 运镜信息 */}
-      {task.camera_movements && task.camera_movements.length > 0 && (
-        <div className="camera-movements-info">
-          <span className="camera-movements-label">
-            {t('Camera')}: 
-          </span>
-          <span className="camera-movements-value">
-            {formatCameraMovements(task.camera_movements)}
-          </span>
-        </div>
-      )}
-
-      {/* 积分信息 */}
-      <div className="credits-info">
-        <Space size="small">
-          <span className="credits-label">
-            {t('Credits Used')}: 
-          </span>
-          <span className="credits-consumed">
-            {task.credits_consumed}
-          </span>
-          {task.credits_refunded > 0 && (
-            <>
-              <span className="credits-label">
-                {t('Refunded')}: 
-              </span>
-              <span className="credits-refunded">
-                {task.credits_refunded}
-              </span>
-            </>
-          )}
-        </Space>
-      </div>
-
-      {/* 错误信息 */}
-      {isFailed && task.error_message && (
-        <div className="error-info">
-          <span className="error-text">
-            {t('Error')}: {task.error_message}
-          </span>
-        </div>
-      )}
-    </Card>
+    </div>
   );
 };
 

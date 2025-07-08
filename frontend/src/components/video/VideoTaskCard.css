@@ -1,243 +1,12 @@
-/* VideoTaskCard 深色主题样式优化 */
+/* VideoTaskCard 简化版样式 */
 
-.video-task-card {
-  background: rgba(30, 30, 30, 0.9) !important;
-  border: 1px solid rgba(255, 140, 0, 0.2) !important;
-  border-radius: 12px !important;
-  backdrop-filter: blur(10px);
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-}
-
-.video-task-card:hover {
-  border-color: rgba(255, 140, 0, 0.4) !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4), 0 0 20px rgba(255, 140, 0, 0.1);
-  transform: translateY(-2px);
-}
-
-.video-task-card .ant-card-body {
-  background: transparent !important;
-  padding: 16px !important;
-}
-
-.video-task-card .ant-card-actions {
-  background: rgba(20, 20, 20, 0.8) !important;
-  border-top: 1px solid rgba(255, 140, 0, 0.2) !important;
-  backdrop-filter: blur(5px);
-}
-
-.video-task-card .ant-card-actions > li {
-  border-right: 1px solid rgba(255, 140, 0, 0.1) !important;
-}
-
-.video-task-card .ant-card-actions > li:last-child {
-  border-right: none !important;
-}
-
-/* 任务状态标签优化 */
-.task-status-tag {
-  font-weight: 600 !important;
-  font-size: 12px !important;
-  padding: 4px 8px !important;
-  border-radius: 6px !important;
-  display: flex !important;
-  align-items: center !important;
-  gap: 4px !important;
-}
-
-/* 任务ID和时间 */
-.task-id-text {
-  color: rgba(255, 255, 255, 0.8) !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-}
-
-.task-time-text {
-  color: rgba(255, 255, 255, 0.6) !important;
-  font-size: 11px !important;
-}
-
-/* 提示词标题 */
-.prompt-title {
-  color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  margin-bottom: 6px !important;
-}
-
-/* 提示词内容 */
-.video-task-card .ant-typography {
-  color: rgba(255, 255, 255, 0.8) !important;
-}
-
-.video-task-card .ant-typography p {
-  color: rgba(255, 255, 255, 0.8) !important;
-  font-size: 12px !important;
-  line-height: 1.5 !important;
-  margin: 0 !important;
-}
-
-/* 参数信息区域 */
-.task-params-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  font-size: 12px;
-  background: rgba(15, 15, 15, 0.6);
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 140, 0, 0.1);
-}
-
-.param-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.param-label {
-  color: rgba(255, 255, 255, 0.6) !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-}
-
-.param-value {
-  color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-}
-
-/* 运镜信息 */
-.camera-movements-info {
-  margin-top: 8px;
-  padding: 8px 12px;
-  background: rgba(255, 140, 0, 0.1);
-  border-radius: 6px;
-  border-left: 3px solid #FF8C00;
-}
-
-.camera-movements-label {
-  color: rgba(255, 255, 255, 0.6) !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-}
-
-.camera-movements-value {
-  color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 12px !important;
-  font-weight: 500 !important;
-}
-
-/* 积分信息区域 */
-.credits-info {
-  margin-top: 12px;
-  padding: 10px 12px;
-  background: rgba(15, 15, 15, 0.8) !important;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 140, 0, 0.2);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  backdrop-filter: blur(5px);
-}
-
-.credits-consumed {
-  color: rgba(255, 140, 0, 0.9) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-}
-
-.credits-refunded {
-  color: rgba(82, 196, 26, 0.9) !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
-}
-
-.credits-label {
-  color: rgba(255, 255, 255, 0.7) !important;
-  font-size: 11px !important;
-}
-
-/* 错误信息 */
-.error-info {
-  margin-top: 12px;
-  padding: 10px 12px;
-  background: rgba(255, 77, 79, 0.1) !important;
-  border-radius: 6px;
-  border-left: 3px solid #ff4d4f;
-  backdrop-filter: blur(5px);
-}
-
-.error-text {
-  color: rgba(255, 255, 255, 0.9) !important;
-  font-size: 11px !important;
-  line-height: 1.4 !important;
-}
-
-/* 进度条优化 */
-.video-task-card .ant-progress-bg {
-  background: linear-gradient(90deg, #FF8C00, #ff7a00) !important;
-}
-
-.video-task-card .ant-progress-outer {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 6px !important;
-}
-
-.video-task-card .ant-progress-inner {
-  background: rgba(255, 255, 255, 0.1) !important;
-  border-radius: 6px !important;
-}
-
-/* 分割线 */
-.video-task-card .ant-divider {
-  border-color: rgba(255, 140, 0, 0.2) !important;
-  margin: 12px 0 !important;
-}
-
-/* 缩略图容器 */
-.thumbnail-container {
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 140, 0, 0.2);
+.video-task-card-container {
   transition: all 0.3s ease;
 }
 
-.thumbnail-container:hover {
-  border-color: rgba(255, 140, 0, 0.4);
-  box-shadow: 0 0 10px rgba(255, 140, 0, 0.2);
-}
-
-/* 操作按钮优化 */
-.video-task-card .ant-card-actions .ant-btn {
-  color: rgba(255, 255, 255, 0.8) !important;
-  border: none !important;
-  background: transparent !important;
-  transition: all 0.3s ease;
-}
-
-.video-task-card .ant-card-actions .ant-btn:hover:not(:disabled) {
-  color: #FF8C00 !important;
-  background: rgba(255, 140, 0, 0.1) !important;
-  transform: scale(1.1);
-}
-
-.video-task-card .ant-card-actions .ant-btn:disabled {
-  color: rgba(255, 255, 255, 0.3) !important;
-}
-
-/* 响应式优化 */
-@media (max-width: 768px) {
-  .task-params-grid {
-    grid-template-columns: 1fr;
-    gap: 8px;
-  }
-  
-  .credits-info {
-    flex-direction: column;
-    gap: 6px;
-    align-items: flex-start;
-  }
+.video-task-card-container:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 32px rgba(255, 140, 0, 0.2);
 }
 
 /* 动画效果 */
@@ -252,41 +21,32 @@
   }
 }
 
-.video-task-card {
+.video-task-card-container {
   animation: taskCardAppear 0.4s ease-out;
 }
 
-/* 状态特定样式 */
-.video-task-card.status-success {
-  border-left: 4px solid #52c41a;
+/* Popover样式覆盖 */
+.ant-popover .ant-popover-inner {
+  background: rgba(26, 26, 26, 0.95) !important;
+  color: white !important;
+  border: 1px solid rgba(255, 140, 0, 0.3) !important;
+  border-radius: 8px !important;
+  backdrop-filter: blur(20px) !important;
 }
 
-.video-task-card.status-processing {
-  border-left: 4px solid #1890ff;
+.ant-popover .ant-popover-arrow {
+  display: none !important;
 }
 
-.video-task-card.status-failed {
-  border-left: 4px solid #ff4d4f;
+/* 响应式优化 */
+@media (max-width: 768px) {
+  .video-task-card-container {
+    margin-bottom: 12px;
+  }
 }
 
-.video-task-card.status-queuing {
-  border-left: 4px solid #faad14;
-}
-
-/* 加载状态 */
-.video-task-card.loading {
-  opacity: 0.7;
-  pointer-events: none;
-}
-
-.video-task-card.loading::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.3);
-  backdrop-filter: blur(2px);
-  border-radius: 12px;
+@media (max-width: 576px) {
+  .video-task-card-container {
+    margin-bottom: 8px;
+  }
 } 

@@ -74,7 +74,7 @@
 }
 
 .hero-title {
-  font-size: 4rem !important;
+  font-size: 4.8rem !important;
   font-weight: 800 !important;
   margin: 0 0 24px 0 !important;
   background: linear-gradient(135deg, #FF8C00, #ff7a00, #FFB84D);
@@ -86,7 +86,7 @@
 }
 
 .hero-subtitle {
-  font-size: 2.2rem !important;
+  font-size: 2.6rem !important;
   font-weight: 600 !important;
   color: white !important;
   margin: 0 0 24px 0 !important;
@@ -95,7 +95,7 @@
 }
 
 .hero-description {
-  font-size: 1.2rem !important;
+  font-size: 1.4rem !important;
   color: #cccccc !important;
   line-height: 1.6;
   margin-bottom: 48px !important;
@@ -263,7 +263,7 @@
 }
 
 .section-title {
-  font-size: 2.5rem !important;
+  font-size: 3rem !important;
   font-weight: 700 !important;
   color: white !important;
   margin-bottom: 16px !important;
@@ -274,7 +274,7 @@
 }
 
 .section-description {
-  font-size: 1.2rem !important;
+  font-size: 1.4rem !important;
   color: #cccccc !important;
   max-width: 600px;
   margin: 0 auto !important;
@@ -342,7 +342,7 @@
 }
 
 .feature-title {
-  font-size: 1.3rem !important;
+  font-size: 1.5rem !important;
   font-weight: 600 !important;
   color: white !important;
   margin-bottom: 16px !important;
@@ -353,6 +353,7 @@
   line-height: 1.6;
   margin: 0 !important;
   flex: 1;
+  font-size: 1.1rem !important;
 }
 
 /* Pricing Section */
@@ -627,15 +628,15 @@
   }
   
   .hero-title {
-    font-size: 3rem !important;
+    font-size: 3.6rem !important;
   }
   
   .hero-subtitle {
-    font-size: 1.8rem !important;
+    font-size: 2.2rem !important;
   }
   
   .hero-description {
-    font-size: 1.1rem !important;
+    font-size: 1.3rem !important;
   }
   
   .features-section,
@@ -645,11 +646,11 @@
   }
   
   .section-title {
-    font-size: 2rem !important;
+    font-size: 2.4rem !important;
   }
   
   .section-description {
-    font-size: 1.1rem !important;
+    font-size: 1.3rem !important;
   }
   
   .section-header {
@@ -670,15 +671,15 @@
   }
   
   .hero-title {
-    font-size: 2.5rem !important;
+    font-size: 3rem !important;
   }
   
   .hero-subtitle {
-    font-size: 1.5rem !important;
+    font-size: 1.8rem !important;
   }
   
   .hero-description {
-    font-size: 1rem !important;
+    font-size: 1.2rem !important;
   }
   
   .hero-actions {
@@ -709,7 +710,7 @@
   }
   
   .section-title {
-    font-size: 1.8rem !important;
+    font-size: 2.2rem !important;
   }
   
   .section-header {
@@ -740,11 +741,11 @@
 
 @media (max-width: 576px) {
   .hero-title {
-    font-size: 2rem !important;
+    font-size: 2.4rem !important;
   }
   
   .hero-subtitle {
-    font-size: 1.3rem !important;
+    font-size: 1.6rem !important;
   }
   
   .hero-badge {
@@ -773,11 +774,11 @@
   }
   
   .cta-title {
-    font-size: 1.6rem !important;
+    font-size: 1.9rem !important;
   }
   
   .cta-description {
-    font-size: 1rem !important;
+    font-size: 1.2rem !important;
   }
 }
 

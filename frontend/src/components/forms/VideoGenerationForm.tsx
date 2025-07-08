@@ -7,21 +7,15 @@ import {
   Typography, 
   Tabs, 
   Upload, 
-  Switch,
-  Slider,
-  Space,
   Tag,
   message,
   Row,
-  Col,
-  Badge
+  Col
 } from 'antd';
 import { 
   SendOutlined, 
-  PictureOutlined, 
   UploadOutlined,
-  SettingOutlined,
-  CreditCardOutlined
+  SettingOutlined
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { RcFile } from 'antd/es/upload';
@@ -29,7 +23,6 @@ import CameraMovementSelector from '../video/CameraMovementSelector';
 import { CameraMovement, formatCameraMovementsForPrompt } from '../../constants/cameraMovements';
 import CreditCalculator, { CreditCalculationResult } from '../../utils/creditCalculator';
 
-const { Title, Text } = Typography;
 const { TabPane } = Tabs;
 const { TextArea } = Input;
 const { Option } = Select;
@@ -70,20 +63,17 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   const [showCameraPanel, setShowCameraPanel] = useState<boolean>(false);
   const [originalMovements, setOriginalMovements] = useState<CameraMovement[]>([]);
   
-  // 🔥 动态积分计算状态
-  const [currentCreditCalculation, setCurrentCreditCalculation] = useState<CreditCalculationResult | null>(null);
+  // 积分计算状态
   const [calculatedCredits, setCalculatedCredits] = useState<number>(30); // 默认30积分
 
-  // 🔥 动态积分计算 - 监听参数变化
+  // 简化积分计算
   useEffect(() => {
-    const calculateCurrentCredits = () => {
-      if (!selectedModel) return;
-
-      const formValues = form.getFieldsValue();
-      const duration = formValues.duration || 6;
-      const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
-
+    if (selectedModel) {
       try {
+        const formValues = form.getFieldsValue();
+        const duration = formValues.duration || 6;
+        const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
+        
         const calculation = CreditCalculator.calculateCredits(
           selectedModel,
           duration,
@@ -91,34 +81,24 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           selectedMovements
         );
         
-        setCurrentCreditCalculation(calculation);
         setCalculatedCredits(calculation.credits);
-        
-        // 可选：显示警告信息
-        if (calculation.warning) {
-          console.warn('积分计算警告:', calculation.warning);
-        }
       } catch (error) {
         console.error('积分计算失败:', error);
-        setCalculatedCredits(30); // 使用默认值
+        setCalculatedCredits(30);
       }
-    };
+    }
+  }, [selectedModel, selectedMovements, form]);
 
-    // 添加小延迟确保表单值已更新
-    const timer = setTimeout(calculateCurrentCredits, 100);
-    return () => clearTimeout(timer);
-  }, [selectedModel, selectedMovements]); // 监听关键参数变化
-
-  // 🔥 监听表单字段变化触发积分重新计算
+  // 简化表单变化处理
   const handleFormChange = () => {
-    // 当表单值变化时触发积分重新计算
-    const timer = setTimeout(() => {
+    // 简单延迟重新计算
+    setTimeout(() => {
       if (selectedModel) {
-        const formValues = form.getFieldsValue();
-        const duration = formValues.duration || 6;
-        const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
-
         try {
+          const formValues = form.getFieldsValue();
+          const duration = formValues.duration || 6;
+          const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
+          
           const calculation = CreditCalculator.calculateCredits(
             selectedModel,
             duration,
@@ -126,22 +106,29 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             selectedMovements
           );
           
-          setCurrentCreditCalculation(calculation);
           setCalculatedCredits(calculation.credits);
         } catch (error) {
           console.error('积分计算失败:', error);
         }
       }
     }, 100);
-    
-    return () => clearTimeout(timer);
   };
 
   // 初始化默认模型
   useEffect(() => {
     if (!selectedModel) {
-      const filteredModels = getFilteredModels();
-      const defaultModel = filteredModels[0]?.name;
+      const models = activeTab === 'text_to_video' 
+        ? [
+            { name: 'MiniMax-Hailuo-02', supports_camera_movement: true, supports_text_to_video: true },
+            { name: 'T2V-01-Director', supports_camera_movement: true, supports_text_to_video: true }
+          ]
+        : [
+            { name: 'MiniMax-Hailuo-02', supports_camera_movement: true, supports_image_to_video: true },
+            { name: 'I2V-01-Director', supports_camera_movement: true, supports_image_to_video: true },
+            { name: 'I2V-01-live', supports_camera_movement: false, supports_image_to_video: true }
+          ];
+      
+      const defaultModel = models[0]?.name;
       
       if (defaultModel) {
         setSelectedModel(defaultModel);
@@ -547,13 +534,13 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           {/* 底部参数区域 */}
           <div style={{ marginTop: 'auto' }}>
             {/* 模型和参数设置 */}
-            <Row gutter={16} style={{ marginBottom: '16px' }}>
-              <Col span={8}>
-            <Form.Item
-              name="model"
-              rules={[{ required: true, message: t('Please select model') }]}
+            <Row gutter={16} style={{ marginBottom: '16px', alignItems: 'center' }}>
+              <Col span={9}>
+                <Form.Item
+                  name="model"
+                  rules={[{ required: true, message: t('Please select model') }]}
                   style={{ marginBottom: 0 }}
-            >
+                >
                   <Select 
                     value={selectedModel} 
                     onChange={handleModelChange}
@@ -561,65 +548,68 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                     placeholder="Select Model"
                     style={{
                       background: 'rgba(255, 255, 255, 0.05)',
+                      height: '40px'
                     }}
                   >
-                {filteredModels.map(model => (
-                  <Option key={model.name} value={model.name}>
+                    {filteredModels.map(model => (
+                      <Option key={model.name} value={model.name}>
                         <div style={{ display: 'flex', alignItems: 'center' }}>
                           <span>{model.name}</span>
-                                                     {model.name.includes('02') && (
-                             <Tag style={{ marginLeft: '8px', backgroundColor: '#FF8C00', color: 'white', fontSize: '12px', padding: '0 6px' }}>
-                               NEW
-                        </Tag>
-                      )}
-                    </div>
-                  </Option>
-                ))}
-              </Select>
-            </Form.Item>
-              </Col>
-
-                             <Col span={6}>
-                <Form.Item 
-                   name="resolution" 
-                  style={{ marginBottom: 0 }}
-                >
-                   <Select 
-                     size="large" 
-                     placeholder="Resolution"
-                     disabled={!isHailuo02Model()}
-                     onChange={handleResolutionChange}
-                   >
-                     {getAvailableResolutions().map(option => (
-                       <Option key={option.value} value={option.value}>
-                         {option.label}
-                       </Option>
-                     ))}
-                   </Select>
-                </Form.Item>
-               </Col>
-
-               <Col span={6}>
-                <Form.Item 
-                   name="duration" 
-                  style={{ marginBottom: 0 }}
-                >
-                   <Select 
-                     size="large" 
-                     placeholder="Duration"
-                     disabled={!isHailuo02Model()}
-                     onChange={handleDurationChange}
-                   >
-                     {getAvailableDurations().map(option => (
-                       <Option key={option.value} value={option.value}>
-                         {option.label}
-                       </Option>
-                     ))}
+                          {model.name.includes('02') && (
+                            <Tag style={{ marginLeft: '8px', backgroundColor: '#FF8C00', color: 'white', fontSize: '12px', padding: '0 6px' }}>
+                              NEW
+                            </Tag>
+                          )}
+                        </div>
+                      </Option>
+                    ))}
                   </Select>
                 </Form.Item>
-               </Col>
+              </Col>
+
+              <Col span={5}>
+                <Form.Item 
+                  name="resolution" 
+                  style={{ marginBottom: 0 }}
+                >
+                  <Select 
+                    size="large" 
+                    placeholder="Resolution"
+                    disabled={!isHailuo02Model()}
+                    onChange={handleResolutionChange}
+                    style={{ height: '40px' }}
+                  >
+                    {getAvailableResolutions().map(option => (
+                      <Option key={option.value} value={option.value}>
+                        {option.label}
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
+
+              <Col span={5}>
+                <Form.Item 
+                  name="duration" 
+                  style={{ marginBottom: 0 }}
+                >
+                  <Select 
+                    size="large" 
+                    placeholder="Duration"
+                    disabled={!isHailuo02Model()}
+                    onChange={handleDurationChange}
+                    style={{ height: '40px' }}
+                  >
+                    {getAvailableDurations().map(option => (
+                      <Option key={option.value} value={option.value}>
+                        {option.label}
+                      </Option>
+                    ))}
+                  </Select>
+                </Form.Item>
+              </Col>
               
-              <Col span={4}>
+              <Col span={5}>
                 <Button
                   type="text"
                   icon={<SettingOutlined />}
@@ -630,66 +620,21 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                     height: '40px',
                     color: selectedMovements.length > 0 ? '#FF8C00' : '#cccccc',
                     border: '1px solid ' + (selectedMovements.length > 0 ? '#FF8C00' : 'rgba(255, 255, 255, 0.1)'),
-                    background: selectedMovements.length > 0 ? 'rgba(255, 140, 0, 0.1)' : 'rgba(255, 255, 255, 0.05)'
+                    background: selectedMovements.length > 0 ? 'rgba(255, 140, 0, 0.1)' : 'rgba(255, 255, 255, 0.05)',
+                    borderRadius: '8px',
+                    fontSize: '12px'
                   }}
                 >
                   Camera Control
                   {selectedMovements.length > 0 && (
                     <span style={{ marginLeft: '4px' }}>({selectedMovements.length})</span>
                   )}
-            </Button>
+                </Button>
               </Col>
             </Row>
 
       {/* 生成按钮区域 */}
-             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-               <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                 {/* 🔥 动态积分显示 */}
-                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                   <CreditCardOutlined style={{ color: '#FF8C00', fontSize: '16px' }} />
-                   <Text style={{ color: '#cccccc' }}>Cost:</Text>
-                   <Badge 
-                     count={calculatedCredits} 
-                     style={{ 
-                       backgroundColor: currentCreditCalculation?.tier === 'premium' ? '#FF4D4F' : '#FF8C00',
-                       fontSize: '14px',
-                       fontWeight: 'bold'
-                     }} 
-                   />
-                   <Text style={{ fontSize: '12px', color: '#888' }}>
-                     {currentCreditCalculation?.tier === 'premium' ? 'Premium' : 'Standard'}
-                   </Text>
-                 </div>
-                 
-                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                   <Text style={{ color: '#cccccc' }}>Count:</Text>
-                   <Select 
-                     defaultValue={1} 
-                     size="small" 
-                     style={{ width: '60px' }}
-                     disabled
-                   >
-                     <Option value={1}>1</Option>
-                   </Select>
-                 </div>
-               </div>
-
-               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                 {/* 🔥 积分余额提示 */}
-                 <div style={{ textAlign: 'right' }}>
-                   <Text style={{ 
-                     color: userCredits >= calculatedCredits ? '#52c41a' : '#ff4d4f',
-                     fontSize: '12px'
-                   }}>
-                     Balance: {userCredits} credits
-                   </Text>
-                   {userCredits < calculatedCredits && (
-                     <div style={{ fontSize: '10px', color: '#ff4d4f' }}>
-                       Insufficient credits
-                     </div>
-                   )}
-                 </div>
-
+             <div style={{ display: 'flex', justifyContent: 'center', marginTop: '16px' }}>
                  <Button
                    type="primary"
                    size="large"
@@ -698,18 +643,18 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                    onClick={handleSubmit}
                    disabled={userCredits < calculatedCredits}
                    style={{ 
-                     height: '48px',
-                     padding: '0 32px',
+                     height: '56px',
+                     padding: '0 48px',
                      fontSize: '16px',
                      backgroundColor: userCredits >= calculatedCredits ? '#FF8C00' : '#666',
                      borderColor: userCredits >= calculatedCredits ? '#FF8C00' : '#666',
-                     borderRadius: '24px',
-                     fontWeight: 'bold'
+                     borderRadius: '28px',
+                     fontWeight: 'bold',
+                     minWidth: '240px'
                    }}
                  >
-                   {loading ? 'Generating...' : 'Generate'}
+                   {loading ? 'Generating...' : `Generate (${calculatedCredits} credits)`}
                  </Button>
-               </div>
              </div>
           </div>
         </Form>

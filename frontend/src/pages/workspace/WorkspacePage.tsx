@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Card, Typography, Button, message, Modal, Empty, Divider } from 'antd';
-import { ReloadOutlined, ThunderboltOutlined, VideoCameraOutlined, RocketOutlined } from '@ant-design/icons';
+import { Row, Col, Card, Typography, Button, message, Modal, Empty } from 'antd';
+import { VideoCameraOutlined, RocketOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import VideoGenerationForm, { VideoGenerationFormData } from '../../components/forms/VideoGenerationForm';
 import VideoTaskCard from '../../components/video/VideoTaskCard';
@@ -243,12 +243,7 @@ const WorkspacePage: React.FC = () => {
     }
   };
 
-  // 获取处理中的任务数量
-  const getProcessingTasksCount = () => {
-    return tasks.filter(task => 
-      ['Preparing', 'Queueing', 'Processing'].includes(task.status)
-    ).length;
-  };
+
 
   return (
     <PageLayout>
@@ -290,32 +285,8 @@ const WorkspacePage: React.FC = () => {
                   <div className="queue-header">
                     <div className="queue-title">
                       <VideoCameraOutlined className="card-icon" />
-                      <div>
-                        <span className="queue-title-text">{t('Task Queue')}</span>
-                        <div className="queue-stats">
-                          <Text className="queue-stat">
-                            {t('Total')}: <span className="stat-number">{tasks.length}</span>
-                          </Text>
-                          <Divider type="vertical" />
-                          <Text className="queue-stat">
-                            {t('Processing')}: <span className="stat-number processing">{getProcessingTasksCount()}</span>
-                          </Text>
-                        </div>
-                      </div>
+                      <span className="queue-title-text">{t('Task Queue')}</span>
                     </div>
-                    
-                    {queueInfo && (
-                      <div className="queue-info">
-                        <div className="queue-info-item">
-                          <Text className="queue-info-label">{t('Queue Length')}: </Text>
-                          <Text className="queue-info-value">{queueInfo.current_queue_length}</Text>
-                        </div>
-                        <div className="queue-info-item">
-                          <Text className="queue-info-label">{t('Estimated Wait')}: </Text>
-                          <Text className="queue-info-value">{queueInfo.estimated_wait_time}min</Text>
-                        </div>
-                      </div>
-                    )}
                   </div>
                 }
                 bodyStyle={{ 

@@ -40,26 +40,26 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   const features = [
     {
       icon: <PlayCircleOutlined className="feature-icon" />,
-      title: t('AI Video Generation'),
-      description: t('Based on MiniMax latest AI model, supports text-to-video and image-to-video'),
+      title: t('home.aiVideoGeneration'),
+      description: t('home.aiVideoDescription'),
       highlight: 'AI Powered'
     },
     {
       icon: <CameraOutlined className="feature-icon" />,
-      title: t('15 Camera Movements'),
-      description: t('Professional-grade camera control: push-pull zoom, left-right pan, up-down tilt'),
+      title: t('home.cameraMovements'),
+      description: t('home.cameraDescription'),
       highlight: 'Pro Cinematography'
     },
     {
       icon: <ThunderboltOutlined className="feature-icon" />,
-      title: t('HD Output'),
-      description: t('Supports 1080P HD video output, up to 10 seconds of amazing content'),
+      title: t('home.hdOutput'),
+      description: t('home.hdDescription'),
       highlight: '1080P'
     },
     {
       icon: <GlobalOutlined className="feature-icon" />,
-      title: t('Multi-language Support'),
-      description: t('English/Chinese interface switch, accessible for global users'),
+      title: t('home.multiLanguage'),
+      description: t('home.multiLanguageDescription'),
       highlight: 'Global'
     },
   ];
@@ -74,82 +74,82 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   const plans = [
     {
       name: 'Free',
-      title: t('Free Trial'),
+      title: t('home.freeTrial'),
       price: '$0',
-      period: t('Forever'),
+      period: t('home.forever'),
       credits: '2 Generations',
       description: 'Experience AI video generation',
       popular: false,
       features: [
-        t('2 lifetime generation credits'),
-        t('Support all AI models'),
-        t('720P video output'),
-        t('Download with watermark'),
+        t('home.lifetimeCredits'),
+        t('home.supportAllModels'),
+        t('home.video720p'),
+        t('home.downloadWithWatermark'),
       ],
-      buttonText: t('Get Started Free'),
+      buttonText: t('home.getStartedFree'),
       buttonType: 'default' as const,
       color: '#8c8c8c',
       bgColor: 'rgba(140, 140, 140, 0.1)',
     },
     {
       name: 'Standard',
-      title: t('Standard'),
+      title: t('home.standard'),
       price: '$12.99',
       originalPrice: '$14.99',
-      period: t('/month'),
+      period: t('home.month'),
       credits: '1000 Credits',
       description: 'Perfect for individual creators',
       popular: false,
       features: [
-        t('1000 credits/month (~33 videos)'),
-        t('Support all AI models'),
-        t('1080P HD output'),
-        t('Watermark-free download'),
-        t('Priority queue processing'),
+        t('home.credits1000'),
+        t('home.supportAllModels'),
+        t('home.video1080p'),
+        t('home.watermarkFree'),
+        t('home.priorityQueue'),
       ],
-      buttonText: t('Subscribe Now'),
+      buttonText: t('home.subscribeNow'),
       buttonType: 'primary' as const,
       color: '#1890ff',
       bgColor: 'rgba(24, 144, 255, 0.1)',
     },
     {
       name: 'Pro',
-      title: t('Professional'),
+      title: t('home.professional'),
       price: '$44.99',
       originalPrice: '$54.99',
-      period: t('/month'),
+      period: t('home.month'),
       credits: '4500 Credits',
       description: 'Recommended for professional teams',
       popular: true,
       features: [
-        t('4500 credits/month (150 videos)'),
-        t('Support all AI models'),
-        t('1080P HD output'),
-        t('Watermark-free download'),
-        t('Priority queue processing'),
+        t('home.credits4500'),
+        t('home.supportAllModels'),
+        t('home.video1080p'),
+        t('home.watermarkFree'),
+        t('home.priorityQueue'),
       ],
-      buttonText: t('Choose Pro'),
+      buttonText: t('home.choosePro'),
       buttonType: 'primary' as const,
       color: '#FF8C00',
       bgColor: 'rgba(255, 140, 0, 0.1)',
     },
     {
       name: 'Ultimate',
-      title: t('Ultimate'),
+      title: t('home.ultimate'),
       price: '$129.99',
       originalPrice: '$149.99',
-      period: t('/month'),
+      period: t('home.month'),
       credits: '15000 Credits',
       description: 'Enterprise-grade solution',
       popular: false,
       features: [
-        t('15000 credits/month (500 videos)'),
-        t('Support all AI models'),
-        t('1080P HD output'),
-        t('Watermark-free download'),
-        t('Priority queue processing'),
+        t('home.credits15000'),
+        t('home.supportAllModels'),
+        t('home.video1080p'),
+        t('home.watermarkFree'),
+        t('home.priorityQueue'),
       ],
-      buttonText: t('Choose Ultimate'),
+      buttonText: t('home.chooseUltimate'),
       buttonType: 'primary' as const,
       color: '#722ed1',
       bgColor: 'rgba(114, 46, 209, 0.1)',
@@ -186,11 +186,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
             <div className="hero-content">
               
               <Title level={2} className="hero-subtitle">
-                {t('Professional AI Video Generation Platform')}
+                {t('home.heroTitle')}
               </Title>
               
               <Paragraph className="hero-description">
-                {t('Based on MiniMax latest AI model, supports text-to-video and image-to-video with 15 professional camera movements, providing professional AI video creation services for global users')}
+                {t('home.heroDescription')}
               </Paragraph>
               
               <div className="hero-actions">
@@ -201,7 +201,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="primary-cta-btn"
                 >
-                  {t('Start Creating')}
+                  {t('home.startCreating')}
                 </Button>
               </div>
               
@@ -237,10 +237,10 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           <div className="section-container">
             <div className="section-header">
               <Title level={2} className="section-title">
-                {t('Why Choose Orange.ai')}
+                {t('home.whyChooseTitle')}
               </Title>
               <Paragraph className="section-description">
-                {t('Professional AI technology with simple interface to empower your creativity')}
+                {t('home.whyChooseSubtitle')}
               </Paragraph>
             </div>
             
@@ -274,10 +274,10 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           <div className="section-container">
             <div className="section-header">
               <Title level={2} className="section-title">
-                {t('Flexible Subscription Plans')}
+                {t('home.pricingTitle')}
               </Title>
               <Paragraph className="section-description">
-                {t('From free trial to professional creation, there\'s always a plan that suits you')}
+                {t('home.pricingSubtitle')}
               </Paragraph>
             </div>
             
@@ -294,7 +294,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                     {plan.popular && (
                       <div className="popular-badge">
                         <StarOutlined />
-                        <span>{t('Most Popular')}</span>
+                        <span>{t('home.mostPopular')}</span>
                       </div>
                     )}
                     
@@ -360,11 +360,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
           <div className="cta-container">
             <div className="cta-content">
               <Title level={2} className="cta-title">
-                {t('Start Your AI Video Creation Journey')}
+                {t('home.ctaTitle')}
               </Title>
               
               <Paragraph className="cta-description">
-                {t('Register for free to get 2 generation opportunities, no credit card required, experience professional AI video generation instantly')}
+                {t('home.ctaDescription')}
               </Paragraph>
               
               <div className="cta-actions">
@@ -375,7 +375,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="cta-primary-btn"
                 >
-                  {t('Start Creating')}
+                  {t('home.startCreating')}
                 </Button>
               </div>
             </div>
