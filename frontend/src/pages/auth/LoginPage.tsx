@@ -15,11 +15,23 @@ const LoginPage: React.FC = () => {
   const handleLogin = async (values: { email: string; password: string; remember: boolean }) => {
     setLoading(true);
     try {
+      console.log('开始登录请求...', values.email);
       const response = await authService.login(values.email, values.password);
+      
+      console.log('登录响应:', response);
+      console.log('access_token:', response?.access_token);
+      
+      // 检查响应是否有效
+      if (!response || !response.access_token || typeof response.access_token !== 'string') {
+        console.error('响应无效:', response);
+        throw new Error('登录失败：未收到有效的访问令牌');
+      }
       
       // 保存token
       localStorage.setItem('accessToken', response.access_token);
-      localStorage.setItem('refreshToken', response.refresh_token);
+      localStorage.setItem('refreshToken', response.refresh_token || '');
+      
+      console.log('Token已保存到localStorage');
       
       // 保存记住我状态
       if (values.remember) {
@@ -28,7 +40,10 @@ const LoginPage: React.FC = () => {
       
       // 获取用户信息并更新Redux状态
       try {
+        console.log('开始获取用户信息...');
         const userInfo = await authService.getCurrentUser();
+        console.log('用户信息:', userInfo);
+        
         dispatch(loginSuccess({
           user: {
             id: userInfo.id,
@@ -38,13 +53,22 @@ const LoginPage: React.FC = () => {
           },
           token: response.access_token
         }));
+        
+        console.log('Redux状态已更新，准备跳转...');
+        // 只有获取用户信息成功才跳转
+        navigate('/workspace');
       } catch (userError) {
-        console.warn('获取用户信息失败，但登录成功:', userError);
+        console.error('获取用户信息失败:', userError);
+        // 清除已保存的token
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+        throw new Error('获取用户信息失败，请重试');
       }
-      
-      // 跳转到工作台
-      navigate('/workspace');
     } catch (error) {
+      console.error('登录失败:', error);
+      // 确保清除任何可能保存的无效token
+      localStorage.removeItem('accessToken');
+      localStorage.removeItem('refreshToken');
       throw error;
     } finally {
       setLoading(false);

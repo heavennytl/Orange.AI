@@ -169,17 +169,32 @@ def process_video_generation_task(self, task_id: int):
 
 
 async def refund_task_credits(db: Session, task: VideoTask) -> None:
-    """退还任务积分的辅助函数"""
+    """退还任务积分的辅助函数 - 具有幂等性和并发安全性"""
     try:
         user_id = getattr(task, "user_id", None)
         task_id = getattr(task, "id", None)
         credits_consumed = getattr(task, "credits_consumed", 0)
-        credits_refunded = getattr(task, "credits_refunded", 0)
 
         if not user_id or credits_consumed <= 0:
             return
 
-        # 🔥 防止重复退还 - 检查是否已经退还过积分
+        # 🔥 使用数据库锁确保原子性操作
+
+        # 锁定当前任务记录，防止并发修改
+        locked_task = (
+            db.query(VideoTask)
+            .filter(VideoTask.id == task_id)
+            .with_for_update()
+            .first()
+        )
+
+        if not locked_task:
+            logger.warning(f"任务{task_id}不存在，跳过退款")
+            return
+
+        credits_refunded = getattr(locked_task, "credits_refunded", 0)
+
+        # 🔥 防止重复退还 - 在锁保护下检查
         if credits_refunded >= credits_consumed:
             logger.warning(
                 f"积分已退还，跳过重复退还: user_id={user_id}, "
@@ -188,8 +203,31 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
             )
             return
 
-        # 计算需要退还的积分（防止部分退还后的重复）
+        # 计算需要退还的积分
         remaining_to_refund = credits_consumed - credits_refunded
+
+        # 🔥 检查是否已存在相同的退款交易记录
+        from app.models.payment import CreditTransaction
+
+        existing_refund = (
+            db.query(CreditTransaction)
+            .filter(
+                CreditTransaction.user_id == user_id,
+                CreditTransaction.video_task_id == task_id,
+                CreditTransaction.transaction_type == "VIDEO_FAILED_REFUND",
+            )
+            .first()
+        )
+
+        if existing_refund:
+            logger.warning(
+                f"任务{task_id}已存在退款记录，跳过重复退款: "
+                f"transaction_id={existing_refund.id}"
+            )
+            # 更新任务的退款标记，确保一致性
+            setattr(locked_task, "credits_refunded", credits_consumed)
+            db.commit()
+            return
 
         # 使用新的订阅服务退还配额
         subscription_service = SubscriptionService(db)
@@ -203,7 +241,7 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
 
         if success:
             # 更新任务退款记录
-            setattr(task, "credits_refunded", credits_consumed)
+            setattr(locked_task, "credits_refunded", credits_consumed)
             db.commit()
 
             logger.info(
@@ -212,9 +250,11 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
             )
         else:
             logger.error(f"积分退还失败: user_id={user_id}, task_id={task_id}")
+            db.rollback()
 
     except Exception as e:
         logger.error(f"积分退还失败: {e}")
+        db.rollback()
 
 
 @celery_app.task(bind=True)
