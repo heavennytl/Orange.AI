@@ -320,6 +320,34 @@ export class VideoService {
     const baseUrl = process.env.REACT_APP_API_URL || '/api/v1';
     return `${baseUrl}/videos/download/${taskId}`;
   }
+
+  /**
+   * 处理视频URL格式，去掉可能的@前缀
+   */
+  static processVideoUrl(url: string | null | undefined): string {
+    if (!url) return '';
+    
+    // 如果URL以@开头，去掉@符号
+    if (url.startsWith('@')) {
+      return url.substring(1);
+    }
+    
+    return url;
+  }
+
+  /**
+   * 处理缩略图URL格式，去掉可能的@前缀
+   */
+  static processThumbnailUrl(url: string | null | undefined): string {
+    if (!url) return '';
+    
+    // 如果URL以@开头，去掉@符号
+    if (url.startsWith('@')) {
+      return url.substring(1);
+    }
+    
+    return url;
+  }
 }
 
 export default VideoService;

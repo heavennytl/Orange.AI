@@ -27,7 +27,6 @@ from app.schemas.video_task import (
 )
 from app.services.video_service import video_service, VideoServiceError
 from app.services.file_service import file_service, FileServiceError
-from app.services.subscription_service import SubscriptionService
 from app.services.minimax_service import minimax_service
 from app.utils.camera_movements import (
     is_model_support_camera_movement,
@@ -460,50 +459,13 @@ async def download_video(
                 status_code=status.HTTP_404_NOT_FOUND, detail="视频文件不存在"
             )
 
-        # 2. 获取用户订阅信息
-        subscription_service = SubscriptionService(db)
-        user_subscription = subscription_service.get_user_subscription(
-            current_user.id
-        )
-
-        # 3. 确定用户订阅层级
-        subscription_tier = "FREE"
-        if (
-            user_subscription
-            and str(getattr(user_subscription, "status", "")) == "ACTIVE"
-        ):
-            subscription_tier = str(
-                getattr(user_subscription, "plan_type", "FREE")
-            )
-
-        # 4. 获取文件
-        from app.models.video_task import VideoFile
-
-        video_file = (
-            db.query(VideoFile).filter(VideoFile.task_id == task_id).first()
-        )
-
-        if not video_file:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="视频文件记录不存在",
-            )
-
-        # 5. 根据用户类型处理下载
-        try:
-            # 使用文件服务的智能下载功能
-            download_url = await file_service.create_watermarked_video_url(
-                str(video_file.oss_key), subscription_tier
-            )
+        # 🔥 直接返回普通URL重定向，简化实现
+        # 如果video_url以@开头，去掉@符号
+        if video_url.startswith("@"):
+            video_url = video_url[1:]
 
             return RedirectResponse(
-                url=download_url, status_code=status.HTTP_302_FOUND
-            )
-
-        except FileServiceError as e:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=f"文件下载失败: {str(e)}",
+                url=video_url, status_code=status.HTTP_302_FOUND
             )
 
     except VideoServiceError as e:

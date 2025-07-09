@@ -7,6 +7,7 @@ import VideoTaskCard from '../../components/video/VideoTaskCard';
 import VideoPlayer from '../../components/video/VideoPlayer';
 import PageLayout from '../../components/layout/PageLayout';
 import { VideoTask } from '../../types/video';
+import { VideoService } from '../../services/videoService';
 import api from '../../services/api';
 import './WorkspacePage.css';
 
@@ -186,31 +187,20 @@ const WorkspacePage: React.FC = () => {
     try {
       message.loading(t('Preparing download...'), 0.5);
       
-      // 调用真实的下载API
-      const response = await api.get(`/videos/download/${task.id}`, {
-        responseType: 'blob'
-      });
-      
-      // 创建下载链接
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      // 🔥 直接使用video_url下载，不再调用API，并处理@符号
+      const processedUrl = VideoService.processVideoUrl(task.video_url);
       const link = document.createElement('a');
-      link.href = url;
+      link.href = processedUrl;
       link.download = `video_${task.id}_${task.prompt?.substring(0, 20) || 'generated'}.mp4`;
+      link.target = '_blank'; // 在新窗口打开，支持跨域下载
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
       
       message.success(t('Video download started'));
     } catch (error: any) {
       console.error('下载视频失败:', error);
-      if (error.response?.status === 404) {
-        message.error(t('Video file does not exist, may have been deleted'));
-      } else if (error.response?.status === 403) {
-        message.error(t('No permission to download this video'));
-      } else {
-        message.error(error.response?.data?.detail || error.message || t('Video download failed, please try again'));
-      }
+      message.error(error.message || t('Video download failed, please try again'));
     }
   };
 
@@ -370,8 +360,8 @@ const WorkspacePage: React.FC = () => {
         >
           {currentVideo && (
             <VideoPlayer
-              src={currentVideo.video_url || ''}
-              poster={currentVideo.thumbnail_url}
+              src={VideoService.processVideoUrl(currentVideo.video_url)}
+              poster={VideoService.processThumbnailUrl(currentVideo.thumbnail_url)}
               title={currentVideo.prompt}
             />
           )}

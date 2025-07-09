@@ -12,6 +12,7 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { VideoTask } from '../../types/video';
+import { VideoService } from '../../services/videoService';
 import './VideoTaskCard.css';
 
 const { Text, Paragraph } = Typography;
@@ -191,7 +192,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
         position: 'relative', 
         aspectRatio: '16/9',
         background: task.thumbnail_url 
-          ? `url(${task.thumbnail_url}) center/cover` 
+          ? `url(${VideoService.processThumbnailUrl(task.thumbnail_url)}) center/cover` 
           : 'linear-gradient(135deg, #1a1a1a, #333)',
         borderRadius: '12px',
         overflow: 'hidden'

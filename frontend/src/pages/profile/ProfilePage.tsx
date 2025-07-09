@@ -198,31 +198,20 @@ const ProfilePage: React.FC = () => {
     try {
       message.loading('Preparing download...', 0.5);
       
-      // 调用真实的下载API
-      const response = await api.get(`/videos/download/${work.id}`, {
-        responseType: 'blob'
-      });
-      
-      // 创建下载链接
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      // 🔥 直接使用video_url下载，不再调用API，并处理@符号
+      const processedUrl = VideoService.processVideoUrl(work.video_url);
       const link = document.createElement('a');
-      link.href = url;
+      link.href = processedUrl;
       link.download = `orange-ai-video-${work.id}-${work.prompt?.substring(0, 20) || 'generated'}.mp4`;
+      link.target = '_blank'; // 在新窗口打开，支持跨域下载
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
       
       message.success('Video download started');
     } catch (error: any) {
       console.error('下载失败:', error);
-      if (error.response?.status === 404) {
-        message.error('Video file does not exist, may have been deleted');
-      } else if (error.response?.status === 403) {
-        message.error('No permission to download this video');
-      } else {
-        message.error(error.response?.data?.detail || error.message || 'Video download failed, please try again');
-      }
+      message.error(error.message || 'Video download failed, please try again');
     }
   };
 
