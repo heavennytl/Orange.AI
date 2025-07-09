@@ -46,18 +46,7 @@ const ProfilePage: React.FC = () => {
   const [selectedWork, setSelectedWork] = useState<VideoTask | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
   
-  // Tab相关状态
-  const [activeTab, setActiveTab] = useState('profile');
-  
   const pageSize = 8;
-
-  // 从URL hash获取初始tab
-  useEffect(() => {
-    const hash = location.hash.slice(1); // 移除#号
-    if (hash && ['profile', 'subscription', 'works'].includes(hash)) {
-      setActiveTab(hash);
-    }
-  }, [location.hash]);
 
   // 获取订阅信息
   const fetchSubscriptionInfo = async () => {
@@ -111,35 +100,50 @@ const ProfilePage: React.FC = () => {
 
   // 获取作品列表
   const fetchVideoWorks = async () => {
-    if (activeTab !== 'works') return; // 只在作品tab时加载
+    console.log('🎬 开始获取视频作品列表...');
+    console.log('📋 认证状态:', authState);
+    console.log('🔑 Token:', localStorage.getItem('accessToken'));
     
     setWorksLoading(true);
     try {
-      const offset = (currentPage - 1) * pageSize;
-      const response: any = await VideoService.getMyWorks({
-        limit: pageSize,
-        offset,
-        status_filter: 'SUCCESS',
+      // 🔥 修改为使用与工作台页面相同的API端点
+      const page = currentPage;
+      const per_page = pageSize;
+      console.log('📊 请求参数:', { page, per_page, status_filter: 'Success' });
+      
+      const response = await api.get('/videos/tasks', {
+        params: { 
+          page, 
+          per_page,
+          status_filter: 'Success'  // 🔥 修复状态参数：使用正确的枚举值"Success"
+        }
       });
       
-      if (Array.isArray(response)) {
-        setVideoWorks(response);
-        setTotalWorks(response.length < pageSize ? offset + response.length : offset + pageSize + 1);
-      } else if (response && typeof response === 'object' && response.data) {
-        // 如果API返回的是包装对象，提取data字段
-        setVideoWorks(response.data);
-        setTotalWorks(response.total || response.data.length);
+      console.log('✅ API响应成功:', response);
+      console.log('📊 响应数据结构:', response.data);
+      
+      // 🔥 使用与工作台页面相同的数据结构处理
+      if (response.data && response.data.tasks) {
+        console.log('📝 任务列表长度:', response.data.tasks.length);
+        setVideoWorks(response.data.tasks);
+        setTotalWorks(response.data.total || response.data.tasks.length);
       } else {
-        // API返回格式不符合预期
-        console.warn('API返回格式不符合预期:', response);
+        console.warn('⚠️ 未找到tasks字段:', response.data);
         setVideoWorks([]);
         setTotalWorks(0);
       }
     } catch (error: any) {
-      console.error('获取作品列表失败:', error);
+      console.error('❌ 获取作品列表失败:', error);
+      console.error('❌ 错误详情:', {
+        status: error.response?.status,
+        statusText: error.response?.statusText,
+        data: error.response?.data,
+        headers: error.response?.headers
+      });
       
       // 显示具体的错误信息给用户
       if (error.response?.status === 401) {
+        console.error('🔓 认证失败，可能token已过期');
         message.error('Login expired, please log in again');
       } else if (error.response?.status === 403) {
         message.error('No permission to access works list');
@@ -157,31 +161,33 @@ const ProfilePage: React.FC = () => {
     }
   };
 
-
-
+  // 页面初始化
   useEffect(() => {
     const initializePage = async () => {
       setLoading(true);
-      await fetchSubscriptionInfo();
-      setLoading(false);
+      try {
+        // 🔥 并行获取订阅信息和视频作品列表
+        await Promise.all([
+          fetchSubscriptionInfo(),
+          fetchVideoWorks()
+        ]);
+      } catch (error) {
+        console.error('页面初始化失败:', error);
+      } finally {
+        setLoading(false);
+      }
     };
 
     initializePage();
   }, []);
 
+  // 分页变化时重新获取视频列表
   useEffect(() => {
-    if (activeTab === 'works') {
+    if (currentPage > 1) {
       fetchVideoWorks();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, currentPage]);
-
-  // Tab切换处理
-  const handleTabChange = (key: string) => {
-    setActiveTab(key);
-    // 更新URL hash，但不触发页面刷新
-    window.history.pushState(null, '', `#${key}`);
-  };
+  }, [currentPage]);
 
   // 作品操作函数
   const handlePreview = (work: VideoTask) => {
@@ -370,551 +376,6 @@ const ProfilePage: React.FC = () => {
   const planTheme = subscriptionInfo ? getPlanTheme(subscriptionInfo.plan_name) : getPlanTheme('Free');
   const usageProgress = getUsageProgress();
 
-  // 基本信息标签页内容
-  const ProfileTabContent = () => (
-    <div className="profile-tab-content">
-      <Card className="user-profile-card">
-        <Row gutter={[24, 24]}>
-          <Col xs={24} lg={8}>
-            <div className="user-avatar-section">
-              <Avatar
-                size={120}
-                icon={<UserOutlined />}
-                style={{ 
-                  backgroundColor: '#FF8C00',
-                  marginBottom: 20 
-                }}
-              />
-              <Title level={3} style={{ color: 'white', margin: '0 0 8px 0' }}>
-                {authState.user?.fullName || 'User'}
-              </Title>
-              <Text style={{ color: '#cccccc', fontSize: 16 }}>
-                {authState.user?.email || 'user@example.com'}
-              </Text>
-              <div style={{ marginTop: 16 }}>
-                <Button icon={<EditOutlined />} style={{ borderColor: '#FF8C00', color: '#FF8C00' }}>
-                  Edit Profile
-                </Button>
-              </div>
-            </div>
-          </Col>
-          
-          <Col xs={24} lg={16}>
-            <div className="user-info-details">
-              <Title level={4} style={{ color: 'white', marginBottom: 20 }}>
-                Account Information
-              </Title>
-              
-              <Row gutter={[16, 16]}>
-                <Col xs={24} sm={12}>
-                  <div className="info-item">
-                    <MailOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
-                    <div>
-                      <Text style={{ color: '#cccccc' }}>Email Address</Text>
-                      <div>
-                        <Text style={{ color: 'white', fontWeight: 'bold' }}>
-                          {authState.user?.email || 'user@example.com'}
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-                
-                <Col xs={24} sm={12}>
-                  <div className="info-item">
-                    <CalendarOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
-                    <div>
-                      <Text style={{ color: '#cccccc' }}>Registration Date</Text>
-                      <div>
-                        <Text style={{ color: 'white', fontWeight: 'bold' }}>
-                          {(authState.user as any)?.createdAt ? 
-                            new Date((authState.user as any).createdAt).toLocaleDateString('en-US', { 
-                              year: 'numeric', 
-                              month: 'long' 
-                            }) : 
-                            'January 2024'
-                          }
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-                
-                <Col xs={24} sm={12}>
-                  <div className="info-item">
-                    <VideoCameraOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
-                    <div>
-                      <Text style={{ color: '#cccccc' }}>Created Videos</Text>
-                      <div>
-                        <Text style={{ color: 'white', fontWeight: 'bold' }}>{videoWorks.length} videos</Text>
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-                
-                <Col xs={24} sm={12}>
-                  <div className="info-item">
-                    <CrownOutlined style={{ color: '#FF8C00', marginRight: 8 }} />
-                    <div>
-                      <Text style={{ color: '#cccccc' }}>Current Plan</Text>
-                      <div>
-                        <Text style={{ color: 'white', fontWeight: 'bold' }}>
-                          {subscriptionInfo?.plan_name || 'Free'}
-                        </Text>
-                      </div>
-                    </div>
-                  </div>
-                </Col>
-              </Row>
-            </div>
-          </Col>
-        </Row>
-      </Card>
-    </div>
-  );
-
-  // 订阅管理标签页内容
-  const SubscriptionTabContent = () => (
-    <div className="subscription-tab-content">
-      {/* 当前套餐卡片 */}
-      <Card className="current-plan-card">
-        <Row gutter={[32, 24]} align="middle">
-          <Col xs={24} lg={16}>
-            <div className="plan-info">
-              <div className="plan-header">
-                <div className="plan-badge" style={{ backgroundColor: planTheme.bgColor, borderColor: planTheme.color }}>
-                  <CrownOutlined style={{ color: planTheme.color }} />
-                  <span style={{ color: planTheme.color }}>{planTheme.name}</span>
-                </div>
-                {getStatusTag(subscriptionInfo?.status || 'Active')}
-              </div>
-              
-              <Title level={3} className="plan-title">
-                {subscriptionInfo?.plan_name || 'Free'} Plan
-              </Title>
-              
-              <div className="plan-details">
-                <Row gutter={[24, 12]}>
-                  <Col xs={24} sm={12}>
-                    <div className="detail-item">
-                      <CalendarOutlined className="detail-icon" />
-                      <div>
-                        <Text className="detail-label">Subscription Date</Text>
-                        <Text className="detail-value">{subscriptionInfo?.created_at || '2024-01-01'}</Text>
-                      </div>
-                    </div>
-                  </Col>
-                  <Col xs={24} sm={12}>
-                    <div className="detail-item">
-                      <ClockCircleOutlined className="detail-icon" />
-                      <div>
-                        <Text className="detail-label">下次计费</Text>
-                        <Text className="detail-value">
-                          {subscriptionInfo?.next_billing_date || '无'}
-                        </Text>
-                      </div>
-                    </div>
-                  </Col>
-                </Row>
-              </div>
-            </div>
-          </Col>
-          
-          <Col xs={24} lg={8}>
-            <div className="usage-overview">
-              <div className="usage-header">
-                <ThunderboltOutlined className="usage-icon" />
-                <Text className="usage-title">
-                  {subscriptionInfo?.plan_name === 'Free' ? 'Usage Count' : 'Credits Usage'}
-                </Text>
-              </div>
-              
-              <div className="usage-stats">
-                <div className="credits-display">
-                  <span className="credits-value" style={{ color: planTheme.color }}>
-                    {subscriptionInfo?.remaining_credits || 0}
-                  </span>
-                  <span className="credits-total">
-                    / {subscriptionInfo?.total_credits || 0}
-                  </span>
-                </div>
-                <Text className="credits-label">
-                  {subscriptionInfo?.plan_name === 'Free' ? 'Remaining Uses' : 'Remaining Credits'}
-                </Text>
-              </div>
-              
-              <Progress
-                percent={usageProgress.percent}
-                status={usageProgress.status}
-                strokeColor={planTheme.color}
-                trailColor="rgba(255, 255, 255, 0.1)"
-                showInfo={false}
-                className="usage-progress"
-              />
-              
-              <div className="usage-summary">
-                <Text className="summary-text">
-                  Used this month {subscriptionInfo?.used_credits || 0} 
-                  {subscriptionInfo?.plan_name === 'Free' ? ' times' : ' credits'}
-                </Text>
-              </div>
-            </div>
-          </Col>
-        </Row>
-        
-        <div className="plan-actions">
-          <Space size="middle">
-            <Button 
-              type="primary" 
-              icon={<UpOutlined />}
-              onClick={() => {
-                const pricingSection = document.getElementById('pricing-section');
-                if (pricingSection) {
-                  window.scrollTo(0, 0);
-                  navigate('/#pricing-section');
-                } else {
-                  navigate('/');
-                }
-              }}
-              className="upgrade-btn"
-            >
-              Upgrade Plan
-            </Button>
-            <Button 
-              icon={<CreditCardOutlined />}
-              onClick={() => navigate('/billing')}
-              className="billing-btn"
-            >
-              View Billing
-            </Button>
-            <Button 
-              icon={<SettingOutlined />}
-              onClick={() => setCancelModalVisible(true)}
-              className="manage-btn"
-              danger={subscriptionInfo?.status === 'Active'}
-            >
-              {subscriptionInfo?.status === 'Active' ? 'Cancel Subscription' : 'Manage Subscription'}
-            </Button>
-          </Space>
-        </div>
-      </Card>
-
-      {/* 使用统计卡片 */}
-      <Row gutter={[24, 24]} className="stats-section">
-        <Col xs={24} sm={8}>
-          <Card className="usage-card">
-            <Statistic
-              title="Videos Generated This Month"
-              value={Math.floor((subscriptionInfo?.used_credits || 0) / 30)}
-              prefix={<TrophyOutlined />}
-              valueStyle={{ color: '#FF8C00' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card className="usage-card">
-            <Statistic
-              title="Total Credits Used"
-              value={subscriptionInfo?.monthly_usage || 0}
-              prefix={<ThunderboltOutlined />}
-              valueStyle={{ color: '#1890ff' }}
-            />
-          </Card>
-        </Col>
-        <Col xs={24} sm={8}>
-          <Card className="usage-card">
-            <Statistic
-              title="Subscription Days"
-              value={Math.floor((Date.now() - new Date(subscriptionInfo?.created_at || '2024-01-01').getTime()) / (1000 * 60 * 60 * 24))}
-              prefix={<CalendarOutlined />}
-              valueStyle={{ color: '#52c41a' }}
-            />
-          </Card>
-        </Col>
-      </Row>
-
-      {/* 状态提醒 */}
-      {subscriptionInfo?.status === 'Cancelled' && (
-        <Alert
-          type="warning"
-          showIcon
-          icon={<ExclamationCircleOutlined />}
-          message="Subscription Cancelled"
-          description={`Your subscription will expire on ${subscriptionInfo.expires_at}, after which it will revert to the free version.`}
-          action={
-            <Button 
-              size="small" 
-              type="primary" 
-              onClick={() => {
-                const pricingSection = document.getElementById('pricing-section');
-                if (pricingSection) {
-                  window.scrollTo(0, 0);
-                  navigate('/#pricing-section');
-                } else {
-                  navigate('/');
-                }
-              }}
-            >
-              Resubscribe
-            </Button>
-          }
-          className="status-alert"
-        />
-      )}
-
-      {subscriptionInfo?.status === 'Expired' && (
-        <Alert
-          type="error"
-          showIcon
-          icon={<ClockCircleOutlined />}
-          message="Subscription Expired"
-          description="Your subscription has expired. Please renew to continue using premium features."
-          action={
-            <Button 
-              size="small" 
-              type="primary" 
-              onClick={() => {
-                const pricingSection = document.getElementById('pricing-section');
-                if (pricingSection) {
-                  window.scrollTo(0, 0);
-                  navigate('/#pricing-section');
-                } else {
-                  navigate('/');
-                }
-              }}
-            >
-              Renew Now
-            </Button>
-          }
-          className="status-alert"
-        />
-      )}
-
-      {subscriptionInfo?.plan_name !== 'Ultimate' && usageProgress.percent > 70 && (
-        <Card className="upgrade-suggestion">
-          <Row gutter={[16, 16]} align="middle">
-            <Col xs={24} md={16}>
-              <div className="upgrade-content">
-                <Title level={4} className="upgrade-title">
-                  💡 Upgrade Suggestion
-                </Title>
-                <Paragraph className="upgrade-description">
-                  Your credit usage is high. Upgrading to a higher-tier plan will give you more credits and priority processing privileges.
-                </Paragraph>
-              </div>
-            </Col>
-            <Col xs={24} md={8}>
-              <Button 
-                type="primary" 
-                block
-                icon={<UpOutlined />}
-                onClick={() => {
-                  const pricingSection = document.getElementById('pricing-section');
-                  if (pricingSection) {
-                    window.scrollTo(0, 0);
-                    navigate('/#pricing-section');
-                  } else {
-                    navigate('/');
-                  }
-                }}
-                className="upgrade-cta-btn"
-              >
-                View Upgrade Options
-              </Button>
-            </Col>
-          </Row>
-        </Card>
-      )}
-    </div>
-  );
-
-  // 我的作品标签页内容
-  const WorksTabContent = () => (
-    <div className="works-tab-content">
-      <div className="works-header">
-        <div className="works-title">
-          <TrophyOutlined style={{ color: '#FF8C00', marginRight: 8, fontSize: 20 }} />
-          <Title level={3} style={{ color: 'white', margin: 0 }}>
-            My Works
-          </Title>
-          <Text style={{ color: '#cccccc', marginLeft: 16 }}>
-            {totalWorks} works total
-          </Text>
-        </div>
-        <Button 
-          type="primary"
-          style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00' }}
-          onClick={() => navigate('/workspace')}
-        >
-          Create New Work
-        </Button>
-      </div>
-
-      <div className="works-gallery">
-        {worksLoading ? (
-          <div className="works-loading">
-            <Spin size="large" />
-          </div>
-        ) : videoWorks.length > 0 ? (
-          <>
-            <Row gutter={[16, 16]}>
-              {videoWorks.map((work) => (
-                <Col xs={24} sm={12} md={8} lg={6} key={work.id}>
-                  <Card
-                    className="work-card"
-                    hoverable
-                    cover={
-                      <div className="work-cover">
-                        {work.thumbnail_url ? (
-                          <Image
-                            src={work.thumbnail_url}
-                            alt={work.prompt ? work.prompt.substring(0, 50) : 'Video thumbnail'}
-                            preview={false}
-                            style={{ 
-                              width: '100%', 
-                              height: 160, 
-                              objectFit: 'cover' 
-                            }}
-                          />
-                        ) : (
-                          <div style={{
-                            width: '100%',
-                            height: 160,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            backgroundColor: '#404040',
-                          }}>
-                            <VideoCameraOutlined style={{ fontSize: 32, color: '#8c8c8c' }} />
-                          </div>
-                        )}
-                        
-                        <div className="work-overlay" onClick={() => handlePreview(work)}>
-                          <Button
-                            type="primary"
-                            icon={<PlayCircleOutlined />}
-                            size="large"
-                            style={{ 
-                              backgroundColor: 'rgba(255, 140, 0, 0.9)',
-                              borderColor: '#FF8C00'
-                            }}
-                          >
-                            Preview
-                          </Button>
-                        </div>
-                        
-                        <div className="work-duration">
-                          {formatDuration(work.video_duration || work.duration || 0)}
-                        </div>
-                      </div>
-                    }
-                    actions={[
-                      <Button
-                        key="preview"
-                        type="text"
-                        icon={<EyeOutlined />}
-                        onClick={() => handlePreview(work)}
-                        style={{ color: '#FF8C00' }}
-                      >
-                        预览
-                      </Button>,
-                      <Button
-                        key="download"
-                        type="text"
-                        icon={<DownloadOutlined />}
-                        onClick={() => handleDownload(work)}
-                        style={{ color: '#1890ff' }}
-                      >
-                        Download
-                      </Button>,
-                      <Dropdown
-                        key="more"
-                        menu={getActionMenu(work)}
-                        trigger={['click']}
-                        placement="bottomRight"
-                      >
-                        <Button
-                          type="text"
-                          icon={<MoreOutlined />}
-                          style={{ color: '#8c8c8c' }}
-                          loading={deletingId === work.id}
-                        />
-                      </Dropdown>
-                    ]}
-                  >
-                    <Card.Meta
-                      title={
-                        <Text 
-                          ellipsis={{ tooltip: work.prompt }} 
-                          style={{ color: 'white' }}
-                        >
-                          {work.prompt ? work.prompt.substring(0, 30) + '...' : 'Untitled'}
-                        </Text>
-                      }
-                      description={
-                        <div style={{ color: '#cccccc' }}>
-                          <div>
-                            <Text style={{ color: '#cccccc', fontSize: 12 }}>
-                              {work.resolution} • {work.model}
-                            </Text>
-                          </div>
-                          <div>
-                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>
-                              {new Date(work.created_at).toLocaleDateString()} • {formatFileSize(work.file_size || 0)}
-                            </Text>
-                          </div>
-                        </div>
-                      }
-                    />
-                  </Card>
-                </Col>
-              ))}
-            </Row>
-            
-            {totalWorks > pageSize && (
-              <div style={{ textAlign: 'center', marginTop: 32 }}>
-                <Pagination
-                  current={currentPage}
-                  total={totalWorks}
-                  pageSize={pageSize}
-                  onChange={setCurrentPage}
-                  showSizeChanger={false}
-                  showQuickJumper
-                  showTotal={(total, range) => 
-                    `${range[0]}-${range[1]} of ${total} items`
-                  }
-                  style={{ color: '#cccccc' }}
-                />
-              </div>
-            )}
-          </>
-        ) : (
-          <Empty
-            image={<VideoCameraOutlined style={{ fontSize: 64, color: '#404040' }} />}
-            description={
-              <div>
-                <Title level={4} style={{ color: '#8c8c8c' }}>
-                  No Works Yet
-                </Title>
-                <Text style={{ color: '#666666' }}>
-                  Start creating your first AI video
-                </Text>
-              </div>
-            }
-          >
-            <Button 
-              type="primary" 
-              onClick={() => navigate('/workspace')}
-              style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00' }}
-            >
-              Start Creating
-            </Button>
-          </Empty>
-        )}
-      </div>
-    </div>
-  );
-
   return (
     <PageLayout>
       <div className="profile-page">
@@ -1083,7 +544,7 @@ const ProfilePage: React.FC = () => {
                               <div className="work-cover-compact">
                                 {work.thumbnail_url ? (
                                   <Image
-                                    src={work.thumbnail_url}
+                                    src={VideoService.processThumbnailUrl(work.thumbnail_url)}
                                     alt={work.prompt ? work.prompt.substring(0, 50) : 'Video thumbnail'}
                                     preview={false}
                                     style={{ 
@@ -1250,8 +711,8 @@ const ProfilePage: React.FC = () => {
             {selectedWork && (
               <div>
                 <VideoPlayer
-                  src={selectedWork.video_url || ''}
-                  poster={selectedWork.thumbnail_url}
+                  src={VideoService.processVideoUrl(selectedWork.video_url)}
+                  poster={VideoService.processThumbnailUrl(selectedWork.thumbnail_url)}
                   autoPlay={false}
                 />
                 <div style={{ marginTop: 16, padding: '16px 0', borderTop: '1px solid #404040' }}>
