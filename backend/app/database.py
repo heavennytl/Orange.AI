@@ -5,16 +5,23 @@
 from sqlalchemy import create_engine
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
+from sqlalchemy.pool import QueuePool
 
 from app.config import settings
 
-# 创建数据库引擎
+# 创建数据库引擎 - 优化多worker配置
 engine = create_engine(
     settings.DATABASE_URL,
-    poolclass=StaticPool,
-    pool_pre_ping=True,
+    poolclass=QueuePool,
+    pool_size=5,  # 连接池大小
+    max_overflow=10,  # 最大溢出连接数
+    pool_pre_ping=True,  # 连接前ping检查
+    pool_recycle=3600,  # 连接回收时间(1小时)
     echo=settings.DEBUG,
+    connect_args={
+        "application_name": "orangeai_backend",
+        "options": "-c timezone=UTC",
+    },
 )
 
 # 创建会话工厂
