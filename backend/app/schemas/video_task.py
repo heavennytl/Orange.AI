@@ -70,11 +70,11 @@ class VideoTaskCreate(BaseModel):
     )
 
     # 图片转视频参数
-    first_frame_image: Optional[str] = Field(
-        None, description="首帧图片base64"
+    first_frame_image_url: Optional[str] = Field(
+        None, description="首帧图片URL"
     )
-    subject_reference_image: Optional[str] = Field(
-        None, description="主体参考图片base64"
+    subject_reference_image_url: Optional[str] = Field(
+        None, description="主体参考图片URL"
     )
 
     @validator("duration")

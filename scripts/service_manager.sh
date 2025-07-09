@@ -104,6 +104,82 @@ cleanup_port() {
     fi
 }
 
+# 启动前清理（每次启动前自动执行）
+pre_start_cleanup() {
+    print_info "启动前清理..."
+    
+    # 清理残留进程
+    pkill -f "react-scripts" 2>/dev/null || true
+    pkill -f "webpack" 2>/dev/null || true
+    pkill -f "node.*frontend" 2>/dev/null || true
+    pkill -f "npm.*start" 2>/dev/null || true
+    
+    # 清理系统缓存（释放内存）
+    sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
+    
+    # 等待进程清理完成
+    sleep 1
+}
+
+# 检查编辑器进程占用内存
+check_editor_memory() {
+    local editor_mem=$(ps aux | grep -E "(cursor-server|vscode|code)" | grep -v grep | awk '{sum += $6} END {print sum/1024}')
+    if [ -n "$editor_mem" ] && [ "$editor_mem" != "" ]; then
+        echo "$editor_mem"
+    else
+        echo "0"
+    fi
+}
+
+# 检查内存是否足够
+check_memory_for_build() {
+    local available_mem=$(free -m | awk '/^Mem:/{print $7}')
+    local min_required_mem=1200  # 前端构建至少需要1.2GB内存
+    
+    if [ "$available_mem" -lt "$min_required_mem" ]; then
+        print_warning "内存不足，当前可用${available_mem}MB，需要至少${min_required_mem}MB"
+        
+        # 检查编辑器进程占用内存
+        local editor_mem=$(check_editor_memory)
+        local editor_mem_int=$(echo "$editor_mem" | cut -d'.' -f1)
+        if [ "$editor_mem_int" -gt 500 ]; then
+            print_warning "发现编辑器进程占用大量内存: ${editor_mem}MB"
+            print_info "编辑器进程列表："
+            ps aux | grep -E "(cursor-server|vscode|code)" | grep -v grep | head -5
+            echo
+            
+            read -p "是否清理编辑器进程以释放内存？(y/N): " -n 1 -r
+            echo
+            if [[ $REPLY =~ ^[Yy]$ ]]; then
+                print_info "正在清理编辑器进程..."
+                pkill -f "cursor-server" 2>/dev/null || true
+                pkill -f "vscode" 2>/dev/null || true
+                pkill -f "code" 2>/dev/null || true
+                sleep 2
+                print_success "编辑器进程已清理"
+            fi
+        fi
+        
+        print_info "正在清理内存..."
+        # 清理系统缓存
+        sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
+        sync && echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
+        sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+        
+        # 重新检查内存
+        available_mem=$(free -m | awk '/^Mem:/{print $7}')
+        if [ "$available_mem" -lt "$min_required_mem" ]; then
+            print_error "内存仍然不足，当前可用${available_mem}MB"
+            print_error "建议：1.关闭更多程序 2.重启系统释放内存"
+            return 1
+        else
+            print_success "内存清理完成，当前可用${available_mem}MB"
+        fi
+    fi
+    
+    return 0
+}
+
 # 等待端口绑定
 wait_for_port() {
     local port=$1
@@ -135,13 +211,15 @@ build_frontend() {
         return 1
     fi
     
+    # 检查内存是否足够
+    if ! check_memory_for_build; then
+        return 1
+    fi
+    
     cd "$FRONTEND_DIR" || {
         print_error "无法切换到前端目录"
         return 1
     }
-    
-    # 简单的系统清理
-    sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
     
     # 清理构建缓存
     print_info "清理构建缓存..."
@@ -160,6 +238,7 @@ build_frontend() {
     print_info "正在构建前端应用..."
     export NODE_ENV=production
     export GENERATE_SOURCEMAP=false
+    export NODE_OPTIONS="--max-old-space-size=1024"  # 限制Node.js内存使用
     
     if npm run build; then
         print_success "前端构建完成"
@@ -174,6 +253,47 @@ build_frontend() {
         fi
     else
         print_error "前端构建失败"
+        
+        # 构建失败时检查是否需要清理编辑器进程
+        local editor_mem=$(check_editor_memory)
+        local editor_mem_int=$(echo "$editor_mem" | cut -d'.' -f1)
+        if [ "$editor_mem_int" -gt 500 ]; then
+            print_warning "检测到编辑器进程占用大量内存: ${editor_mem}MB"
+            print_info "这可能是构建失败的原因"
+            echo
+            read -p "是否清理编辑器进程并重试构建？(y/N): " -n 1 -r
+            echo
+            if [[ $REPLY =~ ^[Yy]$ ]]; then
+                print_info "正在清理编辑器进程..."
+                pkill -f "cursor-server" 2>/dev/null || true
+                pkill -f "vscode" 2>/dev/null || true
+                pkill -f "code" 2>/dev/null || true
+                sleep 3
+                
+                # 清理内存
+                sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
+                sync && echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
+                sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+                
+                local available_mem=$(free -m | awk '/^Mem:/{print $7}')
+                print_success "编辑器进程已清理，当前可用内存: ${available_mem}MB"
+                
+                # 重试构建
+                print_info "重试构建前端应用..."
+                export NODE_OPTIONS="--max-old-space-size=1024"
+                if npm run build; then
+                    print_success "前端构建完成"
+                    if [ -d "build" ] && [ -f "build/index.html" ]; then
+                        local build_size=$(du -sh build/ 2>/dev/null | cut -f1 || "未知")
+                        print_info "构建大小: $build_size"
+                        return 0
+                    fi
+                else
+                    print_error "重试构建仍然失败"
+                fi
+            fi
+        fi
+        
         return 1
     fi
 }
@@ -181,6 +301,9 @@ build_frontend() {
 # 启动服务
 start_service() {
     local service=$1
+    
+    # 启动前清理
+    pre_start_cleanup
     
     if [ "$service" = "$FRONTEND_SERVICE" ]; then
         cleanup_port 3000
@@ -224,6 +347,9 @@ stop_service() {
 restart_service() {
     local service=$1
     
+    # 启动前清理
+    pre_start_cleanup
+    
     if [ "$service" = "$FRONTEND_SERVICE" ]; then
         systemctl stop $service 2>/dev/null
         cleanup_port 3000
@@ -266,6 +392,10 @@ restart_service() {
 # 启动所有服务
 start_all() {
     print_info "=== 启动所有服务 ==="
+    
+    # 启动前清理
+    pre_start_cleanup
+    
     start_service postgresql
     start_service redis
     sleep 2
@@ -299,6 +429,10 @@ stop_all() {
 # 重启所有服务
 restart_all() {
     print_info "=== 重启所有服务 ==="
+    
+    # 启动前清理
+    pre_start_cleanup
+    
     restart_service $BACKEND_SERVICE
     restart_service $CELERY_SERVICE
     restart_service $FRONTEND_SERVICE
@@ -316,10 +450,19 @@ cleanup() {
     print_info "清理残留进程..."
     pkill -f "react-scripts" 2>/dev/null || true
     pkill -f "webpack" 2>/dev/null || true
+    pkill -f "node.*frontend" 2>/dev/null || true
+    pkill -f "npm.*start" 2>/dev/null || true
+    
+    # 清理端口占用
+    cleanup_port 8000
+    cleanup_port 3000
+    cleanup_port 5555
     
     # 清理内存
     print_info "清理系统内存..."
     sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
+    sync && echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
+    sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
     
     print_success "系统资源清理完成"
     status

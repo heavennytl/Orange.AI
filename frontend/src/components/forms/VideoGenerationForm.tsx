@@ -22,6 +22,7 @@ import { RcFile } from 'antd/es/upload';
 import CameraMovementSelector from '../video/CameraMovementSelector';
 import { CameraMovement, formatCameraMovementsForPrompt } from '../../constants/cameraMovements';
 import CreditCalculator, { CreditCalculationResult } from '../../utils/creditCalculator';
+import { VideoService } from '../../services/videoService';
 
 const { TabPane } = Tabs;
 const { TextArea } = Input;
@@ -35,7 +36,7 @@ export interface VideoGenerationFormData {
   resolution: string;
   camera_movements: CameraMovement[];
   prompt_optimizer: boolean;
-  first_frame_image?: string;
+  first_frame_image_url?: string;
 }
 
 interface VideoGenerationFormProps {
@@ -290,68 +291,61 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   };
 
   // 处理图片上传
-  const handleImageUpload = (file: RcFile) => {
-    return new Promise<void>((resolve, reject) => {
-      // 1. 文件大小检查 (最大10MB)
-      const maxSize = 10 * 1024 * 1024; // 10MB
+  const handleImageUpload = async (file: RcFile) => {
+    try {
+      // 1. 文件大小检查 (最大20MB)
+      const maxSize = 20 * 1024 * 1024; // 20MB
       if (file.size > maxSize) {
-        message.error(t('Image file size cannot exceed 10MB'));
-        reject(new Error('File too large'));
-        return;
+        message.error(t('Image file size cannot exceed 20MB'));
+        return false;
       }
 
       // 2. 文件格式检查
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'];
       if (!allowedTypes.includes(file.type)) {
         message.error(t('Only JPG, JPEG, PNG formats are supported'));
-        reject(new Error('Format not supported'));
-        return;
+        return false;
       }
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        const base64String = reader.result as string;
+      // 3. 图片尺寸检查
+      const dimensionCheck = await VideoService.validateImageDimensions(file);
+      if (!dimensionCheck.valid) {
+        message.error(dimensionCheck.error);
+        return false;
+      }
+
+      // 4. 上传图片到后端获取URL
+      const hideLoading = message.loading('Uploading image...', 0);
+      try {
+        const uploadResult = await VideoService.uploadImage(file);
         
-        // 3. 图片尺寸检查
-        const img = new Image();
-        img.onload = () => {
-          const { width, height } = img;
-          const aspectRatio = width / height;
-          
-          // 检查最小尺寸
-          if (width < 512 || height < 512) {
-            message.error(t('Image size must be at least 512x512 pixels'));
-            reject(new Error('Size too small'));
-            return;
-          }
-          
-          // 建议16:9比例，但不强制
+        // 5. 设置上传结果
+        setUploadedImage(uploadResult.image_url); // 🔥 使用URL而非base64
+        setImagePreview(uploadResult.image_url);
+        form.setFieldsValue({ first_frame_image_url: uploadResult.image_url });
+        
+        // 6. 建议16:9比例，但不强制
+        if (dimensionCheck.dimensions) {
+          const aspectRatio = dimensionCheck.dimensions.width / dimensionCheck.dimensions.height;
           if (Math.abs(aspectRatio - 16/9) > 0.2) {
             message.warning(t('Recommended to use 16:9 aspect ratio images for best results'));
           }
-          
-          setUploadedImage(base64String);
-          setImagePreview(base64String);
-          form.setFieldsValue({ first_frame_image: base64String });
-          message.success(t('Image uploaded successfully'));
-          resolve();
-        };
+        }
         
-        img.onerror = () => {
-          message.error(t('Invalid or corrupted image format'));
-          reject(new Error('Invalid image'));
-        };
-        
-        img.src = base64String;
-      };
-      
-      reader.onerror = () => {
-        message.error(t('Failed to read image'));
-        reject(new Error('Read failed'));
-      };
-      
-      reader.readAsDataURL(file);
-    });
+        message.success(t('Image uploaded successfully'));
+        return false; // 阻止Upload组件的默认行为
+      } catch (error) {
+        console.error('图片上传失败:', error);
+        message.error('Image upload failed, please try again');
+        return false;
+      } finally {
+        hideLoading();
+      }
+    } catch (error) {
+      console.error('图片处理失败:', error);
+      message.error('Image processing failed');
+      return false;
+    }
   };
 
   // 表单提交
@@ -386,7 +380,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         resolution: values.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P'),
         camera_movements: selectedMovements,
         prompt_optimizer: values.prompt_optimizer !== false,
-        first_frame_image: activeTab === 'image_to_video' ? uploadedImage : undefined,
+        first_frame_image_url: activeTab === 'image_to_video' ? uploadedImage : undefined,
       };
 
       onSubmit(formData);
@@ -456,7 +450,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           {/* 图片上传区域 - 仅在图生视频时显示 */}
           {activeTab === 'image_to_video' && (
             <Form.Item
-              name="first_frame_image"
+              name="first_frame_image_url"
               rules={[{ required: true, message: t('Please upload first frame image') }]}
               style={{ marginBottom: '20px' }}
             >

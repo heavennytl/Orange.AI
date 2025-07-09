@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Card, Typography, Button, message, Modal, Empty } from 'antd';
-import { VideoCameraOutlined, RocketOutlined } from '@ant-design/icons';
+import { VideoCameraOutlined, RocketOutlined, ReloadOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import VideoGenerationForm, { VideoGenerationFormData } from '../../components/forms/VideoGenerationForm';
 import VideoTaskCard from '../../components/video/VideoTaskCard';
@@ -82,35 +82,46 @@ const WorkspacePage: React.FC = () => {
     }
   };
 
+  // 错误计数器
+  const [errorCount, setErrorCount] = useState(0);
+  const MAX_ERRORS = 2; // 最大连续错误次数
+
   // 刷新任务列表
   const refreshTaskList = useCallback(async () => {
     try {
-      await fetchTaskList();
-      await fetchQueueInfo();
-      await fetchUserCredits();
+      await Promise.all([
+        fetchTaskList(),
+        fetchQueueInfo(),
+        fetchUserCredits()
+      ]);
+      // 成功时重置错误计数
+      setErrorCount(0);
     } catch (error) {
       console.error('刷新任务列表失败:', error);
+      setErrorCount(prev => prev + 1);
+      
+      // 连续失败超过阈值时暂停自动刷新
+      if (errorCount >= MAX_ERRORS) {
+        setAutoRefresh(false);
+        message.warning('连续获取数据失败，已暂停自动刷新。请检查网络连接或刷新页面重试。');
+      }
     }
-  }, []);
+  }, [errorCount]);
 
   // 页面初始化
   useEffect(() => {
     initializePage();
-    
-    // 智能自动刷新任务状态
+  }, [initializePage]);
+
+  // 自动刷新定时器
+  useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
-    if (autoRefresh) {
-      // 根据是否有处理中的任务调整刷新频率
-      const hasProcessingTasks = tasks.some(task => 
-        ['Preparing', 'Queueing', 'Processing'].includes(task.status)
-      );
-      
-      // 有处理中任务时5秒刷新，否则30秒刷新
-      const refreshInterval = hasProcessingTasks ? 5000 : 30000;
-      
+    
+    if (autoRefresh && errorCount < MAX_ERRORS) {
+      // 固定30秒刷新间隔，避免频繁请求
       interval = setInterval(() => {
         refreshTaskList();
-      }, refreshInterval);
+      }, 30000);
     }
     
     return () => {
@@ -118,7 +129,7 @@ const WorkspacePage: React.FC = () => {
         clearInterval(interval);
       }
     };
-  }, [autoRefresh, initializePage, refreshTaskList, tasks]);
+  }, [autoRefresh, refreshTaskList, errorCount, MAX_ERRORS]);
 
   // 提交视频生成任务
   const handleVideoGeneration = async (formData: VideoGenerationFormData) => {
@@ -136,7 +147,7 @@ const WorkspacePage: React.FC = () => {
         resolution: formData.resolution,
         camera_movements: cameraMovements.length > 0 ? cameraMovements : undefined,
         prompt_optimizer: formData.prompt_optimizer,
-        first_frame_image: formData.first_frame_image
+        first_frame_image: formData.first_frame_image_url
       });
       
       console.log('任务创建成功:', response.data);
@@ -201,6 +212,14 @@ const WorkspacePage: React.FC = () => {
         message.error(error.response?.data?.detail || error.message || t('Video download failed, please try again'));
       }
     }
+  };
+
+  // 手动重试数据获取
+  const handleManualRetry = async () => {
+    setErrorCount(0);
+    setAutoRefresh(true);
+    message.info('重新开始自动刷新');
+    await refreshTaskList();
   };
 
   // 刷新单个任务状态

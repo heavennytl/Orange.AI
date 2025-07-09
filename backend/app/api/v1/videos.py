@@ -1,4 +1,12 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    status,
+    UploadFile,
+    File,
+)
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from typing import Optional, List
@@ -6,6 +14,7 @@ import logging
 
 from app.database import get_db
 from app.core.auth import get_current_user
+from app.config import settings
 from app.models.user import User
 from app.models.video_task import VideoTask, TaskStatus
 from app.schemas.video_task import (
@@ -86,6 +95,63 @@ async def get_camera_movements():
         )
 
 
+@router.post("/upload-image")
+async def upload_image(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    上传图片并生成普通URL
+
+    - **file**: 图片文件 (JPG/JPEG/PNG)
+    """
+    try:
+        # 1. 验证图片格式和尺寸
+        image_data = await file_service.validate_image_upload(file)
+
+        # 2. 生成OSS键
+        oss_key = file_service.generate_file_key(
+            user_id=current_user.id,
+            file_type="image",
+            extension=image_data["format"],
+        )
+
+        # 3. 上传到OSS，返回普通URL
+        file_url = file_service.oss.upload_file(
+            oss_key, image_data["content"], image_data["content_type"]
+        )
+
+        logger.info(
+            f"用户{current_user.id}上传图片成功: "
+            f"大小={image_data['file_size']}字节, "
+            f"格式={image_data['format']}"
+        )
+
+        return {
+            "image_url": file_url,  # 🔥 普通URL
+            "oss_key": oss_key,
+            "file_size": str(image_data["file_size"]),
+            "format": image_data["format"],
+            "dimensions": {
+                "width": image_data["size"][0],
+                "height": image_data["size"][1],
+            },
+        }
+
+    except FileServiceError as e:
+        logger.warning(f"图片上传失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+        )
+    except Exception as e:
+        logger.error(f"图片上传异常: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="图片上传失败，请稍后重试",
+        )
+
+
 @router.post("/generate", response_model=VideoTaskResponse)
 async def create_video_generation_task(
     task_data: VideoTaskCreate,
@@ -102,8 +168,8 @@ async def create_video_generation_task(
     - **resolution**: 分辨率 (720p/1080p)
     - **camera_movements**: 运镜方式 (最多3种)
     - **prompt_optimizer**: 是否启用提示词优化
-    - **first_frame_image**: 首帧图片 (图生视频)
-    - **subject_reference_image**: 主体参考图片 (图生视频)
+    - **first_frame_image_url**: 首帧图片URL (图生视频)
+    - **subject_reference_image_url**: 主体参考图片URL (图生视频)
     """
     try:
         # 验证模型是否支持
@@ -145,7 +211,7 @@ async def create_video_generation_task(
             duration=task_data.duration or 6,
             resolution=task_data.resolution or "720p",
             camera_movements=camera_movements,
-            first_frame_image_url=task_data.first_frame_image,
+            first_frame_image_url=task_data.first_frame_image_url,
             prompt_optimizer=task_data.prompt_optimizer or True,
         )
 
@@ -564,11 +630,18 @@ async def get_my_video_works(
 
             # 如果有视频文件，添加文件信息
             if video_file:
+                # 🔥 生成普通URL而不是使用存储的URL
+                thumbnail_url = None
+                if getattr(video_file, "thumbnail_oss_key", None):
+                    thumbnail_url = (
+                        f"https://{settings.ALIYUN_OSS_BUCKET}."
+                        f"{settings.ALIYUN_OSS_ENDPOINT}/"
+                        f"{video_file.thumbnail_oss_key}"
+                    )
+
                 task_data.update(
                     {
-                        "thumbnail_url": str(
-                            getattr(video_file, "thumbnail_oss_url", "")
-                        ),
+                        "thumbnail_url": thumbnail_url,
                         "file_size": getattr(video_file, "file_size", 0),
                         "video_duration": getattr(video_file, "duration", 0),
                     }
@@ -622,9 +695,11 @@ async def preview_video(
         # 3. 生成预览信息
         thumbnail_url = None
         if getattr(video_file, "thumbnail_oss_key", None):
-            thumbnail_url = file_service.oss.generate_signed_url(
-                str(video_file.thumbnail_oss_key),
-                expires=86400,  # 🔥 统一24小时有效期
+            # 🔥 使用普通URL，统一简化实现
+            thumbnail_url = (
+                f"https://{settings.ALIYUN_OSS_BUCKET}."
+                f"{settings.ALIYUN_OSS_ENDPOINT}/"
+                f"{video_file.thumbnail_oss_key}"
             )
 
         preview_info = {

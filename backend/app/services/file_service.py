@@ -5,7 +5,6 @@ import subprocess
 import tempfile
 import mimetypes
 import hashlib
-import time
 from typing import Optional, Tuple, Dict, Any
 from datetime import datetime
 
@@ -46,8 +45,6 @@ class OSSService:
         self.bucket = oss2.Bucket(
             auth, settings.ALIYUN_OSS_ENDPOINT, settings.ALIYUN_OSS_BUCKET
         )
-        # 签名URL缓存: {cache_key: (url, expiry_time)}
-        self._url_cache: Dict[str, Tuple[str, float]] = {}
 
     def upload_file(
         self, key: str, data: bytes, content_type: Optional[str] = None
@@ -82,84 +79,19 @@ class OSSService:
             logger.error(f"OSS上传失败: {e}")
             raise FileServiceError(f"文件上传失败: {str(e)}")
 
-    def generate_signed_url(self, key: str, expires: int = 86400) -> str:
-        """生成签名访问URL（带缓存优化）
+    def generate_public_url(self, key: str) -> str:
+        """生成普通访问URL
 
         Args:
             key: OSS存储键
-            expires: 过期时间(秒)
 
         Returns:
-            签名URL
+            普通URL
         """
-        try:
-            # 生成缓存键
-            cache_key = f"{key}:{expires}"
-            current_time = time.time()
-
-            # 检查缓存是否有效
-            if cache_key in self._url_cache:
-                cached_url, expiry_time = self._url_cache[cache_key]
-                # 如果缓存未过期且还有至少5分钟有效期，则使用缓存
-                if expiry_time > current_time + 300:  # 留5分钟缓冲时间
-                    logger.debug(f"使用缓存的签名URL: {key}")
-                    return cached_url
-                else:
-                    # 缓存已过期，删除
-                    del self._url_cache[cache_key]
-
-            # 生成新的签名URL
-            url = self.bucket.sign_url("GET", key, expires)
-
-            # 缓存URL（缓存时间为实际过期时间的90%）
-            cache_expiry = current_time + (expires * 0.9)
-            self._url_cache[cache_key] = (url, cache_expiry)
-
-            # 清理过期缓存（避免内存泄漏）
-            self._cleanup_expired_cache()
-
-            logger.debug(f"生成新的签名URL并缓存: {key}")
-            return url
-
-        except Exception as e:
-            logger.error(f"生成签名URL失败: {e}")
-            raise FileServiceError(f"生成访问链接失败: {str(e)}")
-
-    def _cleanup_expired_cache(self) -> None:
-        """清理过期的缓存条目"""
-        current_time = time.time()
-        expired_keys = []
-
-        for cache_key, (_, expiry_time) in self._url_cache.items():
-            if expiry_time <= current_time:
-                expired_keys.append(cache_key)
-
-        for key in expired_keys:
-            del self._url_cache[key]
-
-        if expired_keys:
-            logger.debug(f"清理了 {len(expired_keys)} 个过期缓存条目")
-
-    def get_cache_stats(self) -> Dict[str, Any]:
-        """获取缓存统计信息"""
-        current_time = time.time()
-        total_entries = len(self._url_cache)
-        expired_entries = 0
-
-        for _, (_, expiry_time) in self._url_cache.items():
-            if expiry_time <= current_time:
-                expired_entries += 1
-
-        efficiency = (
-            (total_entries - expired_entries) / max(total_entries, 1)
-        ) * 100
-
-        return {
-            "total_entries": total_entries,
-            "active_entries": total_entries - expired_entries,
-            "expired_entries": expired_entries,
-            "cache_efficiency": f"{efficiency:.1f}%",
-        }
+        return (
+            f"https://{settings.ALIYUN_OSS_BUCKET}."
+            f"{settings.ALIYUN_OSS_ENDPOINT}/{key}"
+        )
 
     def delete_file(self, key: str) -> bool:
         """删除OSS文件
@@ -889,23 +821,28 @@ class FileService:
                     original_video_path, oss_key
                 )
 
-                # 3. 生成临时下载链接
+                # 3. 生成下载链接
                 watermarked_key = oss_key.replace(
                     "video/", "video/watermarked/"
                 )
-                download_url = self.oss.generate_signed_url(
-                    watermarked_key, expires=86400
-                )  # 🔥 统一24小时有效期
+                # 🔥 使用普通URL，统一简化实现
+                download_url = (
+                    f"https://{settings.ALIYUN_OSS_BUCKET}."
+                    f"{settings.ALIYUN_OSS_ENDPOINT}/"
+                    f"{watermarked_key}"
+                )
 
                 # 4. 清理临时文件
                 self.cleanup_temp_files(original_video_path, watermarked_path)
 
                 return download_url
             else:
-                # 付费用户直接返回原始链接
-                return self.oss.generate_signed_url(
-                    oss_key, expires=86400
-                )  # 🔥 统一24小时有效期
+                # 🔥 付费用户直接返回普通URL
+                return (
+                    f"https://{settings.ALIYUN_OSS_BUCKET}."
+                    f"{settings.ALIYUN_OSS_ENDPOINT}/"
+                    f"{oss_key}"
+                )
 
         except Exception as e:
             logger.error(f"创建视频下载链接失败: {e}")
@@ -929,9 +866,13 @@ class FileService:
                 tempfile.gettempdir(), f"{uuid.uuid4()}.{file_extension}"
             )
 
-            # 从OSS下载文件
-            signed_url = self.oss.generate_signed_url(oss_key)
-            await self.download_from_url(signed_url, local_path)
+            # 从OSS下载文件，使用普通URL
+            file_url = (
+                f"https://{settings.ALIYUN_OSS_BUCKET}."
+                f"{settings.ALIYUN_OSS_ENDPOINT}/"
+                f"{oss_key}"
+            )
+            await self.download_from_url(file_url, local_path)
 
             return local_path
 

@@ -9,6 +9,20 @@ import {
 
 export class VideoService {
   /**
+   * 上传图片并获取URL
+   */
+  static async uploadImage(file: File): Promise<{
+    image_url: string;
+    oss_key: string;
+    file_size: string;
+    format: string;
+    dimensions: { width: number; height: number };
+  }> {
+    const response = await api.uploadFile('/videos/upload-image', file);
+    return response.data;
+  }
+
+  /**
    * 创建视频生成任务
    */
   static async createVideoTask(taskData: VideoTaskCreate): Promise<VideoTask> {
