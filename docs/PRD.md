@@ -186,8 +186,8 @@
    - 验证视频文件完整性
 
 3. **持久化存储**: 上传到OSS，更新数据库记录
-   - 视频文件存储路径：`videos/{user_id}/{task_id}/{filename}.mp4`
-   - 缩略图存储路径：`thumbnails/{user_id}/{task_id}/{filename}.jpg`
+   - 视频文件存储路径：`video/{timestamp}/user_{user_id}/task_{task_id}/{unique_id}.mp4`
+   - 缩略图存储路径：`thumbnail/{timestamp}/user_{user_id}/task_{task_id}/{unique_id}.jpg`
    - 更新数据库中的文件路径和元数据
    - 生成普通访问URL
 
@@ -468,8 +468,8 @@
 #### 文件存储与访问控制
 **视频文件存储策略**:
 - **原始存储**: 统一存储无水印的原始视频文件到OSS
-- **存储路径**: `videos/{user_id}/{task_id}/{timestamp}.mp4`
-- **缩略图**: `thumbnails/{user_id}/{task_id}/{timestamp}.jpg`
+- **存储路径**: `video/{timestamp}/user_{user_id}/task_{task_id}/{unique_id}.mp4`
+- **缩略图**: `thumbnail/{timestamp}/user_{user_id}/task_{task_id}/{unique_id}.jpg`
 - **元数据记录**: 文件大小、时长、分辨率、创建时间等
 - **公开访问**: 所有文件通过普通URL访问
 

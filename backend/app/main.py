@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, payments, subscriptions, users, videos
+from app.api.v1 import auth, payments, subscriptions, users, videos, websocket
 from app.config import settings
 from app.database import create_tables
 
@@ -33,6 +33,7 @@ app.include_router(
 )
 app.include_router(videos.router, prefix="/api/v1/videos", tags=["视频"])
 app.include_router(payments.router, prefix="/api/v1/payments", tags=["支付"])
+app.include_router(websocket.router, prefix="/api/v1", tags=["WebSocket"])
 
 
 @app.get("/")

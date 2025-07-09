@@ -119,26 +119,74 @@ class VideoService:
                     f"排队任务过多，最多同时进行{self.max_queue_size}个任务"
                 )
 
-            # 4. 检查是否存在相同的任务(防重复提交)
+            # 4. 检查是否存在相同的任务(防重复提交) - 1分钟内相同参数组合
+            from datetime import datetime, timedelta
+            import json
+
+            one_minute_ago = datetime.now(timezone.utc) - timedelta(minutes=1)
+
+            # 标准化运镜参数用于比较
+            camera_movements_str = (
+                json.dumps(sorted(camera_movements))
+                if camera_movements
+                else None
+            )
+
             existing_task = (
                 db.query(VideoTask)
                 .filter(
                     VideoTask.user_id == user_id,
                     VideoTask.task_type == task_type,
                     VideoTask.prompt == prompt,
+                    VideoTask.model == model,
+                    VideoTask.duration == duration,
+                    VideoTask.resolution == resolution,
+                    VideoTask.created_at >= one_minute_ago,
+                    # 包括进行中和已完成的任务
                     VideoTask.status.in_(
                         [
                             TaskStatus.PREPARING,
                             TaskStatus.QUEUEING,
                             TaskStatus.PROCESSING,
+                            TaskStatus.SUCCESS,
+                            TaskStatus.FAIL,
                         ]
                     ),
                 )
                 .first()
             )
 
+            # 进一步检查运镜参数
             if existing_task:
-                raise ValueError("存在相同的进行中任务，请勿重复提交")
+                existing_movements_str = None
+                existing_movements = getattr(
+                    existing_task, "camera_movements", None
+                )
+                if (
+                    existing_movements is not None
+                    and len(existing_movements) > 0
+                ):
+                    existing_movements_str = json.dumps(
+                        sorted(existing_movements)
+                    )
+
+                if camera_movements_str == existing_movements_str:
+                    # 计算剩余等待时间
+                    time_passed = (
+                        datetime.now(timezone.utc) - existing_task.created_at
+                    )
+                    remaining_seconds = 60 - int(time_passed.total_seconds())
+
+                    if existing_task.status in [
+                        TaskStatus.PREPARING,
+                        TaskStatus.QUEUEING,
+                        TaskStatus.PROCESSING,
+                    ]:
+                        raise ValueError("存在相同的进行中任务，请勿重复提交")
+                    elif remaining_seconds > 0:
+                        raise ValueError(
+                            f"检测到相似任务，请等待{remaining_seconds}秒后重试"
+                        )
 
             # 5. 创建任务记录（先创建再消费积分，确保有task_id）
             video_task = VideoTask(

@@ -28,6 +28,7 @@ from app.schemas.video_task import (
 from app.services.video_service import video_service, VideoServiceError
 from app.services.file_service import file_service, FileServiceError
 from app.services.minimax_service import minimax_service
+from app.services.subscription_service import SubscriptionService
 from app.utils.camera_movements import (
     is_model_support_camera_movement,
     get_all_camera_movements,
@@ -433,15 +434,13 @@ async def get_queue_info(
 @router.get("/download/{task_id}")
 async def download_video(
     task_id: int,
-    watermark: bool = Query(False, description="是否添加水印"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    下载视频文件
+    下载视频文件 (根据用户套餐自动处理水印)
 
     - **task_id**: 任务ID
-    - **watermark**: 是否添加水印 (Free用户强制添加)
     """
     try:
         # 1. 验证任务权限
@@ -452,20 +451,81 @@ async def download_video(
                 detail="任务不存在或无权访问",
             )
 
-        # 检查视频URL是否存在
-        video_url = getattr(task, "video_url", None)
-        if not video_url:
+        # 2. 检查视频是否完成
+        if getattr(task, "status", None) != TaskStatus.SUCCESS:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="视频尚未生成完成",
+            )
+
+        # 3. 获取视频文件信息
+        from app.models.video_task import VideoFile
+
+        video_file = (
+            db.query(VideoFile).filter(VideoFile.task_id == task_id).first()
+        )
+
+        if not video_file:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND, detail="视频文件不存在"
             )
 
-        # 🔥 直接返回普通URL重定向，简化实现
-        # 如果video_url以@开头，去掉@符号
-        if video_url.startswith("@"):
-            video_url = video_url[1:]
+        # 4. 获取用户订阅信息
+        subscription_service = SubscriptionService(db)
+        subscription = subscription_service.get_user_subscription(
+            current_user.id
+        )
+
+        # 5. 根据用户套餐处理下载
+        from app.models.subscription import SubscriptionTier
+
+        user_tier = getattr(subscription, "tier", SubscriptionTier.FREE)
+
+        if user_tier == SubscriptionTier.FREE:
+            # Free用户需要添加水印
+            try:
+                oss_key = getattr(video_file, "oss_key", None)
+                if not oss_key:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="视频文件路径不存在",
+                    )
+
+                # 创建带水印的下载链接
+                watermarked_url = (
+                    await file_service.create_watermarked_video_url(
+                        oss_key=oss_key, user_subscription_tier="FREE"
+                    )
+                )
+
+                return RedirectResponse(
+                    url=watermarked_url, status_code=status.HTTP_302_FOUND
+                )
+
+            except Exception as e:
+                logger.error(f"生成带水印视频失败: {e}")
+                # 降级到普通URL
+                normal_url = getattr(video_file, "oss_url", None)
+                if normal_url:
+                    return RedirectResponse(
+                        url=normal_url, status_code=status.HTTP_302_FOUND
+                    )
+                else:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail="视频文件不可访问",
+                    )
+        else:
+            # 付费用户直接下载无水印版本
+            normal_url = getattr(video_file, "oss_url", None)
+            if not normal_url:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="视频文件不可访问",
+                )
 
             return RedirectResponse(
-                url=video_url, status_code=status.HTTP_302_FOUND
+                url=normal_url, status_code=status.HTTP_302_FOUND
             )
 
     except VideoServiceError as e:

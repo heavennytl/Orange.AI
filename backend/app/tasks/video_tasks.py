@@ -1,8 +1,9 @@
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from celery import Celery
 from celery.schedules import crontab
 from sqlalchemy.orm import Session
+from typing import Optional
 import asyncio
 
 from app.config import settings
@@ -11,6 +12,7 @@ from app.models.video_task import VideoTask, TaskStatus
 from app.services.minimax_service import MiniMaxService, MiniMaxError
 from app.services.file_service import FileService
 from app.services.subscription_service import SubscriptionService
+from app.websocket import manager
 
 # 创建服务实例
 file_service = FileService()
@@ -312,6 +314,20 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
 
                 logger.info(f"任务{task_id}生成成功，开始下载存储")
 
+                # 推送成功通知
+                try:
+                    user_id = getattr(task, "user_id", None)
+                    if user_id:
+                        task_data = {
+                            "task_id": task_id,
+                            "status": "Success",
+                            "progress": "completed",
+                            "file_id": file_id,
+                        }
+                        run_async(manager.send_task_update(task_data, user_id))
+                except Exception as ws_error:
+                    logger.warning(f"WebSocket推送失败: {ws_error}")
+
                 # 启动视频下载存储任务
                 download_and_store_video.delay(task_id)
 
@@ -331,6 +347,20 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                 db.commit()
 
                 logger.warning(f"任务{task_id}生成失败: {error_msg}")
+
+                # 推送失败通知
+                try:
+                    user_id = getattr(task, "user_id", None)
+                    if user_id:
+                        task_data = {
+                            "task_id": task_id,
+                            "status": "Fail",
+                            "progress": "failed",
+                            "error_message": error_msg,
+                        }
+                        run_async(manager.send_task_update(task_data, user_id))
+                except Exception as ws_error:
+                    logger.warning(f"WebSocket推送失败: {ws_error}")
 
                 # 退还积分
                 try:
@@ -361,16 +391,46 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                         f"任务{task_id}状态更新: {old_status} -> {new_status}"
                     )
 
-                # 🔥 智能轮询策略 - 渐进式轮询间隔
-                poll_intervals = [60, 120, 180]  # 1分钟→2分钟→3分钟
-                poll_index = min(poll_count, len(poll_intervals) - 1)
-                next_poll_delay = poll_intervals[poll_index]
+                    # 推送WebSocket通知
+                    try:
+                        user_id = getattr(task, "user_id", None)
+                        if user_id:
+                            task_data = {
+                                "task_id": task_id,
+                                "status": str(new_status),
+                                "old_status": str(old_status),
+                                "progress": (
+                                    "processing"
+                                    if new_status == TaskStatus.PROCESSING
+                                    else "waiting"
+                                ),
+                            }
+                            run_async(
+                                manager.send_task_update(task_data, user_id)
+                            )
+                    except Exception as ws_error:
+                        logger.warning(f"WebSocket推送失败: {ws_error}")
 
-                # 🔥 差异化超时检查 - 基于视频时长
+                # 🔥 智能轮询策略 - 根据状态调整间隔
+                current_status = getattr(task, "status", TaskStatus.PREPARING)
+                if current_status in [
+                    TaskStatus.PREPARING,
+                    TaskStatus.QUEUEING,
+                ]:
+                    next_poll_delay = 10  # Preparing/Queueing阶段：10秒间隔
+                elif current_status == TaskStatus.PROCESSING:
+                    next_poll_delay = 30  # Processing阶段：30秒间隔
+                else:
+                    # 长时间无变更时逐渐增加间隔
+                    poll_intervals = [10, 30, 60]  # 10秒→30秒→60秒
+                    poll_index = min(poll_count // 3, len(poll_intervals) - 1)
+                    next_poll_delay = poll_intervals[poll_index]
+
+                # 🔥 差异化超时检查 - 基于视频时长和新的轮询间隔
                 duration = int(getattr(task, "duration", 6))
-                max_poll_count = (
-                    15 if duration <= 6 else 25
-                )  # 6秒视频最多轮询15次，10秒视频25次
+                # 6秒视频：5分钟超时，平均20秒间隔，约15次轮询
+                # 10秒视频：10分钟超时，平均25秒间隔，约24次轮询
+                max_poll_count = 15 if duration <= 6 else 24
 
                 if poll_count >= max_poll_count:
                     # 超时，标记任务失败
@@ -732,9 +792,100 @@ celery_app.conf.beat_schedule = {
         "task": "app.tasks.video_tasks.generate_task_statistics",
         "schedule": crontab(hour="0", minute="0"),  # 每天午夜执行
     },
+    # 每小时清理过期图片文件
+    "cleanup-expired-images": {
+        "task": "app.tasks.video_tasks.cleanup_expired_images",
+        "schedule": crontab(minute="30"),  # 每小时30分执行
+    },
 }
 
 # 时区设置已在上面第40行的 conf.update() 中配置了 timezone="UTC"
+
+
+@celery_app.task
+def cleanup_expired_images():
+    """
+    清理过期的图片文件
+
+    清理规则：
+    - 成功任务：不清理源图片
+    - 失败任务：24小时后清理
+    - 异常任务：立即清理
+    """
+    db = next(get_db())
+    try:
+        from datetime import datetime, timedelta
+
+        # 查找需要清理的任务
+        # 1. 失败任务超过24小时
+        failed_cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
+        failed_tasks = (
+            db.query(VideoTask)
+            .filter(
+                VideoTask.status == TaskStatus.FAIL,
+                VideoTask.completed_at < failed_cutoff,
+                VideoTask.first_frame_image_url.isnot(None),
+            )
+            .all()
+        )
+
+        # 2. 超时的准备中任务(视为异常)
+        timeout_cutoff = datetime.now(timezone.utc) - timedelta(hours=1)
+        timeout_tasks = (
+            db.query(VideoTask)
+            .filter(
+                VideoTask.status.in_(
+                    [TaskStatus.PREPARING, TaskStatus.QUEUEING]
+                ),
+                VideoTask.created_at < timeout_cutoff,
+                VideoTask.first_frame_image_url.isnot(None),
+            )
+            .all()
+        )
+
+        cleanup_count = 0
+        for task in failed_tasks + timeout_tasks:
+            try:
+                image_url = getattr(task, "first_frame_image_url", None)
+                if image_url:
+                    # 从URL提取OSS key
+                    oss_key = extract_oss_key_from_url(image_url)
+                    if oss_key:
+                        # 删除OSS文件
+                        success = file_service.oss.delete_file(oss_key)
+                        if success:
+                            cleanup_count += 1
+                            # 清除数据库中的URL记录
+                            setattr(task, "first_frame_image_url", None)
+                            logger.info(
+                                f"清理任务{task.id}的图片文件: {oss_key}"
+                            )
+
+            except Exception as e:
+                logger.error(f"清理任务{task.id}图片文件失败: {e}")
+
+        db.commit()
+        logger.info(f"图片清理完成，共清理{cleanup_count}个文件")
+        return {"cleaned_files": cleanup_count}
+
+    except Exception as e:
+        logger.error(f"图片清理任务失败: {e}")
+        db.rollback()
+        return {"error": str(e)}
+    finally:
+        db.close()
+
+
+def extract_oss_key_from_url(url: str) -> Optional[str]:
+    """从OSS URL中提取键名"""
+    try:
+        from urllib.parse import urlparse
+
+        parsed = urlparse(url)
+        # 移除开头的/
+        return parsed.path.lstrip("/")
+    except Exception:
+        return None
 
 
 def should_retry_error(error: Exception) -> bool:
