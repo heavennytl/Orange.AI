@@ -1,114 +1,88 @@
-import axios, { AxiosInstance, AxiosResponse, AxiosError } from 'axios';
+import axios, { AxiosInstance, AxiosResponse } from 'axios';
+import { message } from 'antd';
 
-const API_BASE_URL = process.env.REACT_APP_API_URL || '/api/v1';
+// 创建axios实例
+const api: AxiosInstance = axios.create({
+  baseURL: '/api/v1',
+  timeout: 30000,
+  withCredentials: true, // 🔥 启用cookie发送
+});
 
-class ApiService {
-  private client: AxiosInstance;
-
-  constructor() {
-    this.client = axios.create({
-      baseURL: API_BASE_URL,
-      timeout: 30000,
-      headers: {
-        'Content-Type': 'application/json',
-      },
-    });
-
-    this.setupInterceptors();
+// 请求拦截器
+api.interceptors.request.use(
+  (config) => {
+    // 🔥 移除localStorage token逻辑，改为依赖httpOnly cookie
+    console.log('🔄 发送请求:', config.method?.toUpperCase(), config.url);
+    
+    // 添加通用请求头
+    config.headers['Content-Type'] = 'application/json';
+    
+    return config;
+  },
+  (error) => {
+    console.error('❌ 请求拦截器错误:', error);
+    return Promise.reject(error);
   }
+);
 
-  private setupInterceptors() {
-    // 请求拦截器 - 添加认证token
-    this.client.interceptors.request.use(
-      (config) => {
-        const token = localStorage.getItem('accessToken');
-        if (token) {
-          config.headers.Authorization = `Bearer ${token}`;
-        }
-        return config;
-      },
-      (error) => {
-        return Promise.reject(error);
+// 响应拦截器
+api.interceptors.response.use(
+  (response: AxiosResponse) => {
+    console.log('✅ 响应成功:', response.status, response.config.url);
+    return response;
+  },
+  async (error) => {
+    console.error('❌ 响应错误:', error);
+    
+    if (error.response?.status === 401) {
+      // 🔥 401错误处理 - 尝试刷新token
+      try {
+        console.log('🔄 尝试刷新token...');
+        await api.post('/auth/refresh');
+        
+        // 刷新成功，重试原请求
+        return api.request(error.config);
+      } catch (refreshError) {
+        console.error('❌ Token刷新失败:', refreshError);
+        
+        // 刷新失败，清除认证状态并跳转登录
+        await logout();
+        window.location.href = '/auth/login';
+        message.error('登录已过期，请重新登录');
+        return Promise.reject(refreshError);
       }
-    );
+    }
 
-    // 响应拦截器 - 处理token过期
-    this.client.interceptors.response.use(
-      (response: AxiosResponse) => {
-        return response;
-      },
-      async (error: AxiosError) => {
-        const originalRequest = error.config as any;
-
-        if (error.response?.status === 401 && !originalRequest._retry) {
-          originalRequest._retry = true;
-
-          try {
-            const refreshToken = localStorage.getItem('refreshToken');
-            if (refreshToken) {
-              const response = await this.client.post('/auth/refresh', {
-                refresh_token: refreshToken,
-              });
-
-              const { access_token } = response.data;
-              localStorage.setItem('accessToken', access_token);
-
-              // 重试原始请求
-              originalRequest.headers.Authorization = `Bearer ${access_token}`;
-              return this.client(originalRequest);
-            }
-          } catch (refreshError) {
-            // 刷新token失败，清除本地存储并跳转到登录页
-            localStorage.removeItem('accessToken');
-            localStorage.removeItem('refreshToken');
-            window.location.href = '/auth/login';
-            return Promise.reject(refreshError);
-          }
-        }
-
-        return Promise.reject(error);
-      }
-    );
+    // 其他错误处理
+    const errorMessage = error.response?.data?.detail || error.message || '请求失败';
+    console.error('API错误:', errorMessage);
+    
+    return Promise.reject(error);
   }
+);
 
-  async get<T = any>(url: string, params?: any): Promise<AxiosResponse<T>> {
-    return this.client.get(url, { params });
+// 🔥 登出函数 - 调用后端清除cookie
+export const logout = async (): Promise<void> => {
+  try {
+    await api.post('/auth/logout');
+    console.log('✅ 登出成功');
+  } catch (error) {
+    console.error('❌ 登出请求失败:', error);
+  } finally {
+    // 重定向到登录页面
+    window.location.href = '/auth/login';
   }
+};
 
-  async post<T = any>(url: string, data?: any): Promise<AxiosResponse<T>> {
-    return this.client.post(url, data);
+// 🔥 检查认证状态
+export const checkAuthStatus = async (): Promise<boolean> => {
+  try {
+    await api.get('/auth/me');
+    return true;
+  } catch (error) {
+    console.log('🔍 未认证或token无效');
+    return false;
   }
+};
 
-  async put<T = any>(url: string, data?: any): Promise<AxiosResponse<T>> {
-    return this.client.put(url, data);
-  }
-
-  async patch<T = any>(url: string, data?: any): Promise<AxiosResponse<T>> {
-    return this.client.patch(url, data);
-  }
-
-  async delete<T = any>(url: string): Promise<AxiosResponse<T>> {
-    return this.client.delete(url);
-  }
-
-  // 文件上传
-  async uploadFile<T = any>(url: string, file: File, onProgress?: (progress: number) => void): Promise<AxiosResponse<T>> {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    return this.client.post(url, formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-      onUploadProgress: (progressEvent) => {
-        if (onProgress && progressEvent.total) {
-          const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
-          onProgress(progress);
-        }
-      },
-    });
-  }
-}
-
-const api = new ApiService();
 export default api;

@@ -3,13 +3,11 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 
-from app.models.video_task import VideoTask, TaskStatus, VideoFile
+from app.models.video_task import VideoTask, TaskStatus
 from app.models.user import User
 from app.services.minimax_service import minimax_service
-from app.services.file_service import file_service
 from app.utils.logger import logger
 from app.services.subscription_service import SubscriptionService
-from app.tasks.video_tasks import process_video_generation_task
 
 
 class VideoServiceError(Exception):
@@ -188,7 +186,7 @@ class VideoService:
                             f"检测到相似任务，请等待{remaining_seconds}秒后重试"
                         )
 
-            # 5. 创建任务记录（先创建再消费积分，确保有task_id）
+            # 5. 创建任务记录（但不立即消费积分）
             video_task = VideoTask(
                 user_id=user_id,
                 task_type=task_type,
@@ -200,44 +198,68 @@ class VideoService:
                 camera_movements=camera_movements,
                 first_frame_image_url=first_frame_image_url,
                 prompt_optimizer=prompt_optimizer,
-                credits_consumed=required_credits,  # 🔥 使用动态积分计算
+                credits_consumed=0,  # 🔥 修复：先不消费积分，等任务启动成功后再消费
             )
 
             db.add(video_task)
             db.flush()  # 获取task_id但不提交事务
 
-            # 6. 消费用户配额（使用新的订阅系统）
-            task_id = getattr(video_task, "id", None)
-            success = subscription_service.consume_quota(
-                user_id=user_id,
-                credits=required_credits,  # 🔥 使用动态积分计算
-                task_id=task_id,
+            # 6. 🔥 修复：先预留积分而不是立即消费
+            # 检查积分是否足够（预留检查）
+            subscription_service = SubscriptionService(db)
+            can_consume, reason = subscription_service.can_generate_video(
+                user_id
             )
 
-            if not success:
+            if not can_consume:
                 db.rollback()
-                raise ValueError("积分扣除失败")
+                raise ValueError(f"无法创建任务: {reason}")
 
+            # 7. 先提交任务记录，再启动异步处理
             db.commit()
             db.refresh(video_task)
 
-            # 启动异步任务处理
-            process_video_generation_task.delay(
-                int(getattr(video_task, "id", 0))
-            )
+            # 8. 🔥 修复：启动异步任务处理，在异步任务中消费积分
+            try:
+                from app.tasks.video_tasks import process_video_generation_task
 
-            logger.info(
-                f"视频任务创建成功: task_id={video_task.id}, "
-                f"user_id={user_id}, type={task_type}, 已启动异步处理"
-            )
+                # 启动异步任务，传递积分信息
+                async_result = process_video_generation_task.delay(
+                    int(getattr(video_task, "id", 0)),
+                    required_credits,  # 🔥 传递积分信息到异步任务
+                )
 
-            return video_task
+                # 更新任务状态为准备处理
+                setattr(video_task, "status", TaskStatus.PREPARING)
+                setattr(
+                    video_task, "credits_consumed", required_credits
+                )  # 🔥 设置预期消费积分
+                db.commit()
+
+                logger.info(
+                    f"视频任务创建成功: task_id={video_task.id}, "
+                    f"user_id={user_id}, type={task_type}, "
+                    f"async_task_id={async_result.id}, 已启动异步处理"
+                )
+
+                return video_task
+
+            except Exception as e:
+                # 异步任务启动失败，删除已创建的任务记录
+                logger.error(f"启动异步任务失败: {e}")
+                try:
+                    db.delete(video_task)
+                    db.commit()
+                except Exception:
+                    db.rollback()
+                raise VideoServiceError(f"任务启动失败: {str(e)}")
 
         except Exception as e:
             db.rollback()
             logger.error(f"创建视频任务失败: {str(e)}")
             raise VideoServiceError(f"创建视频任务失败: {str(e)}")
 
+    # 提交任务到MiniMax API，仅测试使用
     async def submit_to_minimax(self, db: Session, task: VideoTask) -> bool:
         """提交任务到MiniMax API
 
@@ -337,13 +359,13 @@ class VideoService:
             status = status_result.get("status", "unknown")
 
             if status == "Success":
-                # 任务成功，下载视频
+                # 任务成功，更新状态和文件ID
                 setattr(task, "status", TaskStatus.SUCCESS)
                 setattr(task, "file_id", status_result.get("file_id"))
                 setattr(task, "completed_at", datetime.now(timezone.utc))
 
-                # 异步下载和存储视频
-                await self.download_and_store_video(db, task)
+                # 🔥 修复：不在这里处理文件下载，由异步任务处理
+                # 异步任务流程会自动处理文件下载和存储
 
             elif status == "Queueing":
                 # 仍在排队
@@ -370,58 +392,6 @@ class VideoService:
 
         except Exception as e:
             logger.error(f"检查任务状态失败: {str(e)}")
-            return False
-
-    async def download_and_store_video(
-        self, db: Session, task: VideoTask
-    ) -> bool:
-        """下载并存储视频文件
-
-        Args:
-            db: 数据库会话
-            task: 视频任务对象
-
-        Returns:
-            是否处理成功
-        """
-        try:
-            video_url = getattr(task, "video_url", None)
-            if not video_url:
-                return False
-
-            # 使用文件服务处理视频
-            task_id = int(getattr(task, "id", 0))
-            user_id = int(getattr(task, "user_id", 0))
-            file_result = await file_service.process_video_file(
-                str(video_url), task_id, user_id
-            )
-
-            # 创建VideoFile记录
-            video_file = VideoFile(
-                task_id=task.id,
-                oss_key=file_result["video_oss_key"],
-                oss_url=file_result["video_url"],
-                file_size=file_result["file_size"],
-                duration=file_result["video_info"]["duration"],
-                resolution=(
-                    f"{file_result['video_info']['width']}x"
-                    f"{file_result['video_info']['height']}"
-                ),
-                thumbnail_oss_key=file_result["thumbnail_oss_key"],
-                thumbnail_url=file_result["thumbnail_url"],
-            )
-
-            db.add(video_file)
-            db.commit()
-
-            logger.info(f"视频文件存储成功: task_id={task.id}")
-            return True
-
-        except Exception as e:
-            logger.error(f"视频文件处理失败: {str(e)}")
-            await self._handle_task_failure(
-                db, task, f"文件处理失败: {str(e)}"
-            )
             return False
 
     async def _handle_task_failure(

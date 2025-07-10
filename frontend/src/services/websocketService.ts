@@ -152,6 +152,7 @@ class WebSocketService {
       'Preparing': '任务准备中...',
       'Queueing': '任务已加入队列',
       'Processing': '正在生成视频...',
+      'DOWNLOADING': '视频生成完成，正在准备文件...',
       'Success': '视频生成成功！',
       'Fail': '视频生成失败'
     };

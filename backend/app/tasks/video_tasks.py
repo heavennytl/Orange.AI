@@ -16,6 +16,7 @@ load_dotenv(env_path)
 from app.config import settings  # noqa: E402
 from app.database import get_db  # noqa: E402
 from app.models.video_task import VideoTask, TaskStatus  # noqa: E402
+from app.models.payment import CreditTransaction  # noqa: E402
 from app.services.minimax_service import (
     MiniMaxService,
     MiniMaxError,
@@ -53,6 +54,36 @@ celery_app.conf.update(
     task_soft_time_limit=25 * 60,  # 25分钟软超时
     worker_prefetch_multiplier=1,
     worker_max_tasks_per_child=1000,
+    # 🔥 添加队列长度限制，防止系统瘫痪
+    task_reject_on_worker_lost=True,
+    task_acks_late=True,
+    worker_disable_rate_limits=False,
+    # 设置队列最大长度（Redis列表长度限制）
+    broker_transport_options={
+        "max_connections": 100,
+        "retry_on_timeout": True,
+        "queue_order_strategy": "priority",  # 支持优先级队列
+        # 限制每个队列最大长度
+        "max_queue_length": 10000,  # 全局队列最大10000个任务
+    },
+    # 任务路由配置 - 将不同类型的任务分配到不同队列
+    task_routes={
+        "app.tasks.video_tasks.process_video_generation_task": {
+            "queue": "video_generation"
+        },
+        "app.tasks.video_tasks.poll_video_generation_status": {
+            "queue": "status_polling"
+        },
+        "app.tasks.video_tasks.download_and_store_video": {
+            "queue": "file_processing"
+        },
+        "app.tasks.video_tasks.cleanup_expired_tasks": {
+            "queue": "maintenance"
+        },
+    },
+    # 队列优先级配置
+    task_queue_max_priority=10,
+    task_default_priority=5,
 )
 
 
@@ -68,12 +99,15 @@ def run_async(coro):
 
 
 @celery_app.task(bind=True, max_retries=3)
-def process_video_generation_task(self, task_id: int):
+def process_video_generation_task(
+    self, task_id: int, required_credits: int = 30
+):
     """
     处理视频生成任务 (Celery版本)
 
     Args:
         task_id: 任务ID
+        required_credits: 需要消费的积分数量
     """
     db = next(get_db())
     try:
@@ -82,7 +116,46 @@ def process_video_generation_task(self, task_id: int):
             logger.error(f"任务{task_id}不存在")
             return {"error": "Task not found"}
 
-        logger.info(f"开始处理视频生成任务: {task_id}")
+        logger.info(
+            f"开始处理视频生成任务: {task_id}, 需要消费积分: {required_credits}"
+        )
+
+        # 🔥 在异步任务开始时立即消费积分
+        try:
+            user_id = getattr(task, "user_id", None)
+            if not user_id:
+                setattr(task, "status", TaskStatus.FAIL)
+                setattr(task, "error_message", "任务缺少用户ID")
+                db.commit()
+                logger.error(f"任务{task_id}缺少用户ID，终止处理")
+                return {"error": "Missing user_id"}
+
+            subscription_service = SubscriptionService(db)
+
+            # 消费积分
+            consume_success = subscription_service.consume_quota(
+                user_id=user_id, credits=required_credits, task_id=task_id
+            )
+
+            if not consume_success:
+                # 积分消费失败，标记任务失败
+                setattr(task, "status", TaskStatus.FAIL)
+                setattr(task, "error_message", "积分不足，任务终止")
+                db.commit()
+                logger.error(f"任务{task_id}积分消费失败，终止处理")
+                return {"error": "Insufficient credits"}
+
+            # 更新任务的实际消费积分
+            setattr(task, "credits_consumed", required_credits)
+            db.commit()
+            logger.info(f"任务{task_id}积分消费成功: {required_credits}")
+
+        except Exception as e:
+            logger.error(f"任务{task_id}积分消费异常: {e}")
+            setattr(task, "status", TaskStatus.FAIL)
+            setattr(task, "error_message", f"积分处理异常: {str(e)}")
+            db.commit()
+            return {"error": f"Credit processing failed: {str(e)}"}
 
         # 调用MiniMax API创建任务
         try:
@@ -219,7 +292,6 @@ async def refund_task_credits(db: Session, task: VideoTask) -> None:
         remaining_to_refund = credits_consumed - credits_refunded
 
         # 🔥 检查是否已存在相同的退款交易记录
-        from app.models.payment import CreditTransaction
 
         existing_refund = (
             db.query(CreditTransaction)
@@ -314,24 +386,29 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
             api_status = status_result.get("status", "unknown")
 
             if api_status == "Success":
-                # 任务成功，处理结果
+                # 任务成功，但文件还需要下载处理
                 file_id = status_result.get("file_id")
                 if file_id:
                     task.file_id = file_id
-                setattr(task, "status", TaskStatus.SUCCESS)
-                setattr(task, "completed_at", datetime.now())
+
+                # 🔥 修复：设置为下载等待状态，而不是直接成功
+                setattr(
+                    task, "status", TaskStatus.PROCESSING
+                )  # 保持处理中状态
+                setattr(task, "progress", 90)  # 设置为90%进度
                 db.commit()
 
-                logger.info(f"任务{task_id}生成成功，开始下载存储")
+                logger.info(f"任务{task_id}MiniMax生成成功，开始下载存储")
 
-                # 推送成功通知
+                # 推送下载开始通知
                 try:
                     user_id = getattr(task, "user_id", None)
                     if user_id:
                         task_data = {
                             "task_id": task_id,
-                            "status": "Success",
-                            "progress": "completed",
+                            "status": "DOWNLOADING",  # 新状态：下载中
+                            "progress": 90,
+                            "message": "视频生成完成，正在准备下载文件...",
                             "file_id": file_id,
                         }
                         run_async(manager.send_task_update(task_data, user_id))
@@ -343,7 +420,7 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
 
                 return {
                     "success": True,
-                    "status": "completed",
+                    "status": "downloading",
                     "file_id": file_id,
                 }
 
@@ -550,84 +627,161 @@ def download_and_store_video(self, task_id: int):
             logger.warning(f"任务{task_id}状态不正确: {task.status}")
             return {"error": "Task status is not success"}
 
-        # 获取文件下载URL
+        # 获取文件ID
         file_id = getattr(task, "file_id", None)
         if not file_id:
             logger.error(f"任务{task_id}缺少file_id")
             return {"error": "Missing file_id"}
 
         try:
-            logger.info(f"任务{task_id}开始下载视频文件, file_id: {file_id}")
+            logger.info(f"任务{task_id}开始处理视频文件, file_id: {file_id}")
 
-            # 从MiniMax下载视频文件
-            video_data = run_async(
-                minimax_service.download_video_file(file_id=file_id)
-            )
-
-            if not video_data:
-                raise Exception("下载的视频数据为空")
-
-            logger.info(
-                f"任务{task_id}视频下载成功，大小: {len(video_data)} bytes"
-            )
-
-            # 上传到OSS
-            upload_result = run_async(
-                file_service.upload_to_oss(
-                    content=video_data,
-                    filename=f"video_{task_id}.mp4",
-                    content_type="video/mp4",
-                )
-            )
-
-            # 创建缩略图
+            # 🔥 修复：首先获取下载链接，然后使用FileService进行完整处理
             try:
-                thumbnail_data = run_async(
-                    file_service.video_processor.extract_thumbnail(video_data)
+                download_url = run_async(
+                    minimax_service.get_file_download_url(str(file_id))
                 )
+                logger.info(f"任务{task_id}获取下载链接成功: {download_url}")
+            except Exception as e:
+                logger.error(f"任务{task_id}获取下载链接失败: {e}")
+                raise Exception(f"获取下载链接失败: {str(e)}")
 
-                thumbnail_result = run_async(
-                    file_service.upload_to_oss(
-                        content=thumbnail_data,
-                        filename=f"thumbnail_{task_id}.jpg",
-                        content_type="image/jpeg",
+            # 使用FileService进行完整的视频文件处理
+            user_id = int(getattr(task, "user_id", 0))
+
+            try:
+                file_result = run_async(
+                    file_service.process_video_file(
+                        video_url=download_url,
+                        task_id=task_id,
+                        user_id=user_id,
                     )
                 )
-            except Exception as e:
-                logger.warning(f"缩略图生成失败: {e}")
-                thumbnail_result = None
+                logger.info(f"任务{task_id}文件处理成功")
 
-            # 更新任务记录
+            except Exception as e:
+                logger.error(f"任务{task_id}FileService处理失败: {e}")
+                # 降级处理：直接下载和上传
+                try:
+                    video_data = run_async(
+                        minimax_service.download_video_file(file_id=file_id)
+                    )
+
+                    if not video_data:
+                        raise Exception("下载的视频数据为空")
+
+                    # 直接上传到OSS
+                    upload_result = run_async(
+                        file_service.upload_to_oss(
+                            content=video_data,
+                            filename=f"video_{task_id}.mp4",
+                            content_type="video/mp4",
+                        )
+                    )
+
+                    # 尝试生成缩略图
+                    thumbnail_result = None
+                    try:
+                        thumbnail_data = run_async(
+                            file_service.video_processor.extract_thumbnail(
+                                video_data
+                            )
+                        )
+                        thumbnail_result = run_async(
+                            file_service.upload_to_oss(
+                                content=thumbnail_data,
+                                filename=f"thumbnail_{task_id}.jpg",
+                                content_type="image/jpeg",
+                            )
+                        )
+                    except Exception as thumb_error:
+                        logger.warning(f"缩略图生成失败: {thumb_error}")
+
+                    # 构造降级结果
+                    file_result = {
+                        "video_oss_key": upload_result["oss_key"],
+                        "video_url": upload_result["file_url"],
+                        "file_size": len(video_data),
+                        "thumbnail_oss_key": (
+                            thumbnail_result["oss_key"]
+                            if thumbnail_result
+                            else None
+                        ),
+                        "thumbnail_url": (
+                            thumbnail_result["file_url"]
+                            if thumbnail_result
+                            else None
+                        ),
+                        "video_info": {
+                            "duration": None,
+                            "width": 0,
+                            "height": 0,
+                        },
+                    }
+                    logger.info(f"任务{task_id}降级处理成功")
+
+                except Exception as fallback_error:
+                    logger.error(
+                        f"任务{task_id}降级处理也失败: {fallback_error}"
+                    )
+                    raise Exception(f"文件处理完全失败: {str(e)}")
+
+            # 创建VideoFile记录
             from app.models.video_task import VideoFile
 
             video_file = VideoFile(
                 task_id=task_id,
-                user_id=getattr(task, "user_id"),
+                user_id=user_id,
                 filename=f"video_{task_id}.mp4",
                 original_filename=f"video_{task_id}.mp4",
-                oss_key=upload_result["oss_key"],
-                oss_url=upload_result["file_url"],
-                file_size=int(upload_result["file_size"]),
-                thumbnail_oss_key=(
-                    thumbnail_result["oss_key"] if thumbnail_result else None
+                oss_key=file_result["video_oss_key"],
+                oss_url=file_result["video_url"],
+                file_size=file_result["file_size"],
+                duration=file_result.get("video_info", {}).get("duration"),
+                resolution=(
+                    f"{file_result.get('video_info', {}).get('width', 0)}x"
+                    f"{file_result.get('video_info', {}).get('height', 0)}"
                 ),
-                thumbnail_oss_url=(
-                    thumbnail_result["file_url"] if thumbnail_result else None
-                ),
+                format="mp4",
+                thumbnail_oss_key=file_result.get("thumbnail_oss_key"),
+                thumbnail_oss_url=file_result.get("thumbnail_url"),
                 is_processed=True,
             )
 
             db.add(video_file)
 
-            # 更新任务状态
-            setattr(task, "video_url", upload_result["file_url"])
-            if thumbnail_result:
-                setattr(task, "thumbnail_url", thumbnail_result["file_url"])
+            # 更新任务状态和URL
+            setattr(task, "video_url", file_result["video_url"])
+            if file_result.get("thumbnail_url"):
+                setattr(task, "thumbnail_url", file_result["thumbnail_url"])
+
+            # 🔥 修复：只有文件完全准备好后才标记为SUCCESS
+            setattr(task, "status", TaskStatus.SUCCESS)
+            setattr(task, "progress", 100)
+            setattr(task, "completed_at", datetime.now())
 
             db.commit()
 
+            # 🔥 推送最终完成通知
+            try:
+                user_id = getattr(task, "user_id", None)
+                if user_id:
+                    final_task_data = {
+                        "task_id": task_id,
+                        "status": "SUCCESS",
+                        "progress": 100,
+                        "message": "视频已准备就绪，可以下载了！",
+                        "video_url": file_result["video_url"],
+                        "thumbnail_url": file_result.get("thumbnail_url"),
+                    }
+                    run_async(
+                        manager.send_task_update(final_task_data, user_id)
+                    )
+            except Exception as ws_error:
+                logger.warning(f"WebSocket推送最终完成通知失败: {ws_error}")
+
             logger.info(f"任务{task_id}视频存储完成")
-            return {"success": True, "video_url": upload_result["file_url"]}
+            return {"success": True, "video_url": file_result["video_url"]}
 
         except Exception as e:
             logger.error(f"任务{task_id}视频处理失败: {e}")

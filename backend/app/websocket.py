@@ -6,11 +6,68 @@ WebSocket服务模块
 
 import json
 import logging
-from typing import Dict, Set
+from typing import Dict, Set, Optional
 from fastapi import WebSocket, WebSocketDisconnect
 from datetime import datetime
+from urllib.parse import parse_qs
+
+from app.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+def verify_websocket_token(token: str) -> Optional[int]:
+    """验证WebSocket JWT token并返回用户ID
+
+    Args:
+        token: JWT token字符串
+
+    Returns:
+        用户ID，验证失败时返回None
+    """
+    try:
+        if not token:
+            logger.warning("WebSocket连接缺少token")
+            return None
+
+        # 🔥 使用jose库进行JWT验证
+        try:
+            from jose import jwt, JWTError
+
+            # 解码JWT token
+            payload = jwt.decode(
+                token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM]
+            )
+
+            # 检查token类型
+            if payload.get("type") != "access":
+                logger.warning("WebSocket token类型无效")
+                return None
+
+            user_id = payload.get("sub")
+            if not user_id:
+                logger.warning("Token中缺少用户ID")
+                return None
+
+            return int(user_id)
+
+        except ImportError:
+            logger.error("jose库未安装，无法验证WebSocket token")
+            return None
+        except JWTError as jwt_error:
+            logger.warning(f"WebSocket token JWT验证失败: {jwt_error}")
+            return None
+        except Exception as jwt_error:
+            # 处理所有JWT相关错误
+            logger.warning(f"WebSocket token验证失败: {jwt_error}")
+            return None
+
+    except (ValueError, TypeError) as e:
+        logger.warning(f"解析用户ID失败: {e}")
+        return None
+    except Exception as e:
+        logger.error(f"WebSocket token验证异常: {e}")
+        return None
 
 
 class ConnectionManager:
@@ -91,16 +148,37 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
-async def websocket_endpoint(websocket: WebSocket, user_id: int):
-    """WebSocket端点处理函数"""
-    await manager.connect(websocket, user_id)
+async def websocket_endpoint(websocket: WebSocket):
+    """🔥 修复：WebSocket端点处理函数，添加JWT认证"""
+    user_id = None
 
     try:
+        # 🔥 从查询参数中获取token并验证
+        query_params = parse_qs(str(websocket.url.query))
+        token = query_params.get("token", [None])[0]
+
+        if not token:
+            logger.warning("WebSocket连接缺少token参数")
+            await websocket.close(code=4001, reason="Missing token")
+            return
+
+        # 验证token并获取用户ID
+        user_id = verify_websocket_token(token)
+        if not user_id:
+            logger.warning("WebSocket token验证失败")
+            await websocket.close(code=4001, reason="Invalid token")
+            return
+
+        # 建立连接
+        await manager.connect(websocket, user_id)
+        logger.info(f"用户{user_id}的WebSocket连接已验证并建立")
+
+        # 主循环：处理客户端消息
         while True:
             # 接收客户端消息（保持连接活跃）
             data = await websocket.receive_text()
 
-            # 可以处理客户端发送的心跳或其他消息
+            # 处理客户端发送的心跳或其他消息
             try:
                 message = json.loads(data)
                 if message.get("type") == "ping":
@@ -109,14 +187,27 @@ async def websocket_endpoint(websocket: WebSocket, user_id: int):
                             {
                                 "type": "pong",
                                 "timestamp": datetime.now().isoformat(),
+                                "user_id": user_id,  # 确认认证身份
                             }
                         )
                     )
+                else:
+                    logger.debug(
+                        f"收到用户{user_id}的WebSocket消息: {message}"
+                    )
+
             except json.JSONDecodeError:
-                logger.warning(f"收到无效JSON消息: {data}")
+                logger.warning(f"用户{user_id}发送了无效JSON消息: {data}")
 
     except WebSocketDisconnect:
-        manager.disconnect(websocket, user_id)
+        if user_id:
+            manager.disconnect(websocket, user_id)
+            logger.info(f"用户{user_id}主动断开WebSocket连接")
     except Exception as e:
         logger.error(f"WebSocket连接异常: {e}")
-        manager.disconnect(websocket, user_id)
+        if user_id:
+            manager.disconnect(websocket, user_id)
+        try:
+            await websocket.close(code=4000, reason="Internal error")
+        except Exception:
+            pass

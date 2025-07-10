@@ -54,6 +54,12 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
           icon: <LoadingOutlined spin />, 
           text: t('Generating')
         };
+      case 'DOWNLOADING':
+        return { 
+          color: 'processing', 
+          icon: <LoadingOutlined spin />, 
+          text: t('Downloading')
+        };
       case 'Queueing':
         return { 
           color: 'default', 
@@ -84,7 +90,7 @@ const VideoTaskCard: React.FC<VideoTaskCardProps> = ({
   const statusInfo = getStatusInfo(task.status);
   const isCompleted = task.status === 'Success';
   const isFailed = task.status === 'Fail';
-  const isProcessing = ['Preparing', 'Queueing', 'Processing'].includes(task.status);
+  const isProcessing = ['Preparing', 'Queueing', 'Processing', 'DOWNLOADING'].includes(task.status);
 
   // 格式化时间
   const formatTime = (timeString: string) => {

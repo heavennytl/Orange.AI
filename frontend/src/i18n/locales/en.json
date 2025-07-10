@@ -35,6 +35,25 @@
     "preview": "Preview",
     "settings": "Settings"
   },
+  "Completed": "Completed",
+  "Generating": "Generating",
+  "Downloading": "Downloading",
+  "Queued": "Queued",
+  "Preparing": "Preparing",
+  "Failed": "Failed",
+  "Unknown": "Unknown",
+  "None": "None",
+  "Task Details": "Task Details",
+  "Created": "Created",
+  "Model": "Model",
+  "Duration": "Duration",
+  "Resolution": "Resolution",
+  "Prompt": "Prompt",
+  "Camera Movements": "Camera Movements",
+  "Credits": "Credits",
+  "Error": "Error",
+  "Fullscreen": "Fullscreen",
+  "Download": "Download",
   "auth": {
     "login": "Sign In",
     "logout": "Sign Out",
@@ -267,7 +286,7 @@
     "aiVideoDescription": "MiniMax AI model for text-to-video and image-to-video creation",
     "cameraMovements": "15 Camera Movements",
     "cameraDescription": "Professional camera control with push-pull, pan, and tilt",
-    "hdOutput": "HD Output", 
+    "hdOutput": "HD Output",
     "hdDescription": "1080P HD video output up to 10 seconds",
     "multiLanguage": "Multi-language Support",
     "multiLanguageDescription": "English/Chinese interface for global users",
@@ -279,7 +298,7 @@
     "forever": "Forever",
     "month": "/month",
     "getStartedFree": "Get Started Free",
-    "subscribeNow": "Subscribe Now", 
+    "subscribeNow": "Subscribe Now",
     "choosePro": "Choose Pro",
     "chooseUltimate": "Choose Ultimate",
     "standard": "Standard",
@@ -296,5 +315,14 @@
     "credits1000": "1000 credits/month (~33 videos)",
     "credits4500": "4500 credits/month (150 videos)",
     "credits15000": "15000 credits/month (500 videos)"
+  },
+  "taskStatus": {
+    "completed": "Completed",
+    "generating": "Generating",
+    "downloading": "Downloading",
+    "queued": "Queued",
+    "preparing": "Preparing",
+    "failed": "Failed",
+    "unknown": "Unknown"
   }
 }

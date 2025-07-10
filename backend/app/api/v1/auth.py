@@ -2,250 +2,346 @@
 认证相关API端点
 """
 
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    status,
+    Response,
+    Request,
+)
+from sqlalchemy.orm import Session
+from datetime import datetime, timezone
+from jose import jwt, JWTError
+from pydantic import BaseModel, EmailStr
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, EmailStr
-from sqlalchemy.orm import Session
-
-from app.core.auth import AuthService
 from app.database import get_db
-from app.services.auth_service import AuthBusinessService
+from app.models.user import User
+from app.core.auth import AuthService
+from app.config import settings
+from app.utils.logger import logger
 
 router = APIRouter()
-security = HTTPBearer()
 
 
-# Pydantic模型
+# 简化的Pydantic模型
 class UserRegister(BaseModel):
-    """用户注册模型"""
-
     email: EmailStr
     password: str
-    full_name: Optional[str] = None
-    language: str = "en"
+    username: Optional[str] = None
 
 
 class UserLogin(BaseModel):
-    """用户登录模型"""
-
     email: EmailStr
     password: str
 
 
-class Token(BaseModel):
-    """令牌响应模型"""
-
-    access_token: str
-    refresh_token: str
-    token_type: str = "bearer"
-
-
 class UserResponse(BaseModel):
-    """用户响应模型"""
-
     id: int
     email: str
-    full_name: Optional[str]
-    language: str
-    is_active: bool
-    email_verified: bool
+    username: Optional[str] = None
+    is_active: bool = True
 
     class Config:
         from_attributes = True
 
 
-class ForgotPasswordRequest(BaseModel):
-    """忘记密码请求模型"""
-
-    email: EmailStr
-
-
-class VerifyEmailRequest(BaseModel):
-    """邮箱验证请求模型"""
-
-    token: str
-
-
-class ResetPasswordRequest(BaseModel):
-    """重置密码请求模型"""
-
-    token: str
-    new_password: str
-
-
-@router.post("/register", response_model=dict)
-def register(user_data: UserRegister, db: Session = Depends(get_db)):
+@router.post("/register", response_model=UserResponse)
+async def register_user(
+    user_data: UserRegister,
+    response: Response,
+    db: Session = Depends(get_db),
+):
     """用户注册"""
-    auth_service = AuthBusinessService(db)
+    try:
+        # 检查邮箱是否已存在
+        existing_user = (
+            db.query(User).filter(User.email == user_data.email).first()
+        )
+        if existing_user:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail="邮箱已被注册"
+            )
 
-    # 检查邮箱是否已存在
-    existing_user = auth_service.get_user_by_email(user_data.email)
-    if existing_user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Email already registered",
+        # 创建用户
+        hashed_password = AuthService.get_password_hash(user_data.password)
+        user = User(
+            email=user_data.email,
+            hashed_password=hashed_password,
+            username=user_data.username or user_data.email.split("@")[0],
         )
 
-    # 创建用户
-    user = auth_service.create_user(
-        email=user_data.email,
-        password=user_data.password,
-        full_name=user_data.full_name,
-        language=user_data.language,
-    )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
 
-    # 发送邮箱验证邮件
-    auth_service.send_email_verification(user_data.email)
+        # 创建免费订阅
+        try:
+            from app.services.subscription_service import SubscriptionService
 
-    return {
-        "message": (
-            "User created successfully. "
-            "Please check your email for verification."
-        ),
-        "user_id": user.id,
-    }
+            subscription_service = SubscriptionService(db)
+            subscription_service.create_free_subscription(user.id)
+        except Exception as e:
+            logger.warning(f"创建免费订阅失败: {e}")
+
+        # 生成token并设置httpOnly cookie
+        access_token = AuthService.create_access_token(
+            data={"sub": str(user.id)}
+        )
+        refresh_token = AuthService.create_refresh_token(
+            data={"sub": str(user.id)}
+        )
+
+        # 设置httpOnly cookie
+        _set_auth_cookies(response, access_token, refresh_token)
+
+        logger.info(f"用户注册成功: {user.email}")
+
+        return UserResponse.from_orm(user)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        logger.error(f"注册失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="注册失败",
+        )
 
 
-@router.post("/login", response_model=Token)
-def login(user_data: UserLogin, db: Session = Depends(get_db)):
+@router.post("/login")
+async def login_user(
+    user_data: UserLogin,
+    response: Response,
+    db: Session = Depends(get_db),
+):
     """用户登录"""
-    auth_service = AuthBusinessService(db)
+    try:
+        # 验证用户凭据
+        user = db.query(User).filter(User.email == user_data.email).first()
 
-    # 验证用户
-    user = auth_service.authenticate_user(user_data.email, user_data.password)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Incorrect email or password",
+        if not user or not AuthService.verify_password(
+            user_data.password, user.hashed_password
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="邮箱或密码错误",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
+        # 生成token并设置httpOnly cookie
+        access_token = AuthService.create_access_token(
+            data={"sub": str(user.id)}
+        )
+        refresh_token = AuthService.create_refresh_token(
+            data={"sub": str(user.id)}
         )
 
-    if not user.is_active:
+        # 设置httpOnly cookie
+        _set_auth_cookies(response, access_token, refresh_token)
+
+        # 更新最后登录时间
+        user.last_login = datetime.now(timezone.utc)
+        db.commit()
+
+        logger.info(f"用户登录成功: {user.email}")
+
+        # 返回用户信息，不再返回token
+        return {"message": "登录成功", "user": UserResponse.from_orm(user)}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"登录失败: {e}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="Inactive user"
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="登录失败",
         )
 
-    # 检查邮箱验证状态
-    if not user.email_verified:
+
+@router.post("/logout")
+async def logout_user(response: Response):
+    """用户登出"""
+    try:
+        # 清除httpOnly cookie
+        _clear_auth_cookies(response)
+
+        return {"message": "登出成功"}
+
+    except Exception as e:
+        logger.error(f"登出失败: {e}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=(
-                "Email not verified. Please check your email and click the "
-                "verification link."
-            ),
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="登出失败",
         )
 
-    # 创建令牌
-    access_token = AuthService.create_access_token(data={"sub": str(user.id)})
-    refresh_token = AuthService.create_refresh_token(
-        data={"sub": str(user.id)}
-    )
 
-    return Token(access_token=access_token, refresh_token=refresh_token)
+@router.post("/refresh")
+async def refresh_token(
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    """刷新访问令牌"""
+    try:
+        # 从cookie中获取refresh token
+        refresh_token_value = request.cookies.get("refresh_token")
+
+        if not refresh_token_value:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="刷新令牌不存在",
+            )
+
+        try:
+            # 验证refresh token
+            payload = jwt.decode(
+                refresh_token_value,
+                settings.SECRET_KEY,
+                algorithms=[settings.ALGORITHM],
+            )
+
+            # 检查token类型
+            if payload.get("type") != "refresh":
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="无效的刷新令牌类型",
+                )
+
+            user_id = payload.get("sub")
+            if user_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="无效的刷新令牌",
+                )
+
+        except JWTError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="无效的刷新令牌",
+            )
+
+        # 验证用户是否存在
+        user = db.query(User).filter(User.id == int(user_id)).first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在"
+            )
+
+        # 生成新的token并设置cookie
+        new_access_token = AuthService.create_access_token(
+            data={"sub": str(user.id)}
+        )
+        new_refresh_token = AuthService.create_refresh_token(
+            data={"sub": str(user.id)}
+        )
+
+        _set_auth_cookies(response, new_access_token, new_refresh_token)
+
+        return {"message": "令牌刷新成功"}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"刷新令牌失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="刷新令牌失败",
+        )
 
 
 @router.get("/me", response_model=UserResponse)
-def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+async def get_current_user_info(
+    request: Request,
     db: Session = Depends(get_db),
 ):
     """获取当前用户信息"""
-    auth_service = AuthBusinessService(db)
-
-    # 验证令牌
-    payload = AuthService.verify_token(credentials.credentials)
-    sub = payload.get("sub")
-    if not sub:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token"
-        )
-    user_id = int(sub)
-
-    # 获取用户
-    user = auth_service.get_user_by_id(user_id)
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
-        )
-
-    return UserResponse.from_orm(user)
-
-
-@router.post("/verify-email")
-def verify_email(request: VerifyEmailRequest, db: Session = Depends(get_db)):
-    """邮箱验证"""
-    auth_service = AuthBusinessService(db)
-
     try:
-        # 验证令牌
-        payload = AuthService.verify_token(request.token, "email_verify")
-        email = payload.get("email")
-        if not email:
+        # 从cookie中获取access token
+        access_token = request.cookies.get("access_token")
+
+        if not access_token:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token"
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="未认证"
             )
 
-        # 验证邮箱
-        success = auth_service.verify_user_email(email)
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+        # 验证token
+        try:
+            payload = jwt.decode(
+                access_token,
+                settings.SECRET_KEY,
+                algorithms=[settings.ALGORITHM],
             )
 
-        return {"message": "Email verified successfully"}
-    except Exception:
+            # 检查token类型
+            if payload.get("type") != "access":
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="无效的访问令牌类型",
+                )
+
+            user_id = payload.get("sub")
+            if user_id is None:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="无效的访问令牌",
+                )
+
+        except JWTError:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="无效的访问令牌",
+            )
+
+        # 获取用户信息
+        user = db.query(User).filter(User.id == int(user_id)).first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在"
+            )
+
+        return UserResponse.from_orm(user)
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取用户信息失败: {e}")
         raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired token",
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="获取用户信息失败",
         )
 
 
-@router.post("/forgot-password")
-def forgot_password(
-    request: ForgotPasswordRequest, db: Session = Depends(get_db)
+def _set_auth_cookies(
+    response: Response, access_token: str, refresh_token: str
 ):
-    """忘记密码"""
-    auth_service = AuthBusinessService(db)
+    """设置认证相关的httpOnly cookie"""
+    # 设置access token cookie
+    response.set_cookie(
+        key="access_token",
+        value=access_token,
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # 30分钟
+        httponly=True,  # 防止XSS攻击
+        secure=not settings.DEBUG,  # 生产环境使用HTTPS
+        samesite="lax",  # CSRF保护
+        path="/",
+    )
 
-    # 检查用户是否存在
-    user = auth_service.get_user_by_email(request.email)
-    if user:
-        # 发送密码重置邮件
-        auth_service.send_password_reset(request.email)
+    # 设置refresh token cookie
+    response.set_cookie(
+        key="refresh_token",
+        value=refresh_token,
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,  # 7天
+        httponly=True,  # 防止XSS攻击
+        secure=not settings.DEBUG,  # 生产环境使用HTTPS
+        samesite="lax",  # CSRF保护
+        path="/",
+    )
 
-    # 无论用户是否存在都返回成功，避免暴露用户信息
-    return {
-        "message": ("If the email exists, a password reset link has been sent")
-    }
 
-
-@router.post("/reset-password")
-def reset_password(
-    request: ResetPasswordRequest, db: Session = Depends(get_db)
-):
-    """重置密码"""
-    auth_service = AuthBusinessService(db)
-
-    try:
-        # 验证令牌
-        payload = AuthService.verify_token(request.token, "password_reset")
-        email = payload.get("email")
-        if not email:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid token"
-            )
-
-        # 重置密码
-        success = auth_service.reset_user_password(email, request.new_password)
-        if not success:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
-            )
-
-        return {"message": "Password reset successfully"}
-    except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid or expired token",
-        )
+def _clear_auth_cookies(response: Response):
+    """清除认证相关的cookie"""
+    response.delete_cookie(key="access_token", path="/")
+    response.delete_cookie(key="refresh_token", path="/")

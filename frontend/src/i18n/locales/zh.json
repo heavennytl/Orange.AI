@@ -35,6 +35,25 @@
     "preview": "预览",
     "settings": "设置"
   },
+  "Completed": "已完成",
+  "Generating": "生成中",
+  "Downloading": "下载中",
+  "Queued": "排队中",
+  "Preparing": "准备中",
+  "Failed": "失败",
+  "Unknown": "未知",
+  "None": "无",
+  "Task Details": "任务详情",
+  "Created": "创建时间",
+  "Model": "模型",
+  "Duration": "时长",
+  "Resolution": "分辨率",
+  "Prompt": "提示词",
+  "Camera Movements": "运镜方式",
+  "Credits": "积分",
+  "Error": "错误",
+  "Fullscreen": "全屏",
+  "Download": "下载",
   "auth": {
     "login": "登录",
     "logout": "退出登录",
@@ -96,6 +115,7 @@
       "preparing": "准备中",
       "queueing": "排队中",
       "processing": "生成中",
+      "downloading": "下载中",
       "success": "已完成",
       "failed": "失败"
     },
@@ -296,5 +316,14 @@
     "credits1000": "每月1000积分（约33个视频）",
     "credits4500": "每月4500积分（150个视频）",
     "credits15000": "每月15000积分（500个视频）"
+  },
+  "taskStatus": {
+    "completed": "已完成",
+    "generating": "生成中",
+    "downloading": "下载中",
+    "queued": "排队中",
+    "preparing": "准备中",
+    "failed": "失败",
+    "unknown": "未知"
   }
 }
