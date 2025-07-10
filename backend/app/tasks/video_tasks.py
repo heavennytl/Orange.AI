@@ -1,17 +1,17 @@
 # 加载环境变量 - 确保Celery worker能够加载.env文件
+import logging
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Optional
+import asyncio
+
 from dotenv import load_dotenv
+from celery import Celery
+from celery.schedules import crontab
+from sqlalchemy.orm import Session
 
 env_path = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(env_path)
-
-import logging  # noqa: E402
-from datetime import datetime, timedelta, timezone  # noqa: E402
-from celery import Celery  # noqa: E402
-from celery.schedules import crontab  # noqa: E402
-from sqlalchemy.orm import Session  # noqa: E402
-from typing import Optional  # noqa: E402
-import asyncio  # noqa: E402
 
 from app.config import settings  # noqa: E402
 from app.database import get_db  # noqa: E402

@@ -2,6 +2,7 @@
 """
 简化版负载测试
 提供更详细的负载测试场景，补充simple_load_test.py的功能
+⚠️ 所有请求都应该被认证拦截，防止真实API调用
 """
 
 import asyncio
@@ -17,6 +18,20 @@ import random
 # 添加项目路径
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", ".."))
 
+
+# 🔥 关键修复：环境保护机制 - 防止在生产环境运行
+def check_test_environment():
+    """检查是否为测试环境"""
+    if not (os.getenv("TESTING") == "true" or os.getenv("ENV") == "test"):
+        print("❌ 错误：负载测试只能在测试环境中运行！")
+        print("请设置环境变量：export TESTING=true")
+        print("或者：export ENV=test")
+        sys.exit(1)
+
+
+# 在导入时就检查环境
+check_test_environment()
+
 try:
     import aiohttp
 
@@ -29,6 +44,10 @@ except ImportError:
 # 配置日志
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+# 🔥 关键修复：添加警告提示
+logger.warning("🔒 性能测试环境保护已启用 - 所有请求都将被认证拦截")
+logger.warning("📋 使用mock_token进行测试，预期返回401认证失败")
 
 
 class LoadTestRunner:
