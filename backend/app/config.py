@@ -1,4 +1,12 @@
+# 加载环境变量 - 确保在Settings类初始化之前加载
 import os
+from pathlib import Path
+from dotenv import load_dotenv
+
+# 自动加载.env文件
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(env_path)
+
 from typing import List
 
 

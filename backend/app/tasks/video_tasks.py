@@ -1,18 +1,28 @@
-import logging
-from datetime import datetime, timedelta, timezone
-from celery import Celery
-from celery.schedules import crontab
-from sqlalchemy.orm import Session
-from typing import Optional
-import asyncio
+# 加载环境变量 - 确保Celery worker能够加载.env文件
+from pathlib import Path
+from dotenv import load_dotenv
 
-from app.config import settings
-from app.database import get_db
-from app.models.video_task import VideoTask, TaskStatus
-from app.services.minimax_service import MiniMaxService, MiniMaxError
-from app.services.file_service import FileService
-from app.services.subscription_service import SubscriptionService
-from app.websocket import manager
+env_path = Path(__file__).parent.parent.parent / ".env"
+load_dotenv(env_path)
+
+import logging  # noqa: E402
+from datetime import datetime, timedelta, timezone  # noqa: E402
+from celery import Celery  # noqa: E402
+from celery.schedules import crontab  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+from typing import Optional  # noqa: E402
+import asyncio  # noqa: E402
+
+from app.config import settings  # noqa: E402
+from app.database import get_db  # noqa: E402
+from app.models.video_task import VideoTask, TaskStatus  # noqa: E402
+from app.services.minimax_service import (
+    MiniMaxService,
+    MiniMaxError,
+)  # noqa: E402
+from app.services.file_service import FileService  # noqa: E402
+from app.services.subscription_service import SubscriptionService  # noqa: E402
+from app.websocket import manager  # noqa: E402
 
 # 创建服务实例
 file_service = FileService()
@@ -592,15 +602,19 @@ def download_and_store_video(self, task_id: int):
 
             video_file = VideoFile(
                 task_id=task_id,
+                user_id=getattr(task, "user_id"),
+                filename=f"video_{task_id}.mp4",
+                original_filename=f"video_{task_id}.mp4",
                 oss_key=upload_result["oss_key"],
-                file_url=upload_result["file_url"],
+                oss_url=upload_result["file_url"],
                 file_size=int(upload_result["file_size"]),
                 thumbnail_oss_key=(
                     thumbnail_result["oss_key"] if thumbnail_result else None
                 ),
-                thumbnail_url=(
+                thumbnail_oss_url=(
                     thumbnail_result["file_url"] if thumbnail_result else None
                 ),
+                is_processed=True,
             )
 
             db.add(video_file)

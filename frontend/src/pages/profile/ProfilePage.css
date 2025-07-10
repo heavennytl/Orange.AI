@@ -609,20 +609,21 @@
 }
 
 .works-masonry-grid {
-  column-count: 3;
-  column-gap: 16px;
-  column-fill: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  align-items: start;
 }
 
 @media (max-width: 1200px) {
   .works-masonry-grid {
-    column-count: 2;
+    grid-template-columns: repeat(2, 1fr);
   }
 }
 
 @media (max-width: 768px) {
   .works-masonry-grid {
-    column-count: 1;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -651,9 +652,6 @@
   border-radius: 12px !important;
   overflow: hidden;
   transition: all 0.3s ease;
-  break-inside: avoid;
-  margin-bottom: 16px;
-  display: inline-block;
   width: 100%;
 }
 
