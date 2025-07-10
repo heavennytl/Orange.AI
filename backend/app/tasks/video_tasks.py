@@ -1,27 +1,30 @@
 # 加载环境变量 - 确保Celery worker能够加载.env文件
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Optional
-import asyncio
 
-from dotenv import load_dotenv
 from celery import Celery
 from celery.schedules import crontab
+from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 
+# 加载环境变量
 env_path = Path(__file__).parent.parent.parent / ".env"
 load_dotenv(env_path)
 
+# 本地应用导入（环境变量加载后）
 from app.config import settings  # noqa: E402
 from app.database import get_db  # noqa: E402
-from app.models.video_task import VideoTask, TaskStatus  # noqa: E402
 from app.models.payment import CreditTransaction  # noqa: E402
-from app.services.minimax_service import (
-    MiniMaxService,
-    MiniMaxError,
-)  # noqa: E402
+
+from app.models.video_task import TaskStatus, VideoTask  # noqa: E402
 from app.services.file_service import FileService  # noqa: E402
+from app.services.minimax_service import (
+    MiniMaxError,
+    MiniMaxService,
+)  # noqa: E402
 from app.services.subscription_service import SubscriptionService  # noqa: E402
 from app.websocket import manager  # noqa: E402
 
