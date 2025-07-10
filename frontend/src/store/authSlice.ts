@@ -9,15 +9,16 @@ interface User {
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  token: string | null; // 🔥 保留token字段用于兼容性，但不再依赖localStorage
   isAuthenticated: boolean;
   loading: boolean;
 }
 
+// 🔥 移除localStorage依赖，改为默认未认证状态
 const initialState: AuthState = {
   user: null,
-  token: localStorage.getItem('accessToken'),
-  isAuthenticated: !!localStorage.getItem('accessToken'),
+  token: null,
+  isAuthenticated: false,
   loading: false,
 };
 
@@ -28,9 +29,17 @@ export const authSlice = createSlice({
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.loading = action.payload;
     },
-    loginSuccess: (state, action: PayloadAction<{ user: User; token: string }>) => {
+    // 🔥 更新loginSuccess以适配cookie机制（不再需要token参数）
+    loginSuccess: (state, action: PayloadAction<{ user: User; token?: string }>) => {
       state.user = action.payload.user;
-      state.token = action.payload.token;
+      state.token = action.payload.token || 'cookie-based'; // 用于兼容性的占位符
+      state.isAuthenticated = true;
+      state.loading = false;
+    },
+    // 🔥 新增：仅设置认证状态（用于初始化检查）
+    setAuthenticatedUser: (state, action: PayloadAction<User>) => {
+      state.user = action.payload;
+      state.token = 'cookie-based';
       state.isAuthenticated = true;
       state.loading = false;
     },
@@ -39,8 +48,8 @@ export const authSlice = createSlice({
       state.token = null;
       state.isAuthenticated = false;
       state.loading = false;
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      // 🔥 移除localStorage操作，因为现在使用httpOnly cookie
+      // cookie将通过后端API清除
     },
     updateUser: (state, action: PayloadAction<Partial<User>>) => {
       if (state.user) {
@@ -50,6 +59,6 @@ export const authSlice = createSlice({
   },
 });
 
-export const { setLoading, loginSuccess, logout, updateUser } = authSlice.actions;
+export const { setLoading, loginSuccess, setAuthenticatedUser, logout, updateUser } = authSlice.actions;
 
 export default authSlice.reducer;

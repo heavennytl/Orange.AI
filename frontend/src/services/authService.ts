@@ -1,18 +1,20 @@
 import api from './api';
 
+// 🔥 更新接口以匹配后端的新返回格式
 export interface LoginResponse {
-  access_token: string;
-  refresh_token: string;
-  token_type: string;
+  message: string;
+  user: UserResponse;
 }
 
 export interface UserResponse {
   id: number;
   email: string;
-  full_name: string;
-  language: string;
+  username?: string;
   is_active: boolean;
-  email_verified: boolean;
+  // 🔥 扩展字段以兼容现有代码
+  full_name?: string;
+  language?: string;
+  email_verified?: boolean;
 }
 
 export interface RegisterRequest {
@@ -24,7 +26,7 @@ export interface RegisterRequest {
 
 class AuthService {
   /**
-   * 用户登录
+   * 用户登录 - 🔥 现在依赖httpOnly cookie，不再返回token
    */
   async login(email: string, password: string): Promise<LoginResponse> {
     const response = await api.post('/auth/login', {
@@ -35,25 +37,25 @@ class AuthService {
   }
 
   /**
-   * 用户注册
+   * 用户注册 - 🔥 适配新的返回格式
    */
   async register(
     email: string, 
     password: string, 
     fullName?: string,
     language: string = 'en'
-  ): Promise<{ message: string; user_id: number }> {
+  ): Promise<UserResponse> {
     const response = await api.post('/auth/register', {
       email,
       password,
-      full_name: fullName,
+      username: fullName,
       language
     });
     return response.data;
   }
 
   /**
-   * 获取当前用户信息
+   * 获取当前用户信息 - 🔥 现在依赖cookie中的token
    */
   async getCurrentUser(): Promise<UserResponse> {
     const response = await api.get('/auth/me');
@@ -88,45 +90,53 @@ class AuthService {
   }
 
   /**
-   * 刷新token
+   * 刷新token - 🔥 现在通过API调用，依赖cookie中的refresh token
    */
-  async refreshToken(refreshToken: string): Promise<LoginResponse> {
-    const response = await api.post('/auth/refresh', {
-      refresh_token: refreshToken
-    });
+  async refreshToken(): Promise<{ message: string }> {
+    const response = await api.post('/auth/refresh');
     return response.data;
   }
 
   /**
-   * 用户退出登录
+   * 用户退出登录 - 🔥 调用后端API清除cookie，不再操作localStorage
    */
-  logout(): void {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('rememberLogin');
+  async logout(): Promise<void> {
+    try {
+      await api.post('/auth/logout');
+    } catch (error) {
+      console.error('后端登出请求失败:', error);
+      // 即使后端请求失败，仍然清除前端状态
+    } finally {
+      // 🔥 移除localStorage操作，因为现在使用httpOnly cookie
+      // 后端API会清除cookie，前端只需要清除Redux状态
+    }
   }
 
   /**
-   * 检查是否已登录
+   * 检查是否已登录 - 🔥 通过API调用检查认证状态，而不是localStorage
    */
-  isAuthenticated(): boolean {
-    const token = localStorage.getItem('accessToken');
-    return !!token;
+  async isAuthenticated(): Promise<boolean> {
+    try {
+      await this.getCurrentUser();
+      return true;
+    } catch (error) {
+      return false;
+    }
   }
 
   /**
-   * 获取访问token
+   * 🔥 新增：检查认证状态的静态方法（不依赖实例）
    */
-  getAccessToken(): string | null {
-    return localStorage.getItem('accessToken');
+  static async checkAuthStatus(): Promise<UserResponse | null> {
+    try {
+      const response = await api.get('/auth/me');
+      return response.data;
+    } catch (error) {
+      return null;
+    }
   }
 
-  /**
-   * 获取刷新token
-   */
-  getRefreshToken(): string | null {
-    return localStorage.getItem('refreshToken');
-  }
+  // 🔥 移除getAccessToken和getRefreshToken方法，因为现在使用httpOnly cookie
 }
 
 export const authService = new AuthService();

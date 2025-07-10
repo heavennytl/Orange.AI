@@ -305,17 +305,18 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
                 new_tier = SubscriptionTier(new_tier_str)
                 new_config = SUBSCRIPTION_TIERS_CONFIG[new_tier]
 
-                # 更新订阅信息
+                # 🔥 更新订阅信息 - 保持原订阅周期不变，只升级套餐
+                # 🔥 保持原来的会员时间周期不变
                 db.query(Subscription).filter(
                     Subscription.paypal_subscription_id == subscription_id
                 ).update(
                     {
-                        Subscription.status: SubscriptionStatus.ACTIVE,
-                        Subscription.tier: new_tier,
+                        "status": SubscriptionStatus.ACTIVE,
+                        "tier": new_tier,
                     }
                 )
 
-                # 更新用户配额 - 新增加的积分 = 新套餐积分总额度 - 之前套餐积分总额度
+                # 🔥 更新用户配额 - 积分计算逻辑按用户要求修复
                 quota = (
                     db.query(UserQuota)
                     .filter(UserQuota.user_id == subscription.user_id)
@@ -327,20 +328,27 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
                         "credits_monthly", 0
                     )
                     new_credits_monthly = new_config["credits_monthly"]
+
+                    # 🔥 积分增量 = 新套餐月度积分 - 旧套餐月度积分
                     credit_increase = (
                         new_credits_monthly - current_credits_monthly
                     )
 
                     balance_before = getattr(quota, "remaining_credits", 0)
+                    current_total = getattr(quota, "total_credits", 0)
 
-                    # 更新配额信息
+                    # 🔥 修复积分更新逻辑
+                    # total_credits: 原有总积分 + 增量积分
+                    # remaining_credits: 原有剩余积分 + 增量积分
+                    new_total_credits = current_total + credit_increase
+                    new_remaining_credits = balance_before + credit_increase
+
                     db.query(UserQuota).filter(
                         UserQuota.user_id == subscription.user_id
                     ).update(
                         {
-                            UserQuota.total_credits: new_credits_monthly,
-                            UserQuota.remaining_credits: balance_before
-                            + credit_increase,
+                            "total_credits": new_total_credits,
+                            "remaining_credits": new_remaining_credits,
                         }
                     )
 
@@ -362,8 +370,8 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
                     Payment.paypal_subscription_id == subscription_id
                 ).update(
                     {
-                        Payment.status: PaymentStatus.COMPLETED,
-                        Payment.completed_at: datetime.now(timezone.utc),
+                        "status": PaymentStatus.COMPLETED,
+                        "completed_at": datetime.now(timezone.utc),
                     }
                 )
 
@@ -375,14 +383,14 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
                 # 普通激活，只更新状态
                 db.query(Subscription).filter(
                     Subscription.paypal_subscription_id == subscription_id
-                ).update({Subscription.status: SubscriptionStatus.ACTIVE})
+                ).update({"status": SubscriptionStatus.ACTIVE})
                 db.commit()
                 logger.info(f"订阅 {subscription_id} 已激活")
         else:
             # 没有找到支付记录，只激活订阅
             db.query(Subscription).filter(
                 Subscription.paypal_subscription_id == subscription_id
-            ).update({Subscription.status: SubscriptionStatus.ACTIVE})
+            ).update({"status": SubscriptionStatus.ACTIVE})
             db.commit()
             logger.info(f"订阅 {subscription_id} 已激活")
 
@@ -414,8 +422,8 @@ async def _handle_subscription_cancelled(event: Dict[str, Any], db: Session):
                 Subscription.paypal_subscription_id == subscription_id
             ).update(
                 {
-                    Subscription.status: SubscriptionStatus.CANCELLED,
-                    Subscription.cancelled_at: datetime.now(timezone.utc),
+                    "status": SubscriptionStatus.CANCELLED,
+                    "cancelled_at": datetime.now(timezone.utc),
                 }
             )
             db.commit()
@@ -450,8 +458,8 @@ async def _handle_payment_completed(event: Dict[str, Any], db: Session):
                 Payment.paypal_payment_id == payment_id
             ).update(
                 {
-                    Payment.status: PaymentStatus.COMPLETED,
-                    Payment.completed_at: datetime.now(timezone.utc),
+                    "status": PaymentStatus.COMPLETED,
+                    "completed_at": datetime.now(timezone.utc),
                 }
             )
             db.commit()
@@ -484,7 +492,7 @@ async def _handle_payment_denied(event: Dict[str, Any], db: Session):
             # 正确的SQLAlchemy属性更新方式
             db.query(Payment).filter(
                 Payment.paypal_payment_id == payment_id
-            ).update({Payment.status: PaymentStatus.FAILED})
+            ).update({"status": PaymentStatus.FAILED})
             db.commit()
             logger.info(f"支付 {payment_id} 被拒绝")
         else:

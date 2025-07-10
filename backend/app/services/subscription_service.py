@@ -64,14 +64,14 @@ class SubscriptionService:
 
             # 创建对应的配额
             config = SUBSCRIPTION_TIERS_CONFIG[SubscriptionTier.FREE]
+            # 🔥 FREE用户使用 lifetime_quota 而不是 credits_monthly
+            free_credits = config["lifetime_quota"]  # 60积分
             quota = UserQuota(
                 user_id=user_id,
                 subscription_id=subscription.id,
-                total_credits=config[
-                    "credits_monthly"
-                ],  # Free用户生命周期60积分
+                total_credits=free_credits,  # Free用户生命周期60积分
                 used_credits=0,
-                remaining_credits=config["credits_monthly"],  # 初始剩余60积分
+                remaining_credits=free_credits,  # 初始剩余60积分
                 credits_reset_date=None,  # Free用户积分永不重置
                 last_reset_date=None,  # Free用户无重置历史
                 lifetime_video_count=0,

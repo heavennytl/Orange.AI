@@ -9,6 +9,7 @@ import { updateTask } from '../store/videoSlice';
 import { updateCredits } from '../store/subscriptionSlice';
 import { VideoTask } from '../types/video';
 import { message } from 'antd';
+import { authService } from './authService';
 
 interface WebSocketMessage {
   type: 'task_update' | 'credits_update' | 'notification';
@@ -35,18 +36,41 @@ class WebSocketService {
   }
 
   /**
-   * 连接WebSocket
+   * 🔥 获取WebSocket认证token - 通过API验证当前认证状态
+   */
+  private async getWebSocketToken(): Promise<string> {
+    try {
+      // 🔥 通过API调用验证认证状态并获取用户信息
+      const userInfo = await authService.getCurrentUser();
+      if (!userInfo || !userInfo.id) {
+        throw new Error('User not authenticated');
+      }
+      
+      // 🔥 临时方案：使用用户ID构造一个标识符
+      // 注意：这不是真正的JWT token，只是用于WebSocket连接的临时标识
+      // 实际的认证仍然依赖httpOnly cookie
+      return `user_${userInfo.id}_${Date.now()}`;
+    } catch (error) {
+      throw new Error('Failed to get authentication for WebSocket');
+    }
+  }
+
+  /**
+   * 连接WebSocket - 🔥 现在通过API验证认证状态
    */
   async connect(): Promise<void> {
     if (this.connectionPromise) {
       return this.connectionPromise;
     }
 
-    this.connectionPromise = new Promise<void>((resolve, reject) => {
+    this.connectionPromise = new Promise<void>(async (resolve, reject) => {
       try {
-        const token = localStorage.getItem('accessToken');
-        if (!token) {
-          reject(new Error('No access token found'));
+        // 🔥 检查认证状态而不是localStorage
+        console.log('🔍 检查WebSocket认证状态...');
+        const wsToken = await this.getWebSocketToken();
+        
+        if (!wsToken) {
+          reject(new Error('No authentication available for WebSocket'));
           return;
         }
 
@@ -54,7 +78,7 @@ class WebSocketService {
         const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         const wsHost = window.location.hostname;
         const wsPort = window.location.port ? `:${window.location.port}` : '';
-        const wsUrl = `${wsProtocol}//${wsHost}${wsPort}/api/v1/ws?token=${encodeURIComponent(token)}`;
+        const wsUrl = `${wsProtocol}//${wsHost}${wsPort}/api/v1/ws?token=${encodeURIComponent(wsToken)}`;
 
         console.log('🔌 连接WebSocket:', wsUrl);
 
@@ -212,6 +236,14 @@ class WebSocketService {
       this.heartbeatInterval = null;
     }
     
+    // 🔥 根据关闭原因决定是否重连
+    if (event.code === 4001) {
+      // 认证失败，不重连
+      console.log('🔒 WebSocket认证失败，停止重连');
+      message.warning('实时连接认证失败，请刷新页面重新登录');
+      return;
+    }
+    
     // 自动重连
     if (event.code !== 1000 && this.reconnectAttempts < this.maxReconnectAttempts) {
       this.reconnect();
@@ -219,20 +251,29 @@ class WebSocketService {
   }
 
   /**
-   * 重连WebSocket
+   * 重连WebSocket - 🔥 重连前重新验证认证状态
    */
   private reconnect(): void {
     this.reconnectAttempts++;
     console.log(`🔄 尝试重连WebSocket (${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
     
-    setTimeout(() => {
-      this.connect().catch(error => {
+    setTimeout(async () => {
+      try {
+        // 🔥 重连前检查认证状态
+        const isAuthenticated = await authService.isAuthenticated();
+        if (!isAuthenticated) {
+          console.log('🔒 用户未认证，停止WebSocket重连');
+          return;
+        }
+        
+        await this.connect();
+      } catch (error) {
         console.error('❌ WebSocket重连失败:', error);
         if (this.reconnectAttempts >= this.maxReconnectAttempts) {
           console.log('❌ WebSocket重连次数已达上限，停止重连');
           message.error('实时连接已断开，请刷新页面重试');
         }
-      });
+      }
     }, this.reconnectDelay);
   }
 

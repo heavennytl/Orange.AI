@@ -43,40 +43,42 @@ const Header: React.FC<HeaderProps> = ({
   const authState = useSelector((state: RootState) => state.auth);
   const [credits, setCredits] = useState(0);
 
-  // 初始化用户状态
-  useEffect(() => {
-    const initializeAuth = async () => {
-      const token = localStorage.getItem('accessToken');
-      if (token && !authState.isAuthenticated) {
-        try {
-          // 获取用户信息并更新Redux状态
-          const userInfo = await authService.getCurrentUser();
-          dispatch(loginSuccess({
-            user: {
-              id: userInfo.id,
-              email: userInfo.email,
-              fullName: userInfo.full_name,
-              language: userInfo.language
-            },
-            token: token
-          }));
-        } catch (error) {
-          console.error('获取用户信息失败:', error);
-          // Token无效，清除登录状态
-          dispatch(logout());
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-        }
-      }
-    };
+  // 🔥 移除localStorage相关的初始化逻辑，仅依赖Redux状态
+  // 初始化用户状态已由App.tsx统一处理，此处不再重复检查
+  // useEffect(() => {
+  //   const initializeAuth = async () => {
+  //     const token = localStorage.getItem('accessToken');
+  //     if (token && !authState.isAuthenticated) {
+  //       try {
+  //         // 获取用户信息并更新Redux状态
+  //         const userInfo = await authService.getCurrentUser();
+  //         dispatch(loginSuccess({
+  //           user: {
+  //             id: userInfo.id,
+  //             email: userInfo.email,
+  //             fullName: userInfo.full_name,
+  //             language: userInfo.language
+  //           },
+  //           token: token
+  //         }));
+  //       } catch (error) {
+  //         console.error('获取用户信息失败:', error);
+  //         // Token无效，清除登录状态
+  //         dispatch(logout());
+  //         localStorage.removeItem('accessToken');
+  //         localStorage.removeItem('refreshToken');
+  //       }
+  //     }
+  //   };
 
-    initializeAuth();
-  }, [authState.isAuthenticated, dispatch]);
+  //   initializeAuth();
+  // }, [authState.isAuthenticated, dispatch]);
 
   // 获取积分信息
   useEffect(() => {
     const fetchCredits = async () => {
-      if (authState.isAuthenticated && authState.token) {
+      // 🔥 仅依赖Redux认证状态，不再检查token
+      if (authState.isAuthenticated) {
         try {
           const creditsResponse = await api.get('/subscriptions/stats');
           setCredits(creditsResponse.data.remaining_credits || 0);
@@ -87,7 +89,7 @@ const Header: React.FC<HeaderProps> = ({
     };
 
     fetchCredits();
-  }, [authState.isAuthenticated, authState.token]);
+  }, [authState.isAuthenticated]); // 🔥 移除对authState.token的依赖
 
   // 使用Redux状态或传入的props
   const finalAuthStatus = isAuthenticated !== undefined ? isAuthenticated : authState.isAuthenticated;
@@ -332,7 +334,7 @@ const Header: React.FC<HeaderProps> = ({
                   textOverflow: 'ellipsis',
                   marginBottom: 2
                 }}>
-                  {finalUser.fullName || 'User'}
+                  {finalUser?.fullName || 'User'}
                 </div>
                 <div style={{ 
                   fontSize: 11, 
@@ -342,7 +344,7 @@ const Header: React.FC<HeaderProps> = ({
                   overflow: 'hidden',
                   textOverflow: 'ellipsis'
                 }}>
-                  {finalUser.email ? (
+                  {finalUser?.email ? (
                     finalUser.email.length > 15 ? 
                       `${finalUser.email.substring(0, 15)}...` : 
                       finalUser.email

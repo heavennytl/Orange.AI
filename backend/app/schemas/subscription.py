@@ -14,7 +14,7 @@ class SubscriptionTierConfig(BaseModel):
     price_monthly: float
     price_yearly: float
     credits_monthly: int
-    lifetime_videos: Optional[int]
+    lifetime_quota: Optional[int]
     features: List[str]
     features_zh: List[str]
     popular: bool

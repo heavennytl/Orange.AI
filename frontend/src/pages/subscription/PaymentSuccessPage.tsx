@@ -1,0 +1,300 @@
+import React, { useState, useEffect } from 'react';
+import { Result, Button, Card, Typography, Space, Spin, message, Statistic, Row, Col } from 'antd';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSelector, useDispatch } from 'react-redux';
+import { 
+  CheckCircleOutlined, 
+  HomeOutlined, 
+  CrownOutlined,
+  VideoCameraOutlined,
+  ThunderboltOutlined
+} from '@ant-design/icons';
+import { RootState } from '../../store';
+import PageLayout from '../../components/layout/PageLayout';
+import { subscriptionService } from '../../services/subscriptionService';
+import { updateSubscription } from '../../store/subscriptionSlice';
+import { SubscriptionTier, SubscriptionStatus } from '../../types/subscription';
+
+const { Title, Text, Paragraph } = Typography;
+
+const PaymentSuccessPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const dispatch = useDispatch();
+  const authState = useSelector((state: RootState) => state.auth);
+  
+  // 获取URL参数
+  const subscriptionId = searchParams.get('subscription_id');
+  const token = searchParams.get('token');
+  
+  // 状态管理
+  const [loading, setLoading] = useState(true);
+  const [subscriptionInfo, setSubscriptionInfo] = useState<any>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const processPaymentSuccess = async () => {
+      try {
+        console.log('🎉 处理支付成功回调...', { subscriptionId, token });
+        
+        // 检查用户是否已登录
+        if (!authState.isAuthenticated) {
+          throw new Error('用户未登录');
+        }
+
+        // 等待一段时间让PayPal webhook处理完成
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        // 获取最新的订阅信息
+        const stats = await subscriptionService.getSubscriptionStats();
+        console.log('✅ 订阅状态更新成功:', stats);
+        
+        // 🔥 更新Redux状态
+        dispatch(updateSubscription({
+          currentTier: stats.current_tier as SubscriptionTier,
+          status: stats.current_status as SubscriptionStatus,
+          remainingCredits: stats.remaining_credits,
+          totalCredits: stats.total_credits,
+          loading: false
+        }));
+        
+        setSubscriptionInfo(stats);
+        message.success('🎉 支付成功！您的订阅已生效');
+        
+      } catch (error: any) {
+        console.error('❌ 处理支付成功回调失败:', error);
+        setError(error.message || '处理支付信息失败');
+        message.error('处理支付信息时出现问题，请联系客服');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    processPaymentSuccess();
+  }, [authState.isAuthenticated, subscriptionId, token]);
+
+  const handleGoToWorkspace = () => {
+    navigate('/workspace');
+  };
+
+  const handleGoToProfile = () => {
+    navigate('/profile#subscription');
+  };
+
+  const handleGoHome = () => {
+    navigate('/');
+  };
+
+  if (loading) {
+    return (
+      <PageLayout>
+        <div style={{ 
+          display: 'flex', 
+          flexDirection: 'column',
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          minHeight: '60vh',
+          textAlign: 'center'
+        }}>
+          <Spin size="large" />
+          <Title level={3} style={{ color: '#ffffff', marginTop: 24 }}>
+            正在处理您的支付信息...
+          </Title>
+          <Text style={{ color: '#999' }}>
+            请稍候，我们正在确认您的订阅状态
+          </Text>
+        </div>
+      </PageLayout>
+    );
+  }
+
+  if (error) {
+    return (
+      <PageLayout>
+        <div style={{ maxWidth: 600, margin: '40px auto', padding: '0 24px' }}>
+          <Result
+            status="warning"
+            title="支付信息处理中"
+            subTitle={error}
+            extra={[
+              <Button key="profile" type="primary" onClick={handleGoToProfile}>
+                查看订阅状态
+              </Button>,
+              <Button key="home" onClick={handleGoHome}>
+                返回首页
+              </Button>
+            ]}
+          />
+        </div>
+      </PageLayout>
+    );
+  }
+
+  return (
+    <PageLayout>
+      <div style={{ maxWidth: 800, margin: '40px auto', padding: '0 24px' }}>
+        <Result
+          status="success"
+          title="🎉 支付成功！"
+          subTitle="恭喜您！订阅已成功激活，现在可以享受更多功能。"
+          extra={[
+            <Button 
+              key="workspace" 
+              type="primary" 
+              size="large"
+              icon={<VideoCameraOutlined />}
+              onClick={handleGoToWorkspace}
+              style={{ 
+                backgroundColor: '#FF8C00',
+                borderColor: '#FF8C00',
+                marginRight: 16
+              }}
+            >
+              开始创作视频
+            </Button>,
+            <Button 
+              key="profile" 
+              size="large"
+              icon={<CrownOutlined />}
+              onClick={handleGoToProfile}
+            >
+              查看订阅详情
+            </Button>
+          ]}
+        />
+
+        {/* 订阅信息卡片 */}
+        {subscriptionInfo && (
+          <Card
+            style={{
+              backgroundColor: '#1a1a1a',
+              border: '1px solid #333',
+              marginTop: 32
+            }}
+            title={
+              <Space>
+                <CheckCircleOutlined style={{ color: '#52c41a' }} />
+                <span style={{ color: '#ffffff' }}>您的新订阅</span>
+              </Space>
+            }
+          >
+            <Row gutter={24}>
+              <Col xs={24} sm={8}>
+                <Statistic
+                  title="当前套餐"
+                  value={subscriptionInfo.current_tier}
+                  valueStyle={{ color: '#FF8C00', textTransform: 'capitalize' }}
+                  prefix={<CrownOutlined />}
+                />
+              </Col>
+              <Col xs={24} sm={8}>
+                <Statistic
+                  title="可用积分"
+                  value={subscriptionInfo.remaining_credits}
+                  valueStyle={{ color: '#52c41a' }}
+                  prefix={<ThunderboltOutlined />}
+                />
+              </Col>
+              <Col xs={24} sm={8}>
+                <Statistic
+                  title="总积分"
+                  value={subscriptionInfo.total_credits}
+                  valueStyle={{ color: '#1890ff' }}
+                  prefix="💎"
+                />
+              </Col>
+            </Row>
+
+            <div style={{ marginTop: 24, padding: 16, backgroundColor: '#2a2a2a', borderRadius: 8 }}>
+              <Title level={4} style={{ color: '#ffffff', marginBottom: 16 }}>
+                🎯 立即体验升级功能
+              </Title>
+              <Space direction="vertical" size="small" style={{ width: '100%' }}>
+                <Text style={{ color: '#cccccc' }}>
+                  • 🚀 更高的视频生成优先级
+                </Text>
+                <Text style={{ color: '#cccccc' }}>
+                  • 💎 更多的月度积分配额
+                </Text>
+                <Text style={{ color: '#cccccc' }}>
+                  • 🎨 无水印高清视频下载
+                </Text>
+                <Text style={{ color: '#cccccc' }}>
+                  • ⚡ 更快的处理速度
+                </Text>
+              </Space>
+            </div>
+          </Card>
+        )}
+
+        {/* 下一步指引 */}
+        <Card
+          style={{
+            backgroundColor: 'rgba(255, 140, 0, 0.1)',
+            border: '1px solid rgba(255, 140, 0, 0.3)',
+            marginTop: 24
+          }}
+          title={
+            <span style={{ color: '#FF8C00' }}>📈 充分利用您的订阅</span>
+          }
+        >
+          <Row gutter={16}>
+            <Col xs={24} md={8}>
+              <Card
+                size="small"
+                style={{ backgroundColor: '#2a2a2a', border: 'none' }}
+              >
+                <div style={{ textAlign: 'center' }}>
+                  <VideoCameraOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
+                  <Title level={5} style={{ color: '#ffffff' }}>创作视频</Title>
+                  <Text style={{ color: '#cccccc' }}>
+                    立即前往工作台开始创作您的第一个专业视频
+                  </Text>
+                </div>
+              </Card>
+            </Col>
+            <Col xs={24} md={8}>
+              <Card
+                size="small"
+                style={{ backgroundColor: '#2a2a2a', border: 'none' }}
+              >
+                <div style={{ textAlign: 'center' }}>
+                  <CrownOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
+                  <Title level={5} style={{ color: '#ffffff' }}>管理订阅</Title>
+                  <Text style={{ color: '#cccccc' }}>
+                    在个人中心查看订阅详情和使用统计
+                  </Text>
+                </div>
+              </Card>
+            </Col>
+            <Col xs={24} md={8}>
+              <Card
+                size="small"
+                style={{ backgroundColor: '#2a2a2a', border: 'none' }}
+              >
+                <div style={{ textAlign: 'center' }}>
+                  <HomeOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
+                  <Title level={5} style={{ color: '#ffffff' }}>探索更多</Title>
+                  <Text style={{ color: '#cccccc' }}>
+                    了解Orange.ai的所有功能和最新更新
+                  </Text>
+                </div>
+              </Card>
+            </Col>
+          </Row>
+        </Card>
+
+        <div style={{ textAlign: 'center', marginTop: 24 }}>
+          <Text style={{ color: '#999' }}>
+            有任何问题？请访问我们的 
+            <a href="/help" style={{ color: '#FF8C00' }}> 帮助中心 </a>
+            或 
+            <a href="/contact" style={{ color: '#FF8C00' }}> 联系客服</a>
+          </Text>
+        </div>
+      </div>
+    </PageLayout>
+  );
+};
+
+export default PaymentSuccessPage; 

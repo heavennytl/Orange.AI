@@ -169,11 +169,15 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
     if (planName === 'Free') {
       navigate('/auth/register');
     } else {
-              // 滚动到当前页面的pricing区域
-        const pricingSection = document.getElementById('pricing-section');
-        if (pricingSection) {
-          pricingSection.scrollIntoView({ behavior: 'smooth' });
-        }
+      // 🔥 跳转到支付页面，传递套餐信息
+      const tierMap = {
+        'Standard': 'standard',
+        'Pro': 'pro',
+        'Ultimate': 'ultimate'
+      };
+      
+      const tier = tierMap[planName as keyof typeof tierMap] || 'standard';
+      navigate(`/payment?tier=${tier}&billing=monthly`);
     }
   };
 

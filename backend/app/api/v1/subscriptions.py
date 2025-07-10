@@ -31,7 +31,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "description_zh": "完美的Orange.ai体验入门",
         "price_monthly": 0,
         "price_yearly": 0,
-        "credits_monthly": 60,  # Free用户基于积分制，生命周期60积分
+        "credits_monthly": 0,  # 🔥 FREE用户月度积分为0
         "credits_yearly": 0,
         "max_concurrent_tasks": 1,
         "priority": "low",
@@ -47,7 +47,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
             "同时处理1个任务",
             "下载带水印",
         ],
-        "lifetime_quota": None,  # 不再使用次数制
+        "lifetime_quota": 60,  # 🔥 FREE用户有60个生命周期积分
         "popular": False,
         "paypal_plan_id_monthly": "",
         "paypal_plan_id_yearly": "",

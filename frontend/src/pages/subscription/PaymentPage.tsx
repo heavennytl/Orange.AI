@@ -1,0 +1,272 @@
+import React, { useState, useEffect } from 'react';
+import { Card, Typography, Button, Space, Divider, Alert, Spin, message, Row, Col } from 'antd';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { 
+  CreditCardOutlined, 
+  CheckCircleOutlined, 
+  LoadingOutlined,
+  ArrowLeftOutlined,
+  PayCircleOutlined
+} from '@ant-design/icons';
+import { RootState } from '../../store';
+import PageLayout from '../../components/layout/PageLayout';
+import { subscriptionService } from '../../services/subscriptionService';
+import { SUBSCRIPTION_TIERS } from '../../constants/subscriptionTiers';
+import { SubscriptionTier, SubscriptionTierConfig } from '../../types/subscription';
+
+const { Title, Text, Paragraph } = Typography;
+
+interface PaymentPageProps {}
+
+const PaymentPage: React.FC<PaymentPageProps> = () => {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const authState = useSelector((state: RootState) => state.auth);
+  
+  // 获取URL参数
+  const tier = searchParams.get('tier') as SubscriptionTier || SubscriptionTier.STANDARD;
+  const billing = (searchParams.get('billing') || 'monthly') as 'monthly' | 'yearly';
+  
+  // 状态管理
+  const [loading, setLoading] = useState(false);
+  const [paymentLoading, setPaymentLoading] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<SubscriptionTierConfig | null>(null);
+
+  // 获取选定的套餐配置
+  const planConfig = SUBSCRIPTION_TIERS.find(plan => plan.tier === tier);
+
+  useEffect(() => {
+    // 检查用户是否已登录
+    if (!authState.isAuthenticated) {
+      message.warning('请先登录后再进行支付');
+      navigate('/auth/login');
+      return;
+    }
+
+    // 检查套餐配置是否有效
+    if (!planConfig) {
+      message.error('无效的套餐选择');
+      navigate('/');
+      return;
+    }
+
+    setSelectedPlan(planConfig);
+  }, [authState.isAuthenticated, tier, planConfig, navigate]);
+
+  // 处理PayPal支付
+  const handlePayPalPayment = async () => {
+    setPaymentLoading(true);
+    
+    try {
+      console.log('🚀 开始PayPal支付流程...', { tier, billing });
+      
+      // 调用后端创建PayPal订阅
+      const response = await subscriptionService.upgradeSubscription({
+        new_tier: tier,
+        billing_cycle: billing
+      });
+      
+      console.log('✅ PayPal订阅创建成功:', response);
+      
+      if (response.approval_url) {
+        // 重定向到PayPal支付页面
+        window.location.href = response.approval_url;
+      } else {
+        throw new Error('未收到PayPal支付链接');
+      }
+      
+    } catch (error: any) {
+      console.error('❌ PayPal支付创建失败:', error);
+      message.error(error.response?.data?.detail || error.message || '支付创建失败，请重试');
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
+  // 处理返回
+  const handleGoBack = () => {
+    navigate('/#pricing-section');
+  };
+
+  if (!selectedPlan) {
+    return (
+      <PageLayout>
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          minHeight: '60vh' 
+        }}>
+          <Spin size="large" />
+        </div>
+      </PageLayout>
+    );
+  }
+
+  const price = billing === 'yearly' ? selectedPlan.price_yearly : selectedPlan.price_monthly;
+  const credits = billing === 'yearly' ? selectedPlan.credits_yearly : selectedPlan.credits_monthly;
+
+  // 套餐颜色映射
+  const tierColors = {
+    [SubscriptionTier.FREE]: '#8c8c8c',
+    [SubscriptionTier.STANDARD]: '#1890ff',
+    [SubscriptionTier.PRO]: '#FF8C00',
+    [SubscriptionTier.ULTIMATE]: '#722ed1'
+  };
+
+  const planColor = tierColors[selectedPlan.tier] || '#FF8C00';
+
+  return (
+    <PageLayout>
+      <div style={{ 
+        maxWidth: 800, 
+        margin: '40px auto', 
+        padding: '0 24px' 
+      }}>
+        {/* 返回按钮 */}
+        <Button 
+          type="text" 
+          icon={<ArrowLeftOutlined />} 
+          onClick={handleGoBack}
+          style={{ marginBottom: 24, color: '#ffffff' }}
+        >
+          返回套餐选择
+        </Button>
+
+        <Row gutter={24}>
+          {/* 套餐信息 */}
+          <Col xs={24} lg={12}>
+            <Card
+              title="套餐详情"
+              style={{ 
+                backgroundColor: '#1a1a1a',
+                border: '1px solid #333',
+                marginBottom: 24
+              }}
+            >
+              <div style={{ textAlign: 'center', marginBottom: 24 }}>
+                <Title level={3} style={{ color: planColor, margin: 0 }}>
+                  {selectedPlan.name_zh || selectedPlan.name}
+                </Title>
+                <div style={{ fontSize: 32, fontWeight: 'bold', color: '#ffffff', margin: '16px 0' }}>
+                  ${price}
+                  <span style={{ fontSize: 16, color: '#999', marginLeft: 8 }}>
+                    / {billing === 'yearly' ? '年' : '月'}
+                  </span>
+                </div>
+                <Text style={{ color: '#999' }}>
+                  {selectedPlan.description_zh || selectedPlan.description}
+                </Text>
+              </div>
+
+              <Divider style={{ borderColor: '#333' }} />
+
+              <div style={{ marginBottom: 16 }}>
+                <Text strong style={{ color: '#ffffff' }}>套餐特性：</Text>
+              </div>
+              
+              <Space direction="vertical" size="small" style={{ width: '100%' }}>
+                {(selectedPlan.features_zh || selectedPlan.features || []).map((feature, index) => (
+                  <div key={index} style={{ display: 'flex', alignItems: 'center' }}>
+                    <CheckCircleOutlined style={{ color: '#52c41a', marginRight: 8 }} />
+                    <Text style={{ color: '#cccccc' }}>{feature}</Text>
+                  </div>
+                ))}
+              </Space>
+
+              <Divider style={{ borderColor: '#333' }} />
+
+              <div style={{ textAlign: 'center' }}>
+                <Text style={{ color: '#FF8C00', fontSize: 16, fontWeight: 'bold' }}>
+                  💎 每{billing === 'yearly' ? '年' : '月'} {credits.toLocaleString()} 积分
+                </Text>
+              </div>
+            </Card>
+          </Col>
+
+          {/* 支付方式 */}
+          <Col xs={24} lg={12}>
+            <Card
+              title="支付方式"
+              style={{ 
+                backgroundColor: '#1a1a1a',
+                border: '1px solid #333'
+              }}
+            >
+              <Alert
+                message="安全支付"
+                description="Orange.ai使用PayPal安全支付系统，保护您的支付信息安全。"
+                type="info"
+                showIcon
+                style={{ 
+                  marginBottom: 24,
+                  backgroundColor: 'rgba(24, 144, 255, 0.1)',
+                  border: '1px solid rgba(24, 144, 255, 0.3)'
+                }}
+              />
+
+              <div style={{ marginBottom: 24 }}>
+                <Title level={4} style={{ color: '#ffffff', marginBottom: 16 }}>
+                  <PayCircleOutlined style={{ marginRight: 8, color: '#FF8C00' }} />
+                  PayPal 支付
+                </Title>
+                <Paragraph style={{ color: '#cccccc', marginBottom: 16 }}>
+                  支持信用卡、借记卡和PayPal余额支付
+                </Paragraph>
+              </div>
+
+              <Button
+                type="primary"
+                size="large"
+                block
+                loading={paymentLoading}
+                onClick={handlePayPalPayment}
+                icon={paymentLoading ? <LoadingOutlined /> : <CreditCardOutlined />}
+                style={{
+                  height: 56,
+                  fontSize: 16,
+                  fontWeight: 'bold',
+                  backgroundColor: '#0070ba',
+                  borderColor: '#0070ba',
+                  background: 'linear-gradient(135deg, #0070ba, #003087)'
+                }}
+              >
+                {paymentLoading ? '正在创建支付...' : `支付 $${price}`}
+              </Button>
+
+              <div style={{ marginTop: 16, textAlign: 'center' }}>
+                <Text style={{ color: '#999', fontSize: 12 }}>
+                  点击支付即表示您同意我们的
+                  <a href="/terms" style={{ color: '#FF8C00' }}> 服务条款 </a>
+                  和
+                  <a href="/privacy" style={{ color: '#FF8C00' }}> 隐私政策</a>
+                </Text>
+              </div>
+
+              <Alert
+                message="订阅说明"
+                description={
+                  <ul style={{ margin: 0, paddingLeft: 16 }}>
+                    <li>订阅将自动续费，您可以随时取消</li>
+                    <li>积分每月自动重置，不可累积</li>
+                    <li>取消订阅后可继续使用至当前计费周期结束</li>
+                  </ul>
+                }
+                type="warning"
+                showIcon
+                style={{ 
+                  marginTop: 24,
+                  backgroundColor: 'rgba(250, 173, 20, 0.1)',
+                  border: '1px solid rgba(250, 173, 20, 0.3)'
+                }}
+              />
+            </Card>
+          </Col>
+        </Row>
+      </div>
+    </PageLayout>
+  );
+};
+
+export default PaymentPage; 

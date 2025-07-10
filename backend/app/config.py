@@ -110,7 +110,7 @@ class Settings:
 
     # 业务配置
     VIDEO_GENERATION_CREDIT_COST: int = 30
-    FREE_TIER_LIFETIME_QUOTA: int = 2
+    FREE_TIER_LIFETIME_QUOTA: int = 60
 
 
 settings = Settings()

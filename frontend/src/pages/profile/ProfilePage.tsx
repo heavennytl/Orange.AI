@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Typography, Avatar, Space, Divider, Row, Col, Button, Progress, Tag, Empty, Spin, Image, Modal, message, Dropdown, Pagination, Tabs, Statistic, Alert } from 'antd';
 import { UserOutlined, CrownOutlined, PlayCircleOutlined, DownloadOutlined, VideoCameraOutlined, CalendarOutlined, TrophyOutlined, EyeOutlined, DeleteOutlined, MoreOutlined, ThunderboltOutlined, StarOutlined, ExclamationCircleOutlined, ClockCircleOutlined, UpOutlined, SettingOutlined, CreditCardOutlined, CheckCircleOutlined, EditOutlined, MailOutlined } from '@ant-design/icons';
-import { useSelector } from 'react-redux';
+import { useSelector, useDispatch } from 'react-redux';
 import { RootState } from '../../store';
 import PageLayout from '../../components/layout/PageLayout';
 import VideoPlayer from '../../components/video/VideoPlayer';
@@ -9,6 +9,8 @@ import { VideoService } from '../../services/videoService';
 import { VideoTask, TaskStatus } from '../../types/video';
 import api from '../../services/api';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { updateSubscription } from '../../store/subscriptionSlice';
+import { SubscriptionTier, SubscriptionStatus } from '../../types/subscription';
 import './ProfilePage.css';
 
 const { Title, Text, Paragraph } = Typography;
@@ -30,6 +32,7 @@ interface SubscriptionInfo {
 const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const dispatch = useDispatch();
   const authState = useSelector((state: RootState) => state.auth);
   
   // 基础状态
@@ -77,6 +80,16 @@ const ProfilePage: React.FC = () => {
       
       console.log('🔄 映射后的数据:', mappedData);
       setSubscriptionInfo(mappedData);
+      
+      // 🔥 同步更新Redux状态
+      dispatch(updateSubscription({
+        currentTier: backendData.current_tier as SubscriptionTier || SubscriptionTier.FREE,
+        status: backendData.current_status as SubscriptionStatus || SubscriptionStatus.ACTIVE,
+        remainingCredits: backendData.remaining_credits || 0,
+        totalCredits: backendData.total_credits || 0,
+        loading: false
+      }));
+      
       console.log('✨ 订阅信息设置成功');
     } catch (error) {
       console.error('❌ 获取订阅信息失败:', error);

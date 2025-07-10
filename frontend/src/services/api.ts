@@ -41,14 +41,13 @@ api.interceptors.response.use(
         await api.post('/auth/refresh');
         
         // 刷新成功，重试原请求
+        console.log('✅ Token刷新成功，重试原请求');
         return api.request(error.config);
       } catch (refreshError) {
         console.error('❌ Token刷新失败:', refreshError);
         
-        // 刷新失败，清除认证状态并跳转登录
+        // 🔥 刷新失败，清除认证状态并跳转登录
         await logout();
-        window.location.href = '/auth/login';
-        message.error('登录已过期，请重新登录');
         return Promise.reject(refreshError);
       }
     }
@@ -61,20 +60,23 @@ api.interceptors.response.use(
   }
 );
 
-// 🔥 登出函数 - 调用后端清除cookie
+// 🔥 更新登出函数 - 调用authService的异步logout方法
 export const logout = async (): Promise<void> => {
   try {
-    await api.post('/auth/logout');
+    // 动态导入避免循环依赖
+    const { authService } = await import('./authService');
+    await authService.logout();
     console.log('✅ 登出成功');
   } catch (error) {
-    console.error('❌ 登出请求失败:', error);
+    console.error('❌ 登出过程出错:', error);
   } finally {
     // 重定向到登录页面
     window.location.href = '/auth/login';
+    message.error('登录已过期，请重新登录');
   }
 };
 
-// 🔥 检查认证状态
+// 🔥 检查认证状态（保留用于兼容性）
 export const checkAuthStatus = async (): Promise<boolean> => {
   try {
     await api.get('/auth/me');

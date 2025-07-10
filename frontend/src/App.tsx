@@ -4,7 +4,7 @@ import { ConfigProvider } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from './store';
-import { loginSuccess, logout } from './store/authSlice';
+import { setLoading, setAuthenticatedUser, logout } from './store/authSlice';
 import { authService } from './services/authService';
 
 import LoginPage from './pages/auth/LoginPage';
@@ -14,6 +14,9 @@ import VerifyEmailPage from './pages/auth/VerifyEmailPage';
 import WorkspacePage from './pages/workspace/WorkspacePage';
 import { LandingPage } from './pages/home/LandingPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import PaymentPage from './pages/subscription/PaymentPage';
+import PaymentSuccessPage from './pages/subscription/PaymentSuccessPage';
+import PaymentCancelPage from './pages/subscription/PaymentCancelPage';
 import './App.css';
 
 // Orange.ai 主题配置
@@ -61,39 +64,49 @@ function App() {
   const dispatch = useDispatch();
   const authState = useSelector((state: RootState) => state.auth);
 
-  // 应用启动时初始化认证状态
+  // 🔥 应用启动时检查认证状态 - 只在应用首次加载时执行一次
   useEffect(() => {
     const initializeAuth = async () => {
-      const token = localStorage.getItem('accessToken');
+      // 🔥 只在初始状态下检查（避免重复检查）
+      if (authState.loading) {
+        return; // 如果正在加载中，跳过
+      }
+
+      dispatch(setLoading(true));
       
-      if (token && !authState.user) {
-        try {
-          // 验证token并获取用户信息
-          const userInfo = await authService.getCurrentUser();
-          dispatch(loginSuccess({
-            user: {
-              id: userInfo.id,
-              email: userInfo.email,
-              fullName: userInfo.full_name,
-              language: userInfo.language
-            },
-            token: token
+      try {
+        console.log('🔍 检查认证状态...');
+        
+        // 🔥 通过API调用检查认证状态，而不是localStorage
+        const userInfo = await authService.getCurrentUser();
+        
+        if (userInfo) {
+          console.log('✅ 认证有效，用户信息:', userInfo);
+          
+          // 设置认证状态
+          dispatch(setAuthenticatedUser({
+            id: userInfo.id,
+            email: userInfo.email,
+            fullName: userInfo.username || userInfo.full_name || userInfo.email.split('@')[0],
+            language: userInfo.language || 'en'
           }));
           
           // 根据用户语言设置界面语言
-          if (userInfo.language !== i18n.language) {
+          if (userInfo.language && userInfo.language !== i18n.language) {
             i18n.changeLanguage(userInfo.language);
           }
-        } catch (error) {
-          console.error('Token验证失败，清除登录状态:', error);
-          // Token无效，清除所有登录信息
-          dispatch(logout());
         }
+      } catch (error) {
+        console.log('🔍 未认证或token无效:', error);
+        // 🔥 认证失败时清除认证状态（不再清除localStorage）
+        dispatch(logout());
+      } finally {
+        dispatch(setLoading(false));
       }
     };
 
     initializeAuth();
-  }, [dispatch, i18n, authState.user]);
+  }, []); // 🔥 只在组件首次挂载时执行，无依赖避免重复检查
 
   return (
     <ConfigProvider theme={orangeTheme}>
@@ -110,14 +123,18 @@ function App() {
             <Route path="/auth/forgot-password" element={<ResetPasswordPage />} />
             <Route path="/workspace" element={<WorkspacePage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            {/* 🔥 PayPal支付流程路由 */}
+            <Route path="/payment" element={<PaymentPage />} />
+            <Route path="/payment/success" element={<PaymentSuccessPage />} />
+            <Route path="/payment/cancel" element={<PaymentCancelPage />} />
             {/* 兼容旧的订阅路由，重定向到profile页面的subscription tab */}
             <Route path="/subscription" element={<Navigate to="/profile#subscription" replace />} />
             <Route path="/profile/subscription" element={<Navigate to="/profile#subscription" replace />} />
             {/* 兼容旧的定价路由，重定向到首页pricing section */}
             <Route path="/pricing" element={<Navigate to="/#pricing-section" replace />} />
-            {/* 支付相关路由重定向到profile页面 */}
-            <Route path="/subscription/success" element={<Navigate to="/profile#subscription" replace />} />
-            <Route path="/subscription/cancel" element={<Navigate to="/profile#subscription" replace />} />
+            {/* 🔥 兼容PayPal返回URL */}
+            <Route path="/subscription/success" element={<PaymentSuccessPage />} />
+            <Route path="/subscription/cancel" element={<PaymentCancelPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
