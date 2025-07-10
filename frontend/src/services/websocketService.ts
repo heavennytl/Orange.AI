@@ -1,0 +1,299 @@
+/**
+ * WebSocket服务
+ * 
+ * 用于连接后端WebSocket并处理实时消息
+ */
+
+import { store } from '../store';
+import { updateTask } from '../store/videoSlice';
+import { updateCredits } from '../store/subscriptionSlice';
+import { VideoTask } from '../types/video';
+import { message } from 'antd';
+
+interface WebSocketMessage {
+  type: 'task_update' | 'credits_update' | 'notification';
+  data: any;
+}
+
+class WebSocketService {
+  private ws: WebSocket | null = null;
+  private reconnectAttempts = 0;
+  private maxReconnectAttempts = 5;
+  private reconnectDelay = 3000;
+  private heartbeatInterval: NodeJS.Timeout | null = null;
+  private isConnected = false;
+  private connectionPromise: Promise<void> | null = null;
+  private messageQueue: WebSocketMessage[] = [];
+
+  constructor() {
+    this.connect = this.connect.bind(this);
+    this.disconnect = this.disconnect.bind(this);
+    this.handleMessage = this.handleMessage.bind(this);
+    this.handleError = this.handleError.bind(this);
+    this.handleClose = this.handleClose.bind(this);
+    this.reconnect = this.reconnect.bind(this);
+  }
+
+  /**
+   * 连接WebSocket
+   */
+  async connect(): Promise<void> {
+    if (this.connectionPromise) {
+      return this.connectionPromise;
+    }
+
+    this.connectionPromise = new Promise<void>((resolve, reject) => {
+      try {
+        const token = localStorage.getItem('accessToken');
+        if (!token) {
+          reject(new Error('No access token found'));
+          return;
+        }
+
+        // 构建WebSocket URL
+        const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsHost = window.location.hostname;
+        const wsPort = window.location.port ? `:${window.location.port}` : '';
+        const wsUrl = `${wsProtocol}//${wsHost}${wsPort}/api/v1/ws?token=${encodeURIComponent(token)}`;
+
+        console.log('🔌 连接WebSocket:', wsUrl);
+
+        this.ws = new WebSocket(wsUrl);
+
+        this.ws.onopen = () => {
+          console.log('✅ WebSocket连接成功');
+          this.isConnected = true;
+          this.reconnectAttempts = 0;
+          this.startHeartbeat();
+          
+          // 处理消息队列
+          this.processMessageQueue();
+          
+          resolve();
+        };
+
+        this.ws.onmessage = this.handleMessage;
+        this.ws.onerror = this.handleError;
+        this.ws.onclose = this.handleClose;
+
+        // 连接超时处理
+        setTimeout(() => {
+          if (!this.isConnected) {
+            reject(new Error('WebSocket connection timeout'));
+          }
+        }, 10000);
+
+      } catch (error) {
+        console.error('❌ WebSocket连接失败:', error);
+        reject(error);
+      }
+    });
+
+    return this.connectionPromise;
+  }
+
+  /**
+   * 断开WebSocket连接
+   */
+  disconnect(): void {
+    console.log('🔌 断开WebSocket连接');
+    
+    this.isConnected = false;
+    this.connectionPromise = null;
+    
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
+    
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+  }
+
+  /**
+   * 处理WebSocket消息
+   */
+  private handleMessage(event: MessageEvent): void {
+    try {
+      const message: WebSocketMessage = JSON.parse(event.data);
+      console.log('📨 收到WebSocket消息:', message);
+
+      switch (message.type) {
+        case 'task_update':
+          this.handleTaskUpdate(message.data);
+          break;
+        case 'credits_update':
+          this.handleCreditsUpdate(message.data);
+          break;
+        case 'notification':
+          this.handleNotification(message.data);
+          break;
+        default:
+          console.log('⚠️ 未知消息类型:', message.type);
+      }
+    } catch (error) {
+      console.error('❌ 处理WebSocket消息失败:', error);
+    }
+  }
+
+  /**
+   * 处理任务更新
+   */
+  private handleTaskUpdate(data: VideoTask): void {
+    console.log('🔄 任务状态更新:', data);
+    
+    // 更新Redux状态
+    store.dispatch(updateTask(data));
+    
+    // 显示状态更新通知
+    const statusMessages = {
+      'Preparing': '任务准备中...',
+      'Queueing': '任务已加入队列',
+      'Processing': '正在生成视频...',
+      'Success': '视频生成成功！',
+      'Fail': '视频生成失败'
+    };
+    
+    const statusMessage = statusMessages[data.status as keyof typeof statusMessages] || `任务状态: ${data.status}`;
+    
+    if (data.status === 'Success') {
+      message.success(statusMessage);
+    } else if (data.status === 'Fail') {
+      message.error(`${statusMessage}: ${data.error_message || '未知错误'}`);
+    } else {
+      message.info(statusMessage);
+    }
+  }
+
+  /**
+   * 处理积分更新
+   */
+  private handleCreditsUpdate(data: { remaining: number; total: number }): void {
+    console.log('💰 积分更新:', data);
+    
+    // 更新Redux状态
+    store.dispatch(updateCredits(data));
+    
+    // 显示积分更新通知
+    message.info(`积分余额: ${data.remaining}`);
+  }
+
+  /**
+   * 处理通知消息
+   */
+  private handleNotification(data: { message: string; type: 'info' | 'success' | 'warning' | 'error' }): void {
+    console.log('📢 收到通知:', data);
+    
+    // 显示通知
+    message[data.type](data.message);
+  }
+
+  /**
+   * 处理WebSocket错误
+   */
+  private handleError(error: Event): void {
+    console.error('❌ WebSocket错误:', error);
+    this.isConnected = false;
+  }
+
+  /**
+   * 处理WebSocket关闭
+   */
+  private handleClose(event: CloseEvent): void {
+    console.log('🔌 WebSocket连接关闭:', event.code, event.reason);
+    this.isConnected = false;
+    this.connectionPromise = null;
+    
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
+    
+    // 自动重连
+    if (event.code !== 1000 && this.reconnectAttempts < this.maxReconnectAttempts) {
+      this.reconnect();
+    }
+  }
+
+  /**
+   * 重连WebSocket
+   */
+  private reconnect(): void {
+    this.reconnectAttempts++;
+    console.log(`🔄 尝试重连WebSocket (${this.reconnectAttempts}/${this.maxReconnectAttempts})`);
+    
+    setTimeout(() => {
+      this.connect().catch(error => {
+        console.error('❌ WebSocket重连失败:', error);
+        if (this.reconnectAttempts >= this.maxReconnectAttempts) {
+          console.log('❌ WebSocket重连次数已达上限，停止重连');
+          message.error('实时连接已断开，请刷新页面重试');
+        }
+      });
+    }, this.reconnectDelay);
+  }
+
+  /**
+   * 开始心跳检测
+   */
+  private startHeartbeat(): void {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+    }
+    
+    this.heartbeatInterval = setInterval(() => {
+      if (this.ws && this.isConnected) {
+        this.ws.send(JSON.stringify({ type: 'ping' }));
+      }
+    }, 30000); // 30秒心跳
+  }
+
+  /**
+   * 处理消息队列
+   */
+  private processMessageQueue(): void {
+    while (this.messageQueue.length > 0) {
+      const message = this.messageQueue.shift();
+      if (message) {
+        this.sendMessage(message);
+      }
+    }
+  }
+
+  /**
+   * 发送消息
+   */
+  private sendMessage(message: WebSocketMessage): void {
+    if (this.ws && this.isConnected) {
+      this.ws.send(JSON.stringify(message));
+    } else {
+      // 如果未连接，加入队列
+      this.messageQueue.push(message);
+    }
+  }
+
+  /**
+   * 获取连接状态
+   */
+  isWebSocketConnected(): boolean {
+    return this.isConnected;
+  }
+
+  /**
+   * 获取连接状态详情
+   */
+  getConnectionStatus(): { connected: boolean; reconnectAttempts: number } {
+    return {
+      connected: this.isConnected,
+      reconnectAttempts: this.reconnectAttempts
+    };
+  }
+}
+
+// 创建全局WebSocket服务实例
+export const websocketService = new WebSocketService();
+
+// 导出类型
+export type { WebSocketMessage }; 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Card, Typography, Button, message, Modal, Empty } from 'antd';
-import { VideoCameraOutlined, RocketOutlined, ReloadOutlined } from '@ant-design/icons';
+import { VideoCameraOutlined, RocketOutlined, LoadingOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import VideoGenerationForm, { VideoGenerationFormData } from '../../components/forms/VideoGenerationForm';
 import VideoTaskCard from '../../components/video/VideoTaskCard';
@@ -8,6 +8,7 @@ import VideoPlayer from '../../components/video/VideoPlayer';
 import PageLayout from '../../components/layout/PageLayout';
 import { VideoTask } from '../../types/video';
 import { VideoService } from '../../services/videoService';
+import { useWorkspaceWebSocket } from '../../hooks/useWebSocket';
 import api from '../../services/api';
 import './WorkspacePage.css';
 
@@ -15,6 +16,9 @@ const { Title, Text, Paragraph } = Typography;
 
 const WorkspacePage: React.FC = () => {
   const { t } = useTranslation();
+  
+  // WebSocket连接
+  const { isConnected } = useWorkspaceWebSocket();
   
   // 组件状态
   const [formLoading, setFormLoading] = useState(false);
@@ -114,15 +118,36 @@ const WorkspacePage: React.FC = () => {
     initializePage();
   }, [initializePage]);
 
-  // 自动刷新定时器
+  // 智能轮询策略 - 根据WebSocket连接状态调整
   useEffect(() => {
     let interval: ReturnType<typeof setInterval>;
     
     if (autoRefresh && errorCount < MAX_ERRORS) {
-      // 固定30秒刷新间隔，避免频繁请求
+      // 🔥 智能轮询间隔策略
+      let pollInterval: number;
+      
+      if (isConnected) {
+        // WebSocket连接正常时，降低轮询频率作为备份
+        pollInterval = 60000; // 1分钟
+        console.log('🔄 WebSocket已连接，使用低频轮询 (60秒)');
+      } else {
+        // WebSocket未连接时，使用更频繁的轮询
+        const hasProcessingTasks = tasks.some(task => 
+          ['Preparing', 'Queueing', 'Processing'].includes(task.status)
+        );
+        
+        if (hasProcessingTasks) {
+          pollInterval = 10000; // 10秒 - 有进行中任务时
+          console.log('🔄 有进行中任务，使用高频轮询 (10秒)');
+        } else {
+          pollInterval = 30000; // 30秒 - 无进行中任务时
+          console.log('🔄 无进行中任务，使用中频轮询 (30秒)');
+        }
+      }
+      
       interval = setInterval(() => {
         refreshTaskList();
-      }, 30000);
+      }, pollInterval);
     }
     
     return () => {
@@ -130,7 +155,7 @@ const WorkspacePage: React.FC = () => {
         clearInterval(interval);
       }
     };
-  }, [autoRefresh, refreshTaskList, errorCount, MAX_ERRORS]);
+  }, [autoRefresh, refreshTaskList, errorCount, MAX_ERRORS, isConnected, tasks]);
 
   // 提交视频生成任务
   const handleVideoGeneration = async (formData: VideoGenerationFormData) => {
@@ -160,6 +185,14 @@ const WorkspacePage: React.FC = () => {
       
       // 设置自动刷新
       setAutoRefresh(true);
+      
+      // 🔥 任务提交成功后，确保WebSocket连接正常
+      if (!isConnected) {
+        console.log('🔄 任务提交成功，尝试连接WebSocket获取实时更新');
+        // WebSocket会自动尝试连接，这里只是记录日志
+      } else {
+        console.log('✅ WebSocket已连接，将接收实时任务更新');
+      }
       
     } catch (error: any) {
       console.error('创建任务失败:', error);
@@ -204,13 +237,7 @@ const WorkspacePage: React.FC = () => {
     }
   };
 
-  // 手动重试数据获取
-  const handleManualRetry = async () => {
-    setErrorCount(0);
-    setAutoRefresh(true);
-    message.info('重新开始自动刷新');
-    await refreshTaskList();
-  };
+
 
   // 刷新单个任务状态
   const handleRefreshTask = async (task: VideoTask) => {
@@ -295,6 +322,26 @@ const WorkspacePage: React.FC = () => {
                     <div className="queue-title">
                       <VideoCameraOutlined className="card-icon" />
                       <span className="queue-title-text">{t('Task Queue')}</span>
+                    </div>
+                    <div className="queue-status">
+                      {(() => {
+                        // 计算进行中的任务数量
+                        const processingCount = tasks.filter(task => 
+                          ['Preparing', 'Queueing', 'Processing'].includes(task.status)
+                        ).length;
+                        
+                        if (processingCount > 0) {
+                          return (
+                            <div className="status-indicator processing">
+                              <LoadingOutlined spin style={{ color: '#1890ff', marginRight: '6px' }} />
+                              <span>{processingCount} 个任务生成中</span>
+                            </div>
+                          );
+                        } else {
+                          // 没有进行中的任务时，不显示状态信息
+                          return null;
+                        }
+                      })()}
                     </div>
                   </div>
                 }
