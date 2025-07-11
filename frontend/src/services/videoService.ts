@@ -18,7 +18,13 @@ export class VideoService {
     format: string;
     dimensions: { width: number; height: number };
   }> {
-    const response = await api.uploadFile('/videos/upload-image', file);
+    const formData = new FormData();
+    formData.append('file', file);
+    const response = await api.post('/videos/upload-image', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
     return response.data;
   }
 
