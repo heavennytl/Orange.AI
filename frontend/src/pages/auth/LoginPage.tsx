@@ -61,7 +61,7 @@ const LoginPage: React.FC = () => {
   };
 
   return (
-    <PageLayout>
+    <PageLayout showHeader={false} showFooter={false}>
       <div style={{
         display: 'flex',
         justifyContent: 'center',
