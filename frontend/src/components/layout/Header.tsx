@@ -230,23 +230,21 @@ const Header: React.FC<HeaderProps> = ({
             Home
           </Button>
           
-          {finalAuthStatus && (
-            <Button 
-              type="text"
-              icon={<DashboardOutlined />}
-              onClick={() => navigate('/workspace')}
-              style={{ 
-                color: getActiveMenuItem() === 'workspace' ? '#FF8C00' : '#ffffff',
-                fontSize: 16,
-                fontWeight: getActiveMenuItem() === 'workspace' ? 'bold' : 'normal',
-                height: 40,
-                display: 'flex',
-                alignItems: 'center'
-              }}
-            >
-              Workspace
-            </Button>
-          )}
+          <Button 
+            type="text"
+            icon={<DashboardOutlined />}
+            onClick={() => navigate('/workspace')}
+            style={{ 
+              color: getActiveMenuItem() === 'workspace' ? '#FF8C00' : '#ffffff',
+              fontSize: 16,
+              fontWeight: getActiveMenuItem() === 'workspace' ? 'bold' : 'normal',
+              height: 40,
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            Workspace
+          </Button>
           
           <Button 
             type="text"

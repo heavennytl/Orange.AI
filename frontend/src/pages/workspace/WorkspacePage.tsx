@@ -11,11 +11,27 @@ import { VideoService } from '../../services/videoService';
 import { useWorkspaceWebSocket } from '../../hooks/useWebSocket';
 import api from '../../services/api';
 import './WorkspacePage.css';
+import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../store';
 
 const { Title, Text, Paragraph } = Typography;
 
 const WorkspacePage: React.FC = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
+  
+  // 从Redux获取认证状态
+  const { isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
+  
+  // 认证检查：如果用户未登录，跳转到登录页面
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      console.log('🔐 用户未登录，跳转到登录页面');
+      navigate('/auth/login');
+      return;
+    }
+  }, [isAuthenticated, authLoading, navigate]);
   
   // WebSocket连接
   const { isConnected } = useWorkspaceWebSocket();
@@ -280,6 +296,30 @@ const WorkspacePage: React.FC = () => {
   };
 
 
+  // 如果正在加载认证状态，显示加载页面
+  if (authLoading) {
+    return (
+      <PageLayout>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          minHeight: 'calc(100vh - 64px)',
+          flexDirection: 'column'
+        }}>
+          <LoadingOutlined style={{ fontSize: 48, color: '#FF8C00', marginBottom: 16 }} />
+          <Text style={{ color: '#ffffff', fontSize: 16 }}>
+            {t('Loading...')}
+          </Text>
+        </div>
+      </PageLayout>
+    );
+  }
+
+  // 如果未认证，返回null（将会跳转到登录页）
+  if (!isAuthenticated) {
+    return null;
+  }
 
   return (
     <PageLayout>
@@ -405,11 +445,11 @@ const WorkspacePage: React.FC = () => {
           centered
           className="video-player-modal"
         >
-          {currentVideo && (
+          {currentVideo && currentVideo.video_url && (
             <VideoPlayer
               src={VideoService.processVideoUrl(currentVideo.video_url)}
-              poster={VideoService.processThumbnailUrl(currentVideo.thumbnail_url)}
-              title={currentVideo.prompt}
+              poster={VideoService.processThumbnailUrl(currentVideo.thumbnail_url || '')}
+              title={currentVideo.prompt || ''}
             />
           )}
         </Modal>
