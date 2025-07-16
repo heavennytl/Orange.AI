@@ -4,8 +4,7 @@ import { ConfigProvider } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from './store';
-import { setLoading, setAuthenticatedUser, logout } from './store/authSlice';
-import { authService } from './services/authService';
+import { setLoading, setAuthenticatedUser } from './store/authSlice';
 
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
@@ -67,9 +66,9 @@ function App() {
   // 🔥 应用启动时检查认证状态 - 只在应用首次加载时执行一次
   useEffect(() => {
     const initializeAuth = async () => {
-      // 🔥 只在初始状态下检查（避免重复检查）
-      if (authState.loading) {
-        return; // 如果正在加载中，跳过
+      // 🔥 避免重复检查
+      if (authState.loading || authState.isAuthenticated) {
+        return;
       }
 
       dispatch(setLoading(true));
@@ -77,10 +76,16 @@ function App() {
       try {
         console.log('🔍 检查认证状态...');
         
-        // 🔥 通过API调用检查认证状态，而不是localStorage
-        const userInfo = await authService.getCurrentUser();
+        // 🔥 直接调用API，不通过authService.getCurrentUser()避免触发axios拦截器
+        const response = await fetch('/api/v1/auth/me', {
+          credentials: 'include', // 确保发送cookie
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
         
-        if (userInfo) {
+        if (response.ok) {
+          const userInfo = await response.json();
           console.log('✅ 认证有效，用户信息:', userInfo);
           
           // 设置认证状态
@@ -95,11 +100,14 @@ function App() {
           if (userInfo.language && userInfo.language !== i18n.language) {
             i18n.changeLanguage(userInfo.language);
           }
+        } else {
+          console.log('🔍 未认证，状态码:', response.status);
+          // 🔥 初始检查失败时，不调用dispatch(logout())，避免触发跳转
+          // 只是保持默认的未认证状态
         }
       } catch (error) {
-        console.log('🔍 未认证或token无效:', error);
-        // 🔥 认证失败时清除认证状态（不再清除localStorage）
-        dispatch(logout());
+        console.log('🔍 认证检查失败:', error);
+        // 🔥 初始检查出错时，不触发logout，避免无限循环
       } finally {
         dispatch(setLoading(false));
       }

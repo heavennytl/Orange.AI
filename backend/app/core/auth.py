@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
 
-from fastapi import HTTPException, status, Depends
+from fastapi import HTTPException, status, Depends, Request
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -112,14 +112,32 @@ class AuthService:
 
 
 async def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    request: Request,
     db: Session = Depends(get_db),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
 ) -> User:
-    """获取当前认证用户"""
+    """获取当前认证用户 - 优先使用httpOnly cookie，兼容Authorization header"""
+    access_token = None
+
     try:
+        # 🔥 优先从cookie中获取access token
+        access_token = request.cookies.get("access_token")
+
+        # 🔥 如果cookie中没有token，尝试从Authorization header获取（向后兼容）
+        if not access_token and credentials:
+            access_token = credentials.credentials
+
+        # 如果两种方式都没有token，返回401
+        if not access_token:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="未认证",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+
         # 验证令牌
         payload = jwt.decode(
-            credentials.credentials,
+            access_token,
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
         )
@@ -179,14 +197,17 @@ async def get_current_user(
 
 
 async def get_current_user_optional(
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+    request: Request,
     db: Session = Depends(get_db),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
 ) -> Optional[User]:
     """获取当前用户（可选，不需要强制认证）"""
-    if not credentials:
+    # 检查是否有任何认证信息（cookie或header）
+    access_token = request.cookies.get("access_token")
+    if not access_token and not credentials:
         return None
 
     try:
-        return await get_current_user(credentials, db)
+        return await get_current_user(request, db, credentials)
     except HTTPException:
         return None

@@ -68,8 +68,8 @@ async def register_user(
         hashed_password = AuthService.get_password_hash(user_data.password)
         user = User(
             email=user_data.email,
-            hashed_password=hashed_password,
-            username=user_data.username or user_data.email.split("@")[0],
+            password_hash=hashed_password,
+            full_name=user_data.username or user_data.email.split("@")[0],
         )
 
         db.add(user)
@@ -123,7 +123,7 @@ async def login_user(
         user = db.query(User).filter(User.email == user_data.email).first()
 
         if not user or not AuthService.verify_password(
-            user_data.password, user.hashed_password
+            user_data.password, user.password_hash
         ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,

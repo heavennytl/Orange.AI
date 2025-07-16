@@ -25,6 +25,9 @@ api.interceptors.request.use(
   }
 );
 
+// 🔥 防止无限刷新的标志
+let isRefreshing = false;
+
 // 响应拦截器
 api.interceptors.response.use(
   (response: AxiosResponse) => {
@@ -35,20 +38,43 @@ api.interceptors.response.use(
     console.error('❌ 响应错误:', error);
     
     if (error.response?.status === 401) {
-      // 🔥 401错误处理 - 尝试刷新token
-      try {
-        console.log('🔄 尝试刷新token...');
-        await api.post('/auth/refresh');
-        
-        // 刷新成功，重试原请求
-        console.log('✅ Token刷新成功，重试原请求');
-        return api.request(error.config);
-      } catch (refreshError) {
-        console.error('❌ Token刷新失败:', refreshError);
-        
-        // 🔥 刷新失败，清除认证状态并跳转登录
+      // 🔥 如果是认证检查请求(/auth/me)失败，不触发刷新token，直接返回错误
+      if (error.config?.url?.includes('/auth/me')) {
+        console.log('🔍 认证检查失败，不触发token刷新');
+        return Promise.reject(error);
+      }
+
+      // 🔥 如果是刷新token的请求失败，或者已经在刷新中，直接登出
+      if (error.config?.url?.includes('/auth/refresh') || isRefreshing) {
+        console.log('🚫 刷新token请求失败或已在刷新中，直接登出');
+        isRefreshing = false;
         await logout();
-        return Promise.reject(refreshError);
+        return Promise.reject(error);
+      }
+
+      // 🔥 其他API的401错误 - 尝试刷新token
+      if (!isRefreshing) {
+        isRefreshing = true;
+        try {
+          console.log('🔄 尝试刷新token...');
+          await api.post('/auth/refresh');
+          
+          // 刷新成功，重置标志并重试原请求
+          console.log('✅ Token刷新成功，重试原请求');
+          isRefreshing = false;
+          return api.request(error.config);
+        } catch (refreshError) {
+          console.error('❌ Token刷新失败:', refreshError);
+          
+          // 🔥 刷新失败，清除认证状态并跳转登录
+          isRefreshing = false;
+          await logout();
+          return Promise.reject(refreshError);
+        }
+      } else {
+        // 如果已经在刷新中，等待刷新完成
+        console.log('⏳ 等待token刷新完成...');
+        return Promise.reject(error);
       }
     }
 
