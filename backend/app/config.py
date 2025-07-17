@@ -112,5 +112,18 @@ class Settings:
     VIDEO_GENERATION_CREDIT_COST: int = 30
     FREE_TIER_LIFETIME_QUOTA: int = 60
 
+    # 日志配置
+    LOG_LEVEL: str = os.getenv("LOG_LEVEL", "INFO")
+    LOG_DIR: str = os.getenv("LOG_DIR", "/var/www/OrangeAI/logs")
+    LOG_FILE: str = os.getenv("LOG_FILE", "/var/www/OrangeAI/logs/app.log")
+    LOG_MAX_SIZE: int = int(os.getenv("LOG_MAX_SIZE", "10485760"))
+    LOG_BACKUP_COUNT: int = int(os.getenv("LOG_BACKUP_COUNT", "5"))
+
+    # 安全配置
+    ALLOWED_HOSTS: List[str] = os.getenv(
+        "ALLOWED_HOSTS",
+        "orangeai.me,www.orangeai.me,47.250.188.111,localhost,127.0.0.1"
+    ).split(",")
+
 
 settings = Settings()

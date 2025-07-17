@@ -128,4 +128,16 @@ celerybeat-schedule
 celerybeat.pid
 
 # Redis dump file
-dump.rdb 
+dump.rdb
+
+# Backup files and sensitive data
+*.backup
+*.backup.*
+.env.backup*
+backups/
+*.sql.gz
+*.rdb.gz
+*.tar.gz
+config_backup_*
+db_backup_*
+redis_backup_*

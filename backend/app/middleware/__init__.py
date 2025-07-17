@@ -1,0 +1,7 @@
+"""
+中间件模块
+"""
+
+from .security import setup_security_middleware
+
+__all__ = ["setup_security_middleware"]

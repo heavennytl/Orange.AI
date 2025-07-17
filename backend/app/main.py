@@ -4,6 +4,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import auth, payments, subscriptions, users, videos, websocket
 from app.config import settings
 from app.database import create_tables
+from app.utils.logger import get_logger
+from app.middleware.security import setup_security_middleware
+
+# 初始化日志
+logger = get_logger(__name__)
 
 app = FastAPI(
     title="Orange.ai API", description="AI视频生成平台API", version="1.0.0"
@@ -13,8 +18,13 @@ app = FastAPI(
 # 启动时创建数据库表
 @app.on_event("startup")
 def startup_event():
+    logger.info("正在启动 Orange.ai API 服务...")
     create_tables()
+    logger.info("Orange.ai API 服务启动完成")
 
+
+# 安全中间件配置
+setup_security_middleware(app)
 
 # CORS中间件
 app.add_middleware(

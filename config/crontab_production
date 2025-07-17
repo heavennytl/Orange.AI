@@ -1,0 +1,24 @@
+# Orange.ai 生产环境定时任务配置
+# ===================================
+
+# 每天凌晨2点执行完整备份
+0 2 * * * /var/www/OrangeAI/scripts/backup_enhanced.sh backup >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每6小时执行一次数据库备份
+0 */6 * * * /var/www/OrangeAI/scripts/backup_enhanced.sh database >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每小时执行系统监控
+0 * * * * /var/www/OrangeAI/scripts/monitor.sh monitor >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每天凌晨3点清理旧备份和日志
+0 3 * * * /var/www/OrangeAI/scripts/backup_enhanced.sh cleanup >> /var/www/OrangeAI/logs/cron.log 2>&1
+0 3 * * * /var/www/OrangeAI/scripts/monitor.sh cleanup >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每周日凌晨4点生成系统报告
+0 4 * * 0 /var/www/OrangeAI/scripts/monitor.sh report >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每天检查SSL证书有效期
+0 6 * * * /var/www/OrangeAI/scripts/monitor.sh monitor | grep -i ssl >> /var/www/OrangeAI/logs/ssl_check.log 2>&1
+
+# 每月1号凌晨5点执行日志轮转
+0 5 1 * * /usr/sbin/logrotate /etc/logrotate.d/orangeai >> /var/www/OrangeAI/logs/cron.log 2>&1
