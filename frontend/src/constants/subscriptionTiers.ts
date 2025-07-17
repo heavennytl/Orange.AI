@@ -12,9 +12,7 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     description: 'Perfect for trying out Orange.ai',
     description_zh: '完美的Orange.ai体验入门',
     price_monthly: 0,
-    price_yearly: 0,
     credits_monthly: 0,
-    credits_yearly: 0,
     max_concurrent_tasks: 1,
     priority: 'low',
     features: [
@@ -32,7 +30,6 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     lifetime_quota: 60,
     popular: false,
     paypal_plan_id_monthly: '',
-    paypal_plan_id_yearly: ''
   },
   {
     tier: SubscriptionTier.STANDARD,
@@ -41,9 +38,7 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     description: 'Great for regular content creators',
     description_zh: '常规内容创作者的理想选择',
     price_monthly: 12.99,
-    price_yearly: 129.99,
     credits_monthly: 1000,
-    credits_yearly: 12000,
     max_concurrent_tasks: 2,
     priority: 'normal',
     features: [
@@ -63,7 +58,6 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     lifetime_quota: null,
     popular: false,
     paypal_plan_id_monthly: 'P-STANDARD-MONTHLY',
-    paypal_plan_id_yearly: 'P-STANDARD-YEARLY'
   },
   {
     tier: SubscriptionTier.PRO,
@@ -72,9 +66,7 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     description: 'Best for professional creators',
     description_zh: '专业创作者的最佳选择',
     price_monthly: 44.99,
-    price_yearly: 449.99,
     credits_monthly: 4500,
-    credits_yearly: 54000,
     max_concurrent_tasks: 3,
     priority: 'high',
     features: [
@@ -94,7 +86,6 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     lifetime_quota: null,
     popular: true,
     paypal_plan_id_monthly: 'P-PRO-MONTHLY',
-    paypal_plan_id_yearly: 'P-PRO-YEARLY'
   },
   {
     tier: SubscriptionTier.ULTIMATE,
@@ -103,9 +94,7 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     description: 'For agencies and power users',
     description_zh: '企业和重度用户专享',
     price_monthly: 129.99,
-    price_yearly: 1299.99,
     credits_monthly: 15000,
-    credits_yearly: 180000,
     max_concurrent_tasks: 5,
     priority: 'highest',
     features: [
@@ -125,7 +114,6 @@ export const SUBSCRIPTION_TIERS: SubscriptionTierConfig[] = [
     lifetime_quota: null,
     popular: false,
     paypal_plan_id_monthly: 'P-ULTIMATE-MONTHLY',
-    paypal_plan_id_yearly: 'P-ULTIMATE-YEARLY'
   }
 ];
 
@@ -139,10 +127,6 @@ export const getTierConfig = (tier: SubscriptionTier): SubscriptionTierConfig | 
 /**
  * 计算年付节省的百分比
  */
-export const calculateYearlySavings = (monthlyPrice: number, yearlyPrice: number): number => {
-  if (monthlyPrice === 0) return 0;
-  return Math.round(((monthlyPrice * 12 - yearlyPrice) / (monthlyPrice * 12)) * 100);
-};
 
 /**
  * 格式化价格显示

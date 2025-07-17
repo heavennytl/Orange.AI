@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
 
 from fastapi import HTTPException, status, Depends, Request
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi.security import HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
 from sqlalchemy.orm import Session
@@ -114,7 +114,6 @@ class AuthService:
 async def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
 ) -> User:
     """获取当前认证用户 - 优先使用httpOnly cookie，兼容Authorization header"""
     access_token = None
@@ -124,8 +123,10 @@ async def get_current_user(
         access_token = request.cookies.get("access_token")
 
         # 🔥 如果cookie中没有token，尝试从Authorization header获取（向后兼容）
-        if not access_token and credentials:
-            access_token = credentials.credentials
+        if not access_token:
+            auth_header = request.headers.get("Authorization")
+            if auth_header and auth_header.startswith("Bearer "):
+                access_token = auth_header.split(" ")[1]
 
         # 如果两种方式都没有token，返回401
         if not access_token:
@@ -199,15 +200,18 @@ async def get_current_user(
 async def get_current_user_optional(
     request: Request,
     db: Session = Depends(get_db),
-    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
 ) -> Optional[User]:
     """获取当前用户（可选，不需要强制认证）"""
     # 检查是否有任何认证信息（cookie或header）
     access_token = request.cookies.get("access_token")
-    if not access_token and not credentials:
+    auth_header = request.headers.get("Authorization")
+
+    if not access_token and not (
+        auth_header and auth_header.startswith("Bearer ")
+    ):
         return None
 
     try:
-        return await get_current_user(request, db, credentials)
+        return await get_current_user(request, db)
     except HTTPException:
         return None

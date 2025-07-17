@@ -67,7 +67,7 @@ class PayPalOrderCreate(BaseModel):
     """PayPal订单创建请求"""
 
     subscription_tier: SubscriptionTier
-    billing_cycle: str = "monthly"  # monthly 或 yearly
+    billing_cycle: str = "monthly"  # 只支持monthly
     return_url: str
     cancel_url: str
 

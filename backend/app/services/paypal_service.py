@@ -74,7 +74,8 @@ class PayPalService:
         if (
             self._access_token
             and self._token_expires_at
-            and datetime.now(timezone.utc) < self._token_expires_at
+            and datetime.now(timezone.utc)
+            < datetime.fromtimestamp(self._token_expires_at, timezone.utc)
         ):
             return self._access_token
 
@@ -117,6 +118,65 @@ class PayPalService:
             logger.error(f"获取PayPal访问令牌失败: {e}")
             raise PayPalServiceError(f"获取访问令牌失败: {str(e)}")
 
+    async def create_product(self, tier: SubscriptionTier) -> Dict[str, Any]:
+        """创建PayPal产品"""
+        config = SUBSCRIPTION_TIERS_CONFIG[tier]
+
+        product_data = {
+            "id": f"orange-ai-{tier.value}",
+            "name": f"Orange.ai {config['name']} Subscription",
+            "description": (
+                f"{config['name']} subscription plan for Orange.ai "
+                "video generation service"
+            ),
+            "type": "SERVICE",
+            "category": "SOFTWARE",
+            "home_url": "https://orangeai.me",
+        }
+
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {await self.get_access_token()}",
+            "PayPal-Request-Id": f"product-{tier.value}",
+            "Prefer": "return=representation",
+        }
+
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(
+                    f"{self.base_url}/v1/catalogs/products",
+                    headers=headers,
+                    json=product_data,
+                )
+
+                if response.status_code == 201:
+                    product_info = response.json()
+                    logger.info(f"PayPal产品创建成功: {product_info['id']}")
+                    return product_info
+                elif response.status_code == 422:
+                    # 检查是否是产品已存在的错误
+                    error_data = response.json()
+                    if any(
+                        detail.get("issue") == "DUPLICATE_RESOURCE_IDENTIFIER"
+                        for detail in error_data.get("details", [])
+                    ):
+                        logger.info(f"PayPal产品已存在: {product_data['id']}")
+                        return {
+                            "id": product_data["id"],
+                            "name": product_data["name"],
+                        }
+                    else:
+                        raise PayPalServiceError(f"创建产品失败: {error_data}")
+                else:
+                    error_data = response.json()
+                    raise PayPalServiceError(f"创建产品失败: {error_data}")
+
+        except Exception as e:
+            if "PayPalServiceError" in str(type(e)):
+                raise e
+            logger.error(f"创建PayPal产品失败: {e}")
+            raise PayPalServiceError(f"创建产品失败: {str(e)}")
+
     async def create_subscription_plan(
         self, tier: SubscriptionTier, billing_cycle: str = "monthly"
     ) -> Dict[str, Any]:
@@ -125,18 +185,16 @@ class PayPalService:
         if tier == SubscriptionTier.FREE:
             raise PayPalServiceError("Free用户不需要PayPal订阅计划")
 
+        # 先确保产品存在
+        await self.create_product(tier)
+
         config = SUBSCRIPTION_TIERS_CONFIG[tier]
 
         # 确定价格和周期
-        if billing_cycle == "yearly":
-            amount = config["price_yearly"]
-            interval_unit = "YEAR"
-            interval_count = 1
-        else:
-            amount = config["price_monthly"]
-            interval_unit = "MONTH"
-            interval_count = 1
-
+        # 只支持月度订阅
+        amount = config["price_monthly"]
+        interval_unit = "MONTH"
+        interval_count = 1
         plan_data = {
             "product_id": f"orange-ai-{tier.value}",
             "name": f"Orange.ai {config['name']} Plan ({billing_cycle})",
@@ -183,15 +241,22 @@ class PayPalService:
                     json=plan_data,
                 )
 
-                if response.status_code == 201:
+                if response.status_code in [200, 201]:
                     plan_info = response.json()
-                    logger.info(f"PayPal订阅计划创建成功: {plan_info['id']}")
+                    if response.status_code == 201:
+                        logger.info(
+                            f"PayPal订阅计划创建成功: {plan_info['id']}"
+                        )
+                    else:
+                        logger.info(f"PayPal订阅计划已存在: {plan_info['id']}")
                     return plan_info
                 else:
                     error_data = response.json()
                     raise PayPalServiceError(f"创建订阅计划失败: {error_data}")
 
         except Exception as e:
+            if "PayPalServiceError" in str(type(e)):
+                raise e
             logger.error(f"创建PayPal订阅计划失败: {e}")
             raise PayPalServiceError(f"创建订阅计划失败: {str(e)}")
 

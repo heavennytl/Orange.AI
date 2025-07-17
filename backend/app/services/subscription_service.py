@@ -270,7 +270,7 @@ class SubscriptionService:
         self,
         user_id: int,
         new_tier: SubscriptionTier,
-        billing_cycle: str = "monthly",
+        billing_cycle: str = "monthly"  # 固定为月度订阅,
     ) -> Dict[str, Any]:
         """升级用户订阅 - 返回PayPal订阅信息"""
         try:

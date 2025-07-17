@@ -119,7 +119,7 @@ class SubscriptionUpgradeRequest(BaseModel):
     """订阅升级请求模型"""
 
     new_tier: SubscriptionTier
-    billing_cycle: str = "monthly"  # monthly 或 yearly
+    billing_cycle: str = "monthly"  # 只支持monthly
     paypal_plan_id: Optional[str] = None
 
 

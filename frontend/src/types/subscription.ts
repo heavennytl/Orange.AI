@@ -20,9 +20,7 @@ export interface SubscriptionTierConfig {
   description: string;
   description_zh: string;
   price_monthly: number;
-  price_yearly: number;
   credits_monthly: number;
-  credits_yearly: number;
   max_concurrent_tasks: number;
   priority: 'low' | 'normal' | 'high' | 'highest';
   features: string[];
@@ -30,7 +28,6 @@ export interface SubscriptionTierConfig {
   lifetime_quota: number | null;
   popular: boolean;
   paypal_plan_id_monthly: string;
-  paypal_plan_id_yearly: string;
 }
 
 export interface UserQuota {
@@ -88,7 +85,7 @@ export interface AllTiersResponse {
 
 export interface SubscriptionUpgradeRequest {
   new_tier: SubscriptionTier;
-  billing_cycle: 'monthly' | 'yearly';
+  billing_cycle: 'monthly';
   paypal_plan_id?: string;
 }
 

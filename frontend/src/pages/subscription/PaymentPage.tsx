@@ -26,7 +26,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
   
   // 获取URL参数
   const tier = searchParams.get('tier') as SubscriptionTier || SubscriptionTier.STANDARD;
-  const billing = (searchParams.get('billing') || 'monthly') as 'monthly' | 'yearly';
+  const billing = (searchParams.get('billing') || 'monthly') as 'monthly';
   
   // 状态管理
   const [loading, setLoading] = useState(false);
@@ -64,7 +64,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
       // 调用后端创建PayPal订阅
       const response = await subscriptionService.upgradeSubscription({
         new_tier: tier,
-        billing_cycle: billing
+        billing_cycle: "monthly"
       });
       
       console.log('✅ PayPal订阅创建成功:', response);
@@ -104,8 +104,8 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
     );
   }
 
-  const price = billing === 'yearly' ? selectedPlan.price_yearly : selectedPlan.price_monthly;
-  const credits = billing === 'yearly' ? selectedPlan.credits_yearly : selectedPlan.credits_monthly;
+  const price = selectedPlan.price_monthly;  // 只使用月度价格
+  const credits = selectedPlan.credits_monthly;  // 只使用月度积分
 
   // 套餐颜色映射
   const tierColors = {
@@ -152,7 +152,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
                 <div style={{ fontSize: 32, fontWeight: 'bold', color: '#ffffff', margin: '16px 0' }}>
                   ${price}
                   <span style={{ fontSize: 16, color: '#999', marginLeft: 8 }}>
-                    / {billing === 'yearly' ? '年' : '月'}
+                    / 月
                   </span>
                 </div>
                 <Text style={{ color: '#999' }}>
@@ -179,7 +179,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
 
               <div style={{ textAlign: 'center' }}>
                 <Text style={{ color: '#FF8C00', fontSize: 16, fontWeight: 'bold' }}>
-                  💎 每{billing === 'yearly' ? '年' : '月'} {credits.toLocaleString()} 积分
+                  💎 每月 {credits.toLocaleString()} 积分
                 </Text>
               </div>
             </Card>
