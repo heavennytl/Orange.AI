@@ -50,13 +50,10 @@ class SubscriptionPlan(Base):
 
     # 价格信息
     price_monthly = Column(Numeric(10, 2), nullable=False, default=0)
-    price_yearly = Column(Numeric(10, 2), nullable=False, default=0)
     original_price_monthly = Column(Numeric(10, 2))  # 原价，用于显示划线价格
-    original_price_yearly = Column(Numeric(10, 2))  # 原价，用于显示划线价格
 
     # 积分配置
     credits_monthly = Column(Integer, nullable=False, default=0)
-    credits_yearly = Column(Integer, nullable=False, default=0)
 
     # 免费用户生命周期限制
     lifetime_video_limit = Column(Integer)  # 仅用于FREE套餐
@@ -74,7 +71,6 @@ class SubscriptionPlan(Base):
 
     # PayPal配置
     paypal_plan_id_monthly = Column(String(255))
-    paypal_plan_id_yearly = Column(String(255))
 
     # 业务配置
     max_concurrent_tasks = Column(Integer, default=1)
@@ -206,7 +202,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Free",
         "name_zh": "免费版",
         "price_monthly": 0,
-        "price_yearly": 0,
         "credits_monthly": 0,  # 🔥 FREE用户月度积分为0
         "lifetime_quota": 60,  # 🔥 FREE用户有60个生命周期积分
         "features": [
@@ -227,7 +222,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Standard",
         "name_zh": "标准版",
         "price_monthly": 12.99,
-        "price_yearly": 129.99,
         "credits_monthly": 1000,
         "lifetime_quota": None,  # 无限制
         "features": [
@@ -250,7 +244,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Pro",
         "name_zh": "专业版",
         "price_monthly": 44.99,
-        "price_yearly": 449.99,
         "credits_monthly": 4500,
         "lifetime_quota": None,
         "features": [
@@ -273,7 +266,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Ultimate",
         "name_zh": "旗舰版",
         "price_monthly": 129.99,
-        "price_yearly": 1299.99,
         "credits_monthly": 15000,
         "lifetime_quota": None,
         "features": [

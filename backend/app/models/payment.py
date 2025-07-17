@@ -74,7 +74,7 @@ class Payment(Base):
 
     # 套餐信息
     subscription_tier = Column(String(50), nullable=True)
-    billing_cycle = Column(String(20), nullable=True)  # monthly/yearly
+    billing_cycle = Column(String(20), nullable=True)  # monthly
 
     # 支付详情
     description = Column(Text, nullable=True)

@@ -12,7 +12,6 @@ class SubscriptionTierConfig(BaseModel):
     name: str
     name_zh: str
     price_monthly: float
-    price_yearly: float
     credits_monthly: int
     lifetime_quota: Optional[int]
     features: List[str]

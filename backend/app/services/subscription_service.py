@@ -308,16 +308,8 @@ class SubscriptionService:
             current_config = SUBSCRIPTION_TIERS_CONFIG[current_tier]
 
             # 计算差价（直接差价，不考虑剩余天数）
-            current_price = (
-                current_config["price_yearly"]
-                if billing_cycle == "yearly"
-                else current_config["price_monthly"]
-            )
-            new_price = (
-                config["price_yearly"]
-                if billing_cycle == "yearly"
-                else config["price_monthly"]
-            )
+            current_price = current_config["price_monthly"]
+            new_price = config["price_monthly"]
             amount = new_price - current_price
             payment = Payment(
                 user_id=user_id,

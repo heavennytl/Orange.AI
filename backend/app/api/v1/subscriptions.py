@@ -30,9 +30,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "description": "Perfect for trying out Orange.ai",
         "description_zh": "完美的Orange.ai体验入门",
         "price_monthly": 0,
-        "price_yearly": 0,
         "credits_monthly": 0,  # 🔥 FREE用户月度积分为0
-        "credits_yearly": 0,
         "max_concurrent_tasks": 1,
         "priority": "low",
         "features": [
@@ -50,7 +48,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "lifetime_quota": 60,  # 🔥 FREE用户有60个生命周期积分
         "popular": False,
         "paypal_plan_id_monthly": "",
-        "paypal_plan_id_yearly": "",
     },
     SubscriptionTier.STANDARD: {
         "name": "Standard",
@@ -58,9 +55,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "description": "Great for regular content creators",
         "description_zh": "常规内容创作者的理想选择",
         "price_monthly": 12.99,
-        "price_yearly": 129.99,
         "credits_monthly": 1000,
-        "credits_yearly": 12000,
         "max_concurrent_tasks": 2,
         "priority": "normal",
         "features": [
@@ -80,7 +75,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "lifetime_quota": None,  # 无限制
         "popular": False,
         "paypal_plan_id_monthly": "P-STANDARD-MONTHLY",
-        "paypal_plan_id_yearly": "P-STANDARD-YEARLY",
     },
     SubscriptionTier.PRO: {
         "name": "Pro",
@@ -88,9 +82,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "description": "Best for professional creators",
         "description_zh": "专业创作者的最佳选择",
         "price_monthly": 44.99,
-        "price_yearly": 449.99,
         "credits_monthly": 4500,
-        "credits_yearly": 54000,
         "max_concurrent_tasks": 3,
         "priority": "high",
         "features": [
@@ -110,7 +102,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "lifetime_quota": None,
         "popular": True,  # Most Popular
         "paypal_plan_id_monthly": "P-PRO-MONTHLY",
-        "paypal_plan_id_yearly": "P-PRO-YEARLY",
     },
     SubscriptionTier.ULTIMATE: {
         "name": "Ultimate",
@@ -118,9 +109,7 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "description": "For agencies and power users",
         "description_zh": "企业和重度用户专享",
         "price_monthly": 129.99,
-        "price_yearly": 1299.99,
         "credits_monthly": 15000,
-        "credits_yearly": 180000,
         "max_concurrent_tasks": 5,
         "priority": "highest",
         "features": [
@@ -140,7 +129,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "lifetime_quota": None,
         "popular": False,
         "paypal_plan_id_monthly": "P-ULTIMATE-MONTHLY",
-        "paypal_plan_id_yearly": "P-ULTIMATE-YEARLY",
     },
 }
 

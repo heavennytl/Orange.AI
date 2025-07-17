@@ -20,7 +20,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Free",
         "name_zh": "免费版",
         "price_monthly": 0,
-        "price_yearly": 0,
         "credits_monthly": 0,  # 🔥 FREE用户月度积分为0
         "lifetime_quota": 60,  # 🔥 FREE用户有60个生命周期积分
     },
@@ -28,7 +27,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Standard",
         "name_zh": "标准版",
         "price_monthly": 12.99,
-        "price_yearly": 129.99,
         "credits_monthly": 1000,
         "lifetime_quota": None,  # 无限制
     },
@@ -36,7 +34,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Pro",
         "name_zh": "专业版",
         "price_monthly": 44.99,
-        "price_yearly": 449.99,
         "credits_monthly": 4500,
         "lifetime_quota": None,
     },
@@ -44,7 +41,6 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Ultimate",
         "name_zh": "旗舰版",
         "price_monthly": 129.99,
-        "price_yearly": 1299.99,
         "credits_monthly": 15000,
         "lifetime_quota": None,
     },
