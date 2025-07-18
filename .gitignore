@@ -141,3 +141,57 @@ backups/
 config_backup_*
 db_backup_*
 redis_backup_*
+
+# Environment files (CRITICAL - contains API keys, passwords, secrets)
+.env
+.env.*
+!.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+test.db
+
+# Log files and reports
+logs/
+*.log
+*_report_*.txt
+monitor_report_*
+backup_report_*
+
+# Virtual environments (Python)
+venv/
+.venv/
+backend/venv/
+backend/.venv/
+
+# Python cache and compiled files
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+scripts/__pycache__/
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Node.js dependencies and build
+node_modules/
+frontend/node_modules/
+frontend/build/
+
+# Process and runtime files
+*.pid
+*.sock
+*.lock
+celerybeat-schedule
+celerybeat.pid
+
+# IDE and editor files
+.cursor/
+.cursorignore
+# *.code-workspace  # 取消注释此行以忽略VS Code工作区文件
