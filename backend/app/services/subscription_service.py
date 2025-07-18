@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+
 from typing import Optional, Dict, Any, List
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ from app.models.payment import (
 from app.models.user import User
 from app.services.paypal_service import paypal_service, PayPalServiceError
 from app.utils.logger import logger
+from app.utils.timezone_utils import utc_now
 
 
 class SubscriptionServiceError(Exception):
@@ -104,7 +105,9 @@ class SubscriptionService:
             .first()
         )
 
-    def can_generate_video(self, user_id: int) -> tuple[bool, str]:
+    def can_generate_video(
+        self, user_id: int, required_credits: int = 30
+    ) -> tuple[bool, str]:
         """检查用户是否可以生成视频"""
         quota = self.get_user_quota(user_id)
         if not quota:
@@ -116,8 +119,8 @@ class SubscriptionService:
 
         # 所有用户统一检查积分余额
         remaining_credits = getattr(quota, "remaining_credits", 0)
-        if remaining_credits <= 0:
-            return False, "积分余额不足"
+        if remaining_credits < required_credits:
+            return False, f"积分不足，当前余额{remaining_credits}，需要{required_credits}"
 
         return True, "可以生成视频"
 
@@ -241,7 +244,7 @@ class SubscriptionService:
                 subscription, "current_period_end", None
             )
             if current_period_end is not None:
-                delta = current_period_end - datetime.now(timezone.utc)
+                delta = current_period_end - utc_now()
                 days_until_reset = max(0, delta.days)
 
         return {
@@ -377,7 +380,7 @@ class SubscriptionService:
 
             # 更新订阅状态为取消
             setattr(subscription, "status", SubscriptionStatus.CANCELLED)
-            setattr(subscription, "cancelled_at", datetime.now(timezone.utc))
+            setattr(subscription, "cancelled_at", utc_now())
 
             self.db.commit()
             logger.info(f"用户 {user_id} 订阅取消成功")

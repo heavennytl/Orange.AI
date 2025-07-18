@@ -8,6 +8,7 @@ from app.models.user import User
 from app.services.minimax_service import minimax_service
 from app.utils.logger import logger
 from app.services.subscription_service import SubscriptionService
+from app.utils.timezone_utils import utc_now, ensure_utc
 
 
 class VideoServiceError(Exception):
@@ -91,7 +92,7 @@ class VideoService:
 
             # 检查是否可以生成视频
             can_generate, reason = subscription_service.can_generate_video(
-                user_id
+                user_id, required_credits
             )
             if not can_generate:
                 raise ValueError(reason)
@@ -169,10 +170,12 @@ class VideoService:
                     )
 
                 if camera_movements_str == existing_movements_str:
-                    # 计算剩余等待时间
-                    time_passed = (
-                        datetime.now(timezone.utc) - existing_task.created_at
-                    )
+                    # 计算剩余等待时间 - 使用统一的时区工具
+                    current_time = utc_now()
+                    task_created_at = getattr(existing_task, "created_at")
+                    created_at = ensure_utc(task_created_at)
+
+                    time_passed = current_time - created_at
                     remaining_seconds = 60 - int(time_passed.total_seconds())
 
                     if existing_task.status in [
@@ -208,7 +211,7 @@ class VideoService:
             # 检查积分是否足够（预留检查）
             subscription_service = SubscriptionService(db)
             can_consume, reason = subscription_service.can_generate_video(
-                user_id
+                user_id, required_credits
             )
 
             if not can_consume:
@@ -450,6 +453,197 @@ class VideoService:
         except Exception as e:
             logger.error(f"积分退还失败: {e}")
 
+    # 内部管理：直接操作数据库的方法
+    async def update_task_status(
+        self,
+        db: Session,
+        task_id: int,
+        status: TaskStatus,
+        minimax_task_id: Optional[str] = None,
+        video_url: Optional[str] = None,
+        thumbnail_url: Optional[str] = None,
+        error_message: Optional[str] = None,
+    ) -> bool:
+        """直接更新任务状态 - 内部管理方法，不调用外部API
+
+        用途：
+        - 测试环境：模拟状态变化，避免真实API调用
+        - 管理后台：手动更新任务状态
+        - 异常处理：当API调用失败时直接设置状态
+
+        Args:
+            db: 数据库会话
+            task_id: 任务ID
+            status: 新状态
+            minimax_task_id: MiniMax任务ID
+            video_url: 视频URL
+            thumbnail_url: 缩略图URL
+            error_message: 错误信息
+
+        Returns:
+            是否更新成功
+        """
+        try:
+            task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+            if not task:
+                return False
+
+            # 更新状态
+            setattr(task, "status", status)
+            setattr(task, "updated_at", utc_now())
+
+            # 更新其他字段
+            if minimax_task_id:
+                setattr(task, "minimax_task_id", minimax_task_id)
+            if video_url:
+                setattr(task, "video_url", video_url)
+            if thumbnail_url:
+                setattr(task, "thumbnail_url", thumbnail_url)
+            if error_message:
+                setattr(task, "error_message", error_message)
+
+            # 如果是完成状态，设置完成时间
+            if status in [TaskStatus.SUCCESS, TaskStatus.FAIL]:
+                setattr(task, "completed_at", utc_now())
+
+            db.commit()
+            return True
+
+        except Exception as e:
+            logger.error(f"更新任务状态失败: {e}")
+            db.rollback()
+            return False
+
+    # 🔧 内部管理：直接操作数据库的方法
+    async def handle_task_failure(
+        self,
+        db: Session,
+        task_id: int,
+        error_message: str,
+        should_refund: bool = True,
+    ) -> bool:
+        """直接处理任务失败 - 内部管理方法
+
+        用途：
+        - 测试环境：模拟失败处理流程
+        - 异常处理：当检测到任务失败时直接处理
+        - 管理后台：手动标记任务失败
+
+        Args:
+            db: 数据库会话
+            task_id: 任务ID
+            error_message: 错误信息
+            should_refund: 是否退还积分
+
+        Returns:
+            是否处理成功
+        """
+        try:
+            task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
+            if not task:
+                return False
+
+            # 更新任务状态
+            setattr(task, "status", TaskStatus.FAIL)
+            setattr(task, "error_message", error_message)
+            setattr(task, "completed_at", utc_now())
+            setattr(task, "updated_at", utc_now())
+
+            # 退还积分
+            if should_refund:
+                await self._refund_credits(db, task, "任务失败退款")
+
+            db.commit()
+            return True
+
+        except Exception as e:
+            logger.error(f"处理任务失败异常: {e}")
+            db.rollback()
+            return False
+
+    # 🔧 内部管理：直接操作数据库的方法
+    def get_user_stats(self, db: Session, user_id: int) -> Dict[str, Any]:
+        """直接查询用户统计信息 - 内部管理方法
+
+        用途：
+        - 测试环境：验证数据库统计数据
+        - 管理后台：显示用户使用情况
+        - 数据分析：获取用户行为统计
+
+        Args:
+            db: 数据库会话
+            user_id: 用户ID
+
+        Returns:
+            用户统计信息
+        """
+        try:
+            # 总任务数
+            total_tasks = (
+                db.query(VideoTask)
+                .filter(VideoTask.user_id == user_id)
+                .count()
+            )
+
+            # 成功任务数
+            success_tasks = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.SUCCESS
+                )
+                .count()
+            )
+
+            # 失败任务数
+            failed_tasks = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status == TaskStatus.FAIL
+                )
+                .count()
+            )
+
+            # 进行中任务数
+            processing_tasks = (
+                db.query(VideoTask)
+                .filter(
+                    VideoTask.user_id == user_id,
+                    VideoTask.status.in_([
+                        TaskStatus.PREPARING,
+                        TaskStatus.QUEUEING,
+                        TaskStatus.PROCESSING
+                    ])
+                )
+                .count()
+            )
+
+            # 总消费积分
+            total_credits = (
+                db.query(func.sum(VideoTask.credits_consumed))
+                .filter(VideoTask.user_id == user_id)
+                .scalar() or 0
+            )
+
+            return {
+                "total_tasks": total_tasks,
+                "success": success_tasks,
+                "failed": failed_tasks,
+                "processing": processing_tasks,
+                "total_credits_consumed": total_credits,
+            }
+
+        except Exception as e:
+            logger.error(f"获取用户统计失败: {e}")
+            return {
+                "total_tasks": 0,
+                "success": 0,
+                "failed": 0,
+                "processing": 0,
+                "total_credits_consumed": 0,
+            }
+
     def get_user_tasks(
         self,
         db: Session,
@@ -501,100 +695,6 @@ class VideoService:
             query = query.filter(VideoTask.user_id == user_id)
 
         return query.first()
-
-    def get_user_stats(self, db: Session, user_id: int) -> Dict[str, Any]:
-        """获取用户统计信息
-
-        Args:
-            db: 数据库会话
-            user_id: 用户ID
-
-        Returns:
-            统计信息字典
-        """
-        try:
-            # 总任务数
-            total_tasks = (
-                db.query(VideoTask)
-                .filter(VideoTask.user_id == user_id)
-                .count()
-            )
-
-            # 各状态任务数
-            preparing = (
-                db.query(VideoTask)
-                .filter(
-                    VideoTask.user_id == user_id,
-                    VideoTask.status == TaskStatus.PREPARING,
-                )
-                .count()
-            )
-
-            queueing = (
-                db.query(VideoTask)
-                .filter(
-                    VideoTask.user_id == user_id,
-                    VideoTask.status == TaskStatus.QUEUEING,
-                )
-                .count()
-            )
-
-            processing = (
-                db.query(VideoTask)
-                .filter(
-                    VideoTask.user_id == user_id,
-                    VideoTask.status == TaskStatus.PROCESSING,
-                )
-                .count()
-            )
-
-            success = (
-                db.query(VideoTask)
-                .filter(
-                    VideoTask.user_id == user_id,
-                    VideoTask.status == TaskStatus.SUCCESS,
-                )
-                .count()
-            )
-
-            failed = (
-                db.query(VideoTask)
-                .filter(
-                    VideoTask.user_id == user_id,
-                    VideoTask.status == TaskStatus.FAIL,
-                )
-                .count()
-            )
-
-            # 总积分消费
-            total_credits_used = (
-                db.query(func.sum(VideoTask.credits_consumed))
-                .filter(VideoTask.user_id == user_id)
-                .scalar()
-                or 0
-            )
-
-            return {
-                "total_tasks": total_tasks,
-                "preparing": preparing,
-                "queueing": queueing,
-                "processing": processing,
-                "success": success,
-                "failed": failed,
-                "total_credits_used": total_credits_used,
-            }
-
-        except Exception as e:
-            logger.error(f"获取用户统计失败: {e}")
-            return {
-                "total_tasks": 0,
-                "preparing": 0,
-                "queueing": 0,
-                "processing": 0,
-                "success": 0,
-                "failed": 0,
-                "total_credits_used": 0,
-            }
 
     def get_queue_info(self, db: Session, user_id: int) -> Dict[str, Any]:
         """获取队列信息
