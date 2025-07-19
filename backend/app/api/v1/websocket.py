@@ -92,8 +92,7 @@ async def websocket_connect(websocket: WebSocket):
         # 🔥 验证用户身份
         user_id = await verify_websocket_auth(websocket)
 
-        # 建立WebSocket连接
-        await websocket.accept()
+        # 建立WebSocket连接（manager.connect会处理accept）
         await manager.connect(websocket, user_id)
         logger.info(f"用户{user_id}的WebSocket连接已建立")
 

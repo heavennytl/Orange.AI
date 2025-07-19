@@ -18,15 +18,20 @@ load_dotenv(env_path)
 from app.config import settings  # noqa: E402
 from app.database import get_db  # noqa: E402
 from app.models.payment import CreditTransaction  # noqa: E402
-
 from app.models.video_task import TaskStatus, VideoTask  # noqa: E402
 from app.services.file_service import FileService  # noqa: E402
-from app.services.minimax_service import (
+from app.services.minimax_service import (  # noqa: E402
     MiniMaxError,
     MiniMaxService,
-)  # noqa: E402
+)
 from app.services.subscription_service import SubscriptionService  # noqa: E402
-from app.websocket import manager  # noqa: E402
+
+
+# 延迟导入 websocket 以避免循环导入
+def get_websocket_manager():
+    from app.websocket import manager
+    return manager
+
 
 # 创建服务实例
 file_service = FileService()
@@ -414,6 +419,7 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                             "message": "视频生成完成，正在准备下载文件...",
                             "file_id": file_id,
                         }
+                        manager = get_websocket_manager()
                         run_async(manager.send_task_update(task_data, user_id))
                 except Exception as ws_error:
                     logger.warning(f"WebSocket推送失败: {ws_error}")
@@ -448,6 +454,7 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                             "progress": "failed",
                             "error_message": error_msg,
                         }
+                        manager = get_websocket_manager()
                         run_async(manager.send_task_update(task_data, user_id))
                 except Exception as ws_error:
                     logger.warning(f"WebSocket推送失败: {ws_error}")
@@ -495,6 +502,7 @@ def poll_video_generation_status(self, task_id: int, poll_count: int = 0):
                                     else "waiting"
                                 ),
                             }
+                            manager = get_websocket_manager()
                             run_async(
                                 manager.send_task_update(task_data, user_id)
                             )
@@ -777,6 +785,7 @@ def download_and_store_video(self, task_id: int):
                         "video_url": file_result["video_url"],
                         "thumbnail_url": file_result.get("thumbnail_url"),
                     }
+                    manager = get_websocket_manager()
                     run_async(
                         manager.send_task_update(final_task_data, user_id)
                     )
