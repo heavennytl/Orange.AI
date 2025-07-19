@@ -23,7 +23,7 @@
   },
   "scripts": {
     "start": "HOST=0.0.0.0 PORT=3000 SKIP_PREFLIGHT_CHECK=true react-scripts start",
-    "build": "GENERATE_SOURCEMAP=false SKIP_PREFLIGHT_CHECK=true react-scripts build",
+    "build": "NODE_OPTIONS='--max_old_space_size=512' GENERATE_SOURCEMAP=false SKIP_PREFLIGHT_CHECK=true react-scripts build",
     "test": "SKIP_PREFLIGHT_CHECK=true react-scripts test",
     "eject": "react-scripts eject",
     "lint": "eslint src --ext .ts,.tsx",

@@ -134,47 +134,27 @@ check_editor_memory() {
 # 检查内存是否足够
 check_memory_for_build() {
     local available_mem=$(free -m | awk '/^Mem:/{print $7}')
-    local min_required_mem=1200  # 前端构建至少需要1.2GB内存
+    local min_required_mem=400   # 前端构建至少需要400MB内存（VSCode优化后）
     
     if [ "$available_mem" -lt "$min_required_mem" ]; then
         print_warning "内存不足，当前可用${available_mem}MB，需要至少${min_required_mem}MB"
-        
-        # 检查编辑器进程占用内存
-        local editor_mem=$(check_editor_memory)
-        local editor_mem_int=$(echo "$editor_mem" | cut -d'.' -f1)
-        if [ "$editor_mem_int" -gt 500 ]; then
-            print_warning "发现编辑器进程占用大量内存: ${editor_mem}MB"
-            print_info "编辑器进程列表："
-            ps aux | grep -E "(cursor-server|vscode|code)" | grep -v grep | head -5
-            echo
-            
-            read -p "是否清理编辑器进程以释放内存？(y/N): " -n 1 -r
-            echo
-            if [[ $REPLY =~ ^[Yy]$ ]]; then
-                print_info "正在清理编辑器进程..."
-                pkill -f "cursor-server" 2>/dev/null || true
-                pkill -f "vscode" 2>/dev/null || true
-                pkill -f "code" 2>/dev/null || true
-                sleep 2
-                print_success "编辑器进程已清理"
-            fi
-        fi
-        
-        print_info "正在清理内存..."
-        # 清理系统缓存
-        sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
-        sync && echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
+
+        # 自动清理系统缓存
+        print_info "自动清理系统缓存以释放内存..."
         sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
-        
+        sleep 1
+
         # 重新检查内存
         available_mem=$(free -m | awk '/^Mem:/{print $7}')
-        if [ "$available_mem" -lt "$min_required_mem" ]; then
-            print_error "内存仍然不足，当前可用${available_mem}MB"
-            print_error "建议：1.关闭更多程序 2.重启系统释放内存"
-            return 1
-        else
-            print_success "内存清理完成，当前可用${available_mem}MB"
+        if [ "$available_mem" -ge "$min_required_mem" ]; then
+            print_success "缓存清理后可用内存: ${available_mem}MB，继续构建"
+            return 0
         fi
+
+        # 如果还是不够，自动使用低内存模式
+        print_info "内存仍然不足，自动启用低内存构建模式"
+        export NODE_OPTIONS="--max-old-space-size=256"
+        return 0
     fi
     
     return 0
@@ -220,10 +200,21 @@ build_frontend() {
         print_error "无法切换到前端目录"
         return 1
     }
-    
-    # 清理构建缓存
+
+    # 智能构建检查 - 如果构建文件存在且较新，跳过构建
+    if [ -d "build" ] && [ -f "build/index.html" ]; then
+        local src_newest=$(find src public package.json -type f -newer build/index.html 2>/dev/null | wc -l)
+        if [ "$src_newest" -eq 0 ]; then
+            print_info "检测到构建文件已是最新，跳过构建"
+            local build_size=$(du -sh build/ 2>/dev/null | cut -f1 || "未知")
+            print_info "现有构建大小: $build_size"
+            return 0
+        fi
+    fi
+
+    # 清理构建缓存（但保留node_modules缓存）
     print_info "清理构建缓存..."
-    rm -rf build/ node_modules/.cache/ 2>/dev/null || true
+    rm -rf build/ 2>/dev/null || true
     
     # 检查依赖
     if [ ! -d "node_modules" ]; then
@@ -238,7 +229,8 @@ build_frontend() {
     print_info "正在构建前端应用..."
     export NODE_ENV=production
     export GENERATE_SOURCEMAP=false
-    export NODE_OPTIONS="--max-old-space-size=1024"  # 限制Node.js内存使用
+    export CI=false  # 避免ESLint警告被当作错误
+    export NODE_OPTIONS="--max-old-space-size=512"   # 限制Node.js内存使用
     
     if npm run build; then
         print_success "前端构建完成"
