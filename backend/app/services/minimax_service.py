@@ -339,8 +339,14 @@ class MiniMaxService:
                     error_msg = base_resp.get(
                         "status_msg", "未知错误：无法获取任务ID"
                     )
+                    error_code = base_resp.get("status_code", response.status_code)
+
                     logger.error(f"任务创建失败 - 响应中无task_id: {data}")
-                    raise MiniMaxError(f"任务创建失败: {error_msg}")
+                    logger.error(f"错误码: {error_code}, 错误信息: {error_msg}")
+
+                    # 使用完整的错误处理
+                    full_error_msg = self._handle_api_error(response.status_code, data)
+                    raise MiniMaxError(full_error_msg, response.status_code)
 
         except httpx.HTTPStatusError as e:
             error_msg = f"MiniMax API HTTP错误: {e.response.status_code}"
@@ -361,7 +367,15 @@ class MiniMaxService:
         except Exception as e:
             error_msg = f"MiniMax API调用失败: {str(e)}"
             logger.error(error_msg)
-            raise MiniMaxError(error_msg)
+
+            # 尝试从异常中提取状态码
+            status_code = None
+            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
+                status_code = e.response.status_code
+            elif hasattr(e, 'status_code'):
+                status_code = e.status_code
+
+            raise MiniMaxError(error_msg, status_code)
 
     async def create_image_to_video_task(
         self,
@@ -460,8 +474,14 @@ class MiniMaxService:
                     error_msg = base_resp.get(
                         "status_msg", "未知错误：无法获取任务ID"
                     )
+                    error_code = base_resp.get("status_code", response.status_code)
+
                     logger.error(f"任务创建失败 - 响应中无task_id: {data}")
-                    raise MiniMaxError(f"任务创建失败: {error_msg}")
+                    logger.error(f"错误码: {error_code}, 错误信息: {error_msg}")
+
+                    # 使用完整的错误处理
+                    full_error_msg = self._handle_api_error(response.status_code, data)
+                    raise MiniMaxError(full_error_msg, response.status_code)
 
         except httpx.HTTPStatusError as e:
             error_msg = f"MiniMax API HTTP错误: {e.response.status_code}"
@@ -482,7 +502,15 @@ class MiniMaxService:
         except Exception as e:
             error_msg = f"MiniMax API调用失败: {str(e)}"
             logger.error(error_msg)
-            raise MiniMaxError(error_msg)
+
+            # 尝试从异常中提取状态码
+            status_code = None
+            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
+                status_code = e.response.status_code
+            elif hasattr(e, 'status_code'):
+                status_code = e.status_code
+
+            raise MiniMaxError(error_msg, status_code)
 
     async def query_task_status(self, task_id: str) -> Dict[str, Any]:
         """查询任务状态
@@ -567,7 +595,15 @@ class MiniMaxService:
         except Exception as e:
             error_msg = f"查询任务状态失败: {str(e)}"
             logger.error(error_msg)
-            raise MiniMaxError(error_msg)
+
+            # 尝试从异常中提取状态码
+            status_code = None
+            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
+                status_code = e.response.status_code
+            elif hasattr(e, 'status_code'):
+                status_code = e.status_code
+
+            raise MiniMaxError(error_msg, status_code)
 
     async def get_file_download_url(self, file_id: str) -> str:
         """通过file_id获取文件下载链接
@@ -651,7 +687,15 @@ class MiniMaxService:
         except Exception as e:
             error_msg = f"获取文件下载链接失败: {str(e)}"
             logger.error(error_msg)
-            raise MiniMaxError(error_msg)
+
+            # 尝试从异常中提取状态码
+            status_code = None
+            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
+                status_code = e.response.status_code
+            elif hasattr(e, 'status_code'):
+                status_code = e.status_code
+
+            raise MiniMaxError(error_msg, status_code)
 
     async def download_video_file(
         self, file_url: Optional[str] = None, file_id: Optional[str] = None

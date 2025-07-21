@@ -52,20 +52,29 @@ api.interceptors.response.use(
         return Promise.reject(error);
       }
 
+      // 🔥 工作台页面的特定API调用失败时，不立即登出，而是记录错误并返回
+      const workspaceApis = ['/videos/tasks', '/videos/queue', '/videos/models', '/subscriptions/stats'];
+      const isWorkspaceApi = workspaceApis.some(api => error.config?.url?.includes(api));
+
+      if (isWorkspaceApi) {
+        console.warn(`⚠️ 工作台API调用失败: ${error.config?.url}，不触发自动登出`);
+        return Promise.reject(error);
+      }
+
       // 🔥 其他API的401错误 - 尝试刷新token
       if (!isRefreshing) {
         isRefreshing = true;
         try {
           console.log('🔄 尝试刷新token...');
           await api.post('/auth/refresh');
-          
+
           // 刷新成功，重置标志并重试原请求
           console.log('✅ Token刷新成功，重试原请求');
           isRefreshing = false;
           return api.request(error.config);
         } catch (refreshError) {
           console.error('❌ Token刷新失败:', refreshError);
-          
+
           // 🔥 刷新失败，清除认证状态并跳转登录
           isRefreshing = false;
           await logout();

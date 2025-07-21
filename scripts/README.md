@@ -2,6 +2,13 @@
 
 本目录包含了 Orange.ai 项目的各种管理脚本，用于简化部署、测试和日常运维工作。
 
+## ⚠️ 重要说明
+
+**推荐使用 `simple_service_manager.sh`** - 这是新的简化版服务管理脚本，专门解决内存不足和构建失败问题。
+
+- ✅ **推荐**: `simple_service_manager.sh` - 简单可靠，自动处理内存管理
+- ❌ **不推荐**: `service_manager.sh` - 功能复杂，容易出现内存问题
+
 ## 📁 脚本概览
 
 ### 🚀 部署脚本
@@ -10,52 +17,62 @@
 - **`restore.sh`** - 数据恢复脚本，从备份文件恢复数据
 
 ### 🛠️ 服务管理脚本
-- **`service_manager.sh`** - 统一服务管理工具（主要工具）
+- **`simple_service_manager.sh`** - 简化服务管理工具（推荐使用）⭐
+- **`service_manager.sh`** - 完整服务管理工具（功能复杂，已弃用）
 - **`quick_ops.sh`** - 快捷操作菜单，交互式服务管理
 - **`dev_manager.sh`** - 开发模式管理工具
 
 ## 🎯 主要功能
 
-### 1. 服务管理器 (`service_manager.sh`)
+### 1. 简化服务管理器 (`simple_service_manager.sh`) ⭐ 推荐
 
-这是最重要的管理工具，提供完整的服务控制功能。
+这是新的简化版服务管理工具，专注于核心功能，简单可靠。
 
 ```bash
 # 基本用法
-./scripts/service_manager.sh [命令] [服务名]
+sudo ./scripts/simple_service_manager.sh [命令]
 
 # 常用命令示例
-./scripts/service_manager.sh start all          # 启动所有服务
-./scripts/service_manager.sh stop backend       # 停止后端服务
-./scripts/service_manager.sh restart frontend   # 重启前端服务
-./scripts/service_manager.sh status             # 查看所有服务状态
-./scripts/service_manager.sh logs backend 100   # 查看后端最近100行日志
-./scripts/service_manager.sh health             # 进行健康检查
-./scripts/service_manager.sh monitor            # 实时监控（Ctrl+C退出）
-./scripts/service_manager.sh backup             # 数据备份
+sudo ./scripts/simple_service_manager.sh restart-all  # 重启所有服务（推荐）
+sudo ./scripts/simple_service_manager.sh build       # 仅构建前端
+sudo ./scripts/simple_service_manager.sh status      # 查看服务状态
+sudo ./scripts/simple_service_manager.sh stop-all    # 停止所有服务
+sudo ./scripts/simple_service_manager.sh cleanup     # 清理进程
 ```
 
 #### 支持的命令：
-- `start` - 启动服务
-- `stop` - 停止服务  
-- `restart` - 重启服务
-- `status` - 查看状态
-- `logs` - 查看日志
-- `health` - 健康检查
-- `backup` - 数据备份
-- `restore` - 数据恢复
-- `monitor` - 实时监控
+- `restart-all` - 重启所有服务（清理+构建+启动）
+- `build` - 仅构建前端应用
+- `status` - 查看服务状态和内存使用
+- `stop-all` - 停止所有服务
+- `cleanup` - 清理所有非IDE进程
+- `help` - 显示帮助信息
 
-#### 支持的服务：
-- `all` - 所有服务
-- `backend` - 后端API服务 (orangeai-backend)
-- `frontend` - 前端Web服务 (orangeai-frontend)  
-- `celery` - 异步任务服务 (orangeai-celery)
-- `db` - PostgreSQL数据库
-- `redis` - Redis缓存
-- `nginx` - Nginx反向代理
+#### 脚本特点：
+- ✅ **简单可靠**：逻辑清晰，不会出现复杂的内存管理问题
+- ✅ **自动清理**：每次重启都会清理所有非IDE进程，确保干净环境
+- ✅ **内存充足**：保留IDE进程，其他进程清理后有足够内存进行构建
+- ✅ **一键操作**：`restart-all` 命令完成所有必要步骤
 
-### 2. 快捷操作 (`quick_ops.sh`)
+### 2. 完整服务管理器 (`service_manager.sh`) - 已弃用
+
+这是原来的复杂版本，功能全面但逻辑复杂，容易出现内存管理问题。**不推荐使用**。
+
+如果确实需要使用，参考以下命令：
+
+```bash
+# 基本用法（不推荐）
+./scripts/service_manager.sh [命令] [服务名]
+
+# 示例命令
+./scripts/service_manager.sh restart-all        # 重启所有服务
+./scripts/service_manager.sh status             # 查看状态
+./scripts/service_manager.sh build              # 构建前端
+```
+
+**注意**：此脚本包含复杂的内存管理逻辑，可能导致构建失败或IDE进程异常。建议使用简化版本。
+
+### 3. 快捷操作 (`quick_ops.sh`)
 
 提供交互式菜单，适合不熟悉命令行的用户。
 
@@ -65,7 +82,7 @@
 
 然后按照菜单提示选择操作即可。
 
-### 3. 开发模式管理 (`dev_manager.sh`)
+### 4. 开发模式管理 (`dev_manager.sh`)
 
 专门用于开发环境的服务管理。
 
@@ -86,32 +103,24 @@
 # 1. 首次部署
 sudo ./scripts/deploy.sh
 
-# 2. 日常管理
-./scripts/service_manager.sh status     # 检查状态
-./scripts/service_manager.sh health     # 健康检查
-./scripts/service_manager.sh backup     # 定期备份
+# 2. 日常管理（推荐使用简化脚本）
+sudo ./scripts/simple_service_manager.sh status      # 检查状态
+sudo ./scripts/simple_service_manager.sh restart-all # 重启所有服务
 ```
 
-### 前端服务自动端口清理
-所有前端服务的启动和重启操作都会自动清理3000端口占用，确保服务能正常启动：
+### 日常运维（推荐使用简化脚本）
 ```bash
-# 这些命令都会自动清理3000端口占用
-sudo ./scripts/service_manager.sh start frontend
-sudo ./scripts/service_manager.sh restart frontend
-sudo ./scripts/service_manager.sh start-all
-sudo ./scripts/service_manager.sh restart-all
-```
+# 重启所有服务（最常用）
+sudo ./scripts/simple_service_manager.sh restart-all
 
-### 日常运维
-```bash
-# 重启特定服务
-sudo ./scripts/service_manager.sh restart backend
+# 查看服务状态
+sudo ./scripts/simple_service_manager.sh status
 
-# 查看服务日志
-./scripts/service_manager.sh logs backend
+# 仅构建前端
+sudo ./scripts/simple_service_manager.sh build
 
-# 实时监控
-./scripts/service_manager.sh monitor
+# 停止所有服务
+sudo ./scripts/simple_service_manager.sh stop-all
 ```
 
 ### 开发测试
@@ -149,42 +158,42 @@ sudo ./scripts/service_manager.sh restart backend
 
 ## 🌟 最佳实践
 
-### 1. 日常检查例程
+### 1. 推荐的日常操作流程
 ```bash
-# 每日健康检查
-./scripts/service_manager.sh health
+# 日常服务重启（推荐）
+sudo ./scripts/simple_service_manager.sh restart-all
 
-# 每周完整状态检查
-./scripts/service_manager.sh status
-./scripts/service_manager.sh logs backend 50
-./scripts/service_manager.sh logs frontend 50
+# 检查服务状态
+sudo ./scripts/simple_service_manager.sh status
+
+# 仅重新构建前端
+sudo ./scripts/simple_service_manager.sh build
 ```
 
-### 2. 部署后验证
+### 2. 故障恢复流程
 ```bash
-# 部署完成后的验证流程
-sudo ./scripts/deploy.sh
-sleep 30
-./scripts/service_manager.sh health
-./scripts/service_manager.sh status
+# 服务异常时的恢复流程（推荐）
+sudo ./scripts/simple_service_manager.sh stop-all
+sleep 5
+sudo ./scripts/simple_service_manager.sh restart-all
 ```
 
-### 3. 故障恢复
+### 3. 代码更新后的部署
 ```bash
-# 服务异常时的恢复流程
-./scripts/service_manager.sh stop all
-sleep 10
-./scripts/service_manager.sh start all
-./scripts/service_manager.sh health
+# 代码更新后的重启流程（推荐）
+cd /var/www/OrangeAI
+git pull  # 更新代码
+sudo ./scripts/simple_service_manager.sh restart-all
 ```
 
-### 4. 更新部署
+### 4. 内存不足问题解决
 ```bash
-# 代码更新后的重启流程
-sudo ./scripts/service_manager.sh stop all
-# 更新代码...
-sudo ./scripts/service_manager.sh start all
-./scripts/service_manager.sh health
+# 如果遇到构建失败，使用简化脚本
+sudo ./scripts/simple_service_manager.sh restart-all
+# 该脚本会自动：
+# 1. 清理所有非IDE进程
+# 2. 释放足够内存进行构建
+# 3. 重新启动所有服务
 ```
 
 ## 📞 常见问题

@@ -322,7 +322,7 @@ def _set_auth_cookies(
     response.set_cookie(
         key="access_token",
         value=access_token,
-        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # 30分钟
+        max_age=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,  # 8小时 (480分钟)
         httponly=True,  # 防止XSS攻击
         secure=not settings.DEBUG,  # 生产环境使用HTTPS
         samesite="lax",  # CSRF保护

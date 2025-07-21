@@ -48,58 +48,103 @@ const WorkspacePage: React.FC = () => {
 
   // 初始化页面数据
   const initializePage = useCallback(async () => {
-    try {
-      await Promise.all([
-        fetchAvailableModels(),
-        fetchUserCredits(),
-        fetchTaskList(),
-        fetchQueueInfo()
-      ]);
-    } catch (error) {
-      console.error('页面初始化失败:', error);
+    console.log('🚀 开始初始化工作台页面...');
+
+    // 🔥 分别处理每个API调用，避免单个失败影响整体
+    const results = await Promise.allSettled([
+      fetchAvailableModels(),
+      fetchUserCredits(),
+      fetchTaskList(),
+      fetchQueueInfo()
+    ]);
+
+    // 检查哪些API调用失败了
+    results.forEach((result, index) => {
+      const apiNames = ['模型列表', '用户积分', '任务列表', '队列信息'];
+      if (result.status === 'rejected') {
+        console.error(`❌ ${apiNames[index]}获取失败:`, result.reason);
+      } else {
+        console.log(`✅ ${apiNames[index]}获取成功`);
+      }
+    });
+
+    // 只有当所有API都失败时才显示错误消息
+    const failedCount = results.filter(r => r.status === 'rejected').length;
+    if (failedCount === results.length) {
+      console.error('❌ 所有API调用都失败了');
       message.error(t('Page loading failed, please refresh and try again'));
+    } else if (failedCount > 0) {
+      console.warn(`⚠️ ${failedCount}个API调用失败，但页面仍可使用`);
     }
   }, [t]);
 
   // 获取可用模型
   const fetchAvailableModels = async () => {
     try {
+      console.log('📡 请求模型列表...');
       const response = await api.get('/videos/models');
+      console.log('✅ 模型列表获取成功:', response.data);
       setAvailableModels(response.data);
-    } catch (error) {
-      console.error('获取模型列表失败:', error);
+    } catch (error: any) {
+      console.error('❌ 获取模型列表失败:', error);
+      if (error.response?.status === 401) {
+        console.error('🔐 模型列表API认证失败');
+      }
+      // 设置默认模型以防API失败
+      setAvailableModels([]);
     }
   };
 
   // 获取用户积分
   const fetchUserCredits = async () => {
     try {
+      console.log('📡 请求用户积分...');
       const response = await api.get('/subscriptions/stats');
+      console.log('✅ 用户积分获取成功:', response.data);
       setUserCredits(response.data.remaining_credits || 0);
-    } catch (error) {
-      console.error('获取用户积分失败:', error);
+    } catch (error: any) {
+      console.error('❌ 获取用户积分失败:', error);
+      if (error.response?.status === 401) {
+        console.error('🔐 积分API认证失败');
+      }
+      // 设置默认积分
+      setUserCredits(0);
     }
   };
 
   // 获取任务列表
   const fetchTaskList = async () => {
     try {
+      console.log('📡 请求任务列表...');
       const response = await api.get('/videos/tasks', {
         params: { per_page: 20, page: 1 }
       });
+      console.log('✅ 任务列表获取成功:', response.data);
       setTasks(response.data.tasks || []);
-    } catch (error) {
-      console.error('获取任务列表失败:', error);
+    } catch (error: any) {
+      console.error('❌ 获取任务列表失败:', error);
+      if (error.response?.status === 401) {
+        console.error('🔐 任务列表API认证失败');
+      }
+      // 设置空任务列表
+      setTasks([]);
     }
   };
 
   // 获取队列信息
   const fetchQueueInfo = async () => {
     try {
+      console.log('📡 请求队列信息...');
       const response = await api.get('/videos/queue');
+      console.log('✅ 队列信息获取成功:', response.data);
       setQueueInfo(response.data);
-    } catch (error) {
-      console.error('获取队列信息失败:', error);
+    } catch (error: any) {
+      console.error('❌ 获取队列信息失败:', error);
+      if (error.response?.status === 401) {
+        console.error('🔐 队列信息API认证失败');
+      }
+      // 设置默认队列信息
+      setQueueInfo({ global_queue: 0, user_queue_position: null });
     }
   };
 

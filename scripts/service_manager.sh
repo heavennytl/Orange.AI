@@ -131,33 +131,90 @@ check_editor_memory() {
     fi
 }
 
-# 检查内存是否足够
-check_memory_for_build() {
+# 智能进程管理 - 暂停编辑器进程
+pause_editor_processes() {
+    print_info "正在暂停编辑器进程以释放内存..."
+
+    # 记录暂停状态
+    echo "$(date): 编辑器进程已暂停用于前端构建" > /tmp/vscode_paused_for_build
+
+    # 暂停VSCode相关进程（使用STOP信号，不杀死进程）
+    pkill -STOP -f "vscode-server" 2>/dev/null || true
+    pkill -STOP -f "cursor-server" 2>/dev/null || true
+    pkill -STOP -f "pylance" 2>/dev/null || true
+    pkill -STOP -f "typescript.*tsserver" 2>/dev/null || true
+
+    sleep 3  # 等待进程暂停
+
+    # 清理系统缓存
+    print_info "清理系统缓存..."
+    sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+
     local available_mem=$(free -m | awk '/^Mem:/{print $7}')
-    local min_required_mem=400   # 前端构建至少需要400MB内存（VSCode优化后）
-    
-    if [ "$available_mem" -lt "$min_required_mem" ]; then
-        print_warning "内存不足，当前可用${available_mem}MB，需要至少${min_required_mem}MB"
+    print_success "编辑器已暂停，当前可用内存: ${available_mem}MB"
+}
 
-        # 自动清理系统缓存
-        print_info "自动清理系统缓存以释放内存..."
-        sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
-        sleep 1
+# 恢复编辑器进程
+resume_editor_processes() {
+    if [ -f "/tmp/vscode_paused_for_build" ]; then
+        print_info "恢复编辑器进程..."
 
-        # 重新检查内存
-        available_mem=$(free -m | awk '/^Mem:/{print $7}')
-        if [ "$available_mem" -ge "$min_required_mem" ]; then
-            print_success "缓存清理后可用内存: ${available_mem}MB，继续构建"
-            return 0
-        fi
+        # 恢复VSCode相关进程
+        pkill -CONT -f "vscode-server" 2>/dev/null || true
+        pkill -CONT -f "cursor-server" 2>/dev/null || true
+        pkill -CONT -f "pylance" 2>/dev/null || true
+        pkill -CONT -f "typescript.*tsserver" 2>/dev/null || true
 
-        # 如果还是不够，自动使用低内存模式
-        print_info "内存仍然不足，自动启用低内存构建模式"
-        export NODE_OPTIONS="--max-old-space-size=256"
-        return 0
+        rm -f /tmp/vscode_paused_for_build
+
+        print_success "编辑器进程已恢复"
+        print_info "💡 如果IDE连接断开，请刷新浏览器重新连接"
     fi
-    
+}
+
+# 智能内存管理
+smart_memory_management() {
+    local available_mem=$(free -m | awk '/^Mem:/{print $7}')
+    local min_required_mem=400
+
+    print_info "当前可用内存: ${available_mem}MB"
+
+    if [ "$available_mem" -lt "$min_required_mem" ]; then
+        print_warning "内存不足，需要至少${min_required_mem}MB"
+
+        # 检查编辑器内存占用
+        local editor_mem=$(check_editor_memory)
+        local editor_mem_int=$(echo "$editor_mem" | cut -d'.' -f1)
+
+        if [ "$editor_mem_int" -gt 500 ]; then
+            print_info "检测到编辑器进程占用${editor_mem}MB内存"
+            print_warning "🤖 将自动暂停编辑器进程进行构建"
+            print_info "📝 构建完成后会自动恢复，请稍等..."
+
+            # 暂停编辑器进程
+            pause_editor_processes
+
+            return 0
+        else
+            # 编辑器内存占用不高，尝试其他清理方式
+            print_info "自动清理系统缓存以释放内存..."
+            sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
+            sleep 1
+
+            available_mem=$(free -m | awk '/^Mem:/{print $7}')
+            if [ "$available_mem" -lt "$min_required_mem" ]; then
+                print_info "内存仍然不足，启用低内存构建模式"
+                export NODE_OPTIONS="--max-old-space-size=256"
+            fi
+        fi
+    fi
+
     return 0
+}
+
+# 检查内存是否足够（保留原函数以兼容）
+check_memory_for_build() {
+    return 0  # 现在由smart_memory_management处理
 }
 
 # 等待端口绑定
@@ -191,10 +248,8 @@ build_frontend() {
         return 1
     fi
     
-    # 检查内存是否足够
-    if ! check_memory_for_build; then
-        return 1
-    fi
+    # 智能内存管理
+    smart_memory_management
     
     cd "$FRONTEND_DIR" || {
         print_error "无法切换到前端目录"
@@ -234,7 +289,10 @@ build_frontend() {
     
     if npm run build; then
         print_success "前端构建完成"
-        
+
+        # 恢复编辑器进程
+        resume_editor_processes
+
         if [ -d "build" ] && [ -f "build/index.html" ]; then
             local build_size=$(du -sh build/ 2>/dev/null | cut -f1 || "未知")
             print_info "构建大小: $build_size"
@@ -245,47 +303,10 @@ build_frontend() {
         fi
     else
         print_error "前端构建失败"
-        
-        # 构建失败时检查是否需要清理编辑器进程
-        local editor_mem=$(check_editor_memory)
-        local editor_mem_int=$(echo "$editor_mem" | cut -d'.' -f1)
-        if [ "$editor_mem_int" -gt 500 ]; then
-            print_warning "检测到编辑器进程占用大量内存: ${editor_mem}MB"
-            print_info "这可能是构建失败的原因"
-            echo
-            read -p "是否清理编辑器进程并重试构建？(y/N): " -n 1 -r
-            echo
-            if [[ $REPLY =~ ^[Yy]$ ]]; then
-                print_info "正在清理编辑器进程..."
-                pkill -f "cursor-server" 2>/dev/null || true
-                pkill -f "vscode" 2>/dev/null || true
-                pkill -f "code" 2>/dev/null || true
-                sleep 3
-                
-                # 清理内存
-                sync && echo 1 > /proc/sys/vm/drop_caches 2>/dev/null || true
-                sync && echo 2 > /proc/sys/vm/drop_caches 2>/dev/null || true
-                sync && echo 3 > /proc/sys/vm/drop_caches 2>/dev/null || true
-                
-                local available_mem=$(free -m | awk '/^Mem:/{print $7}')
-                print_success "编辑器进程已清理，当前可用内存: ${available_mem}MB"
-                
-                # 重试构建
-                print_info "重试构建前端应用..."
-                export NODE_OPTIONS="--max-old-space-size=1024"
-                if npm run build; then
-                    print_success "前端构建完成"
-                    if [ -d "build" ] && [ -f "build/index.html" ]; then
-                        local build_size=$(du -sh build/ 2>/dev/null | cut -f1 || "未知")
-                        print_info "构建大小: $build_size"
-                        return 0
-                    fi
-                else
-                    print_error "重试构建仍然失败"
-                fi
-            fi
-        fi
-        
+
+        # 恢复编辑器进程（如果之前暂停了）
+        resume_editor_processes
+
         return 1
     fi
 }
@@ -525,8 +546,9 @@ show_help() {
     echo "  start-all           启动所有服务"
     echo "  stop-all            停止所有服务"
     echo "  restart-all         重启所有服务"
-    echo "  build               构建前端应用"
+    echo "  build               构建前端应用 (智能内存管理)"
     echo "  cleanup             清理系统资源"
+    echo "  resume-editor       手动恢复编辑器进程"
     echo "  logs <service>      查看服务日志"
     echo "  health              健康检查"
     echo "  help                显示此帮助信息"
@@ -580,6 +602,7 @@ main() {
         restart-all) restart_all ;;
         build) build_frontend ;;
         cleanup) cleanup ;;
+        resume-editor) resume_editor_processes ;;
         logs) logs $2 ;;
         health) health ;;
         help|--help|-h) show_help ;;
