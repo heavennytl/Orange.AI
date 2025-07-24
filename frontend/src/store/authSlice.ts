@@ -14,12 +14,12 @@ interface AuthState {
   loading: boolean;
 }
 
-// 🔥 移除localStorage依赖，改为默认未认证状态
+// 🔥 移除localStorage依赖，初始状态设为loading以等待认证检查完成
 const initialState: AuthState = {
   user: null,
   token: null,
   isAuthenticated: false,
-  loading: false,
+  loading: true, // 🔥 初始设为true，等待App.tsx完成认证检查
 };
 
 export const authSlice = createSlice({

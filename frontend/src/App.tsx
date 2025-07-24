@@ -67,12 +67,13 @@ function App() {
   // 🔥 应用启动时检查认证状态 - 只在应用首次加载时执行一次
   useEffect(() => {
     const initializeAuth = async () => {
-      // 🔥 避免重复检查
-      if (authState.loading || authState.isAuthenticated) {
+      // 🔥 避免重复检查 - 只有在已经认证的情况下才跳过
+      if (authState.isAuthenticated) {
+        dispatch(setLoading(false)); // 确保清除loading状态
         return;
       }
 
-      dispatch(setLoading(true));
+      // 🔥 初始状态已经是loading=true，这里不需要重复设置
       
       try {
         console.log('🔍 检查认证状态...');

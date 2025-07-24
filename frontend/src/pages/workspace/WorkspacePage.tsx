@@ -24,8 +24,10 @@ const WorkspacePage: React.FC = () => {
   // 从Redux获取认证状态
   const { isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
   
-  // 认证检查：如果用户未登录，跳转到登录页面
+  // 认证检查：只有在认证状态加载完成且确认未登录时才跳转
   useEffect(() => {
+    // 🔥 关键修复：只有当认证状态检查完成(authLoading=false)且确认未认证时才跳转
+    // 避免在初始加载时因默认的isAuthenticated=false而误跳转
     if (!authLoading && !isAuthenticated) {
       console.log('🔐 用户未登录，跳转到登录页面');
       navigate('/auth/login');
