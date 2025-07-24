@@ -166,6 +166,13 @@ async def login_user(
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        # 🔥 检查邮箱是否已验证
+        if not user.email_verified:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="请先验证您的邮箱地址后再登录",
+            )
+
         # 生成token并设置httpOnly cookie
         access_token = AuthService.create_access_token(
             data={"sub": str(user.id)}
