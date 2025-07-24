@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import PageLayout from '../../components/layout/PageLayout';
 import { authService } from '../../services/authService';
 
-const { Title, Text } = Typography;
+const { Title } = Typography;
 
 const VerifyEmailPage: React.FC = () => {
   const { t } = useTranslation();
@@ -69,7 +69,7 @@ const VerifyEmailPage: React.FC = () => {
           <Title level={3} style={{ color: '#ff8c00', marginBottom: 16 }}>
             {t('auth.emailVerification.verify.verifying')}
           </Title>
-          <Text type="secondary">{t('auth.emailVerification.verify.verifyingDesc')}</Text>
+          <div style={{ color: '#ffffff', fontSize: 14 }}>{t('auth.emailVerification.verify.verifyingDesc')}</div>
         </div>
       );
     }

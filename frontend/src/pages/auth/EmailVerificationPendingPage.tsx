@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import PageLayout from '../../components/layout/PageLayout';
 import { authService } from '../../services/authService';
 
-const { Title, Text, Paragraph } = Typography;
+const { Title, Text } = Typography;
 
 const EmailVerificationPendingPage: React.FC = () => {
   const { t } = useTranslation();
@@ -69,12 +69,12 @@ const EmailVerificationPendingPage: React.FC = () => {
             }
             subTitle={
               <div style={{ textAlign: 'center' }}>
-                <Paragraph style={{ color: '#ffffff', fontSize: 16, marginBottom: 24 }}>
-                  {t('auth.emailVerification.pending.subtitle')} <Text strong style={{ color: '#ff8c00' }}>{email}</Text>
-                </Paragraph>
-                <Paragraph style={{ color: '#ffffff', fontSize: 14, marginBottom: 0 }}>
+                <div style={{ color: '#ffffff', fontSize: 16, marginBottom: 24, lineHeight: '1.5' }}>
+                  {t('auth.emailVerification.pending.subtitle')} <span style={{ color: '#ff8c00', fontWeight: 'bold' }}>{email}</span>
+                </div>
+                <div style={{ color: '#ffffff', fontSize: 14, marginBottom: 0, lineHeight: '1.5' }}>
                   {t('auth.emailVerification.pending.description')}
-                </Paragraph>
+                </div>
               </div>
             }
             extra={
