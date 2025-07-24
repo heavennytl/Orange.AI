@@ -132,10 +132,8 @@ build_frontend() {
     # 构建前端
     print_info "正在构建前端应用..."
     export NODE_ENV=production
-    export GENERATE_SOURCEMAP=false
     export CI=false
-    export NODE_OPTIONS="--max-old-space-size=1024"
-    
+
     if npm run build; then
         if [ -d "build" ] && [ -f "build/index.html" ]; then
             local build_size=$(du -sh build/ 2>/dev/null | cut -f1 || "未知")

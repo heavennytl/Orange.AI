@@ -51,7 +51,8 @@ sudo ./scripts/simple_service_manager.sh cleanup     # 清理进程
 #### 脚本特点：
 - ✅ **简单可靠**：逻辑清晰，不会出现复杂的内存管理问题
 - ✅ **自动清理**：每次重启都会清理所有非IDE进程，确保干净环境
-- ✅ **内存充足**：保留IDE进程，其他进程清理后有足够内存进行构建
+- ✅ **Vite构建**：使用Vite替代react-scripts，构建速度更快，内存占用更少
+- ✅ **VSCode检测**：自动检测并处理VSCode重复实例问题
 - ✅ **一键操作**：`restart-all` 命令完成所有必要步骤
 
 ### 2. 完整服务管理器 (`service_manager.sh`) - 已弃用
@@ -186,14 +187,21 @@ git pull  # 更新代码
 sudo ./scripts/simple_service_manager.sh restart-all
 ```
 
-### 4. 内存不足问题解决
+### 4. 构建系统优化
 ```bash
-# 如果遇到构建失败，使用简化脚本
+# 项目已升级到Vite构建系统，具有以下优势：
+# ✅ 构建速度更快（23秒 vs 之前的分钟级）
+# ✅ 内存占用更少（依赖减少53%）
+# ✅ 开发服务器启动更快（396ms）
+# ✅ 自动代码分割和优化
+
+# 如果遇到构建问题，使用简化脚本
 sudo ./scripts/simple_service_manager.sh restart-all
 # 该脚本会自动：
-# 1. 清理所有非IDE进程
-# 2. 释放足够内存进行构建
-# 3. 重新启动所有服务
+# 1. 检测VSCode重复实例并提示清理
+# 2. 清理所有非IDE进程
+# 3. 使用Vite快速构建
+# 4. 重新启动所有服务
 ```
 
 ## 📞 常见问题

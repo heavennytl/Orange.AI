@@ -323,7 +323,7 @@ export class VideoService {
    */
   static async getDownloadLink(taskId: number): Promise<string> {
     // 这里返回完整的下载URL，由后端处理水印逻辑
-    const baseUrl = process.env.REACT_APP_API_URL || '/api/v1';
+    const baseUrl = import.meta.env.VITE_API_URL || '/api/v1';
     return `${baseUrl}/videos/download/${taskId}`;
   }
 
