@@ -11,7 +11,7 @@ from fastapi import (
     Request,
 )
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr
 from typing import Optional
@@ -19,6 +19,7 @@ from typing import Optional
 from app.database import get_db
 from app.models.user import User
 from app.core.auth import AuthService
+from app.services.email_service import EmailService
 from app.config import settings
 from app.utils.logger import logger
 
@@ -45,6 +46,19 @@ class UserResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str
+    new_password: str
+
+
+class EmailVerificationRequest(BaseModel):
+    token: str
 
 
 @router.post("/register", response_model=UserResponse)
@@ -345,3 +359,152 @@ def _clear_auth_cookies(response: Response):
     """清除认证相关的cookie"""
     response.delete_cookie(key="access_token", path="/")
     response.delete_cookie(key="refresh_token", path="/")
+
+
+@router.post("/forgot-password")
+async def forgot_password(
+    request_data: ForgotPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    """发送密码重置邮件"""
+    try:
+        # 查找用户
+        user = db.query(User).filter(User.email == request_data.email).first()
+
+        if not user:
+            # 为了安全，即使用户不存在也返回成功消息
+            return {"message": "如果该邮箱存在，重置邮件已发送"}
+
+        # 生成重置token
+        reset_token = AuthService.create_access_token(
+            data={"sub": str(user.id), "type": "password_reset"},
+            expires_delta=timedelta(hours=1)  # 1小时有效
+        )
+
+        # 发送重置邮件
+        EmailService.send_password_reset(user.email, reset_token)
+
+        logger.info(f"密码重置邮件已发送: {user.email}")
+
+        return {"message": "重置邮件已发送，请查收"}
+
+    except Exception as e:
+        logger.error(f"发送密码重置邮件失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="发送重置邮件失败"
+        )
+
+
+@router.post("/reset-password")
+async def reset_password(
+    request_data: ResetPasswordRequest,
+    db: Session = Depends(get_db),
+):
+    """重置密码"""
+    try:
+        # 验证token
+        try:
+            payload = jwt.decode(
+                request_data.token,
+                settings.SECRET_KEY,
+                algorithms=[settings.ALGORITHM]
+            )
+            user_id = payload.get("sub")
+            token_type = payload.get("type")
+
+            if not user_id or token_type != "password_reset":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="无效的重置token"
+                )
+
+        except JWTError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="无效或过期的重置token"
+            )
+
+        # 查找用户
+        user = db.query(User).filter(User.id == int(user_id)).first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="用户不存在"
+            )
+
+        # 更新密码
+        user.password_hash = AuthService.get_password_hash(
+            request_data.new_password
+        )
+        db.commit()
+
+        logger.info(f"用户密码重置成功: {user.email}")
+
+        return {"message": "密码重置成功"}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        logger.error(f"密码重置失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="密码重置失败"
+        )
+
+
+@router.post("/verify-email")
+async def verify_email(
+    request_data: EmailVerificationRequest,
+    db: Session = Depends(get_db),
+):
+    """验证邮箱"""
+    try:
+        # 验证token
+        try:
+            payload = jwt.decode(
+                request_data.token,
+                settings.SECRET_KEY,
+                algorithms=[settings.ALGORITHM]
+            )
+            user_id = payload.get("sub")
+            token_type = payload.get("type")
+
+            if not user_id or token_type != "email_verification":
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="无效的验证token"
+                )
+
+        except JWTError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="无效或过期的验证token"
+            )
+
+        # 查找用户
+        user = db.query(User).filter(User.id == int(user_id)).first()
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="用户不存在"
+            )
+
+        # 更新邮箱验证状态
+        user.email_verified = True
+        db.commit()
+
+        logger.info(f"用户邮箱验证成功: {user.email}")
+
+        return {"message": "邮箱验证成功"}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        logger.error(f"邮箱验证失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="邮箱验证失败"
+        )

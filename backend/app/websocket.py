@@ -6,6 +6,7 @@ WebSocket服务模块
 
 import json
 import logging
+import asyncio
 from typing import Dict, Set, Optional
 from fastapi import WebSocket, WebSocketDisconnect
 from datetime import datetime
@@ -71,12 +72,13 @@ def verify_websocket_token(token: str) -> Optional[int]:
 
 
 class ConnectionManager:
-    """WebSocket连接管理器"""
+    """增强版WebSocket连接管理器"""
 
     def __init__(self):
-        self.active_connections: Dict[int, Set[WebSocket]] = (
-            {}
-        )  # user_id -> websockets
+        self.active_connections: Dict[int, Set[WebSocket]] = {}
+        self.connection_timestamps: Dict[WebSocket, datetime] = {}
+        self.heartbeat_interval = 30  # 30秒心跳间隔
+        self.connection_timeout = 90  # 90秒连接超时
 
     async def connect(self, websocket: WebSocket, user_id: int):
         """建立WebSocket连接"""
@@ -86,7 +88,12 @@ class ConnectionManager:
             self.active_connections[user_id] = set()
 
         self.active_connections[user_id].add(websocket)
-        logger.info(f"用户 {user_id} WebSocket连接建立")
+        self.connection_timestamps[websocket] = datetime.now()
+
+        logger.info(
+            f"用户 {user_id} WebSocket连接建立，"
+            f"当前连接数: {len(self.active_connections[user_id])}"
+        )
 
     def disconnect(self, websocket: WebSocket, user_id: int):
         """断开WebSocket连接"""
@@ -97,7 +104,40 @@ class ConnectionManager:
             if not self.active_connections[user_id]:
                 del self.active_connections[user_id]
 
+        # 清理连接时间戳
+        self.connection_timestamps.pop(websocket, None)
+
         logger.info(f"用户 {user_id} WebSocket连接断开")
+
+    def update_heartbeat(self, websocket: WebSocket):
+        """更新连接心跳时间"""
+        self.connection_timestamps[websocket] = datetime.now()
+
+    async def cleanup_stale_connections(self):
+        """清理过期连接"""
+        current_time = datetime.now()
+        stale_connections = []
+
+        for websocket, last_heartbeat in self.connection_timestamps.items():
+            time_diff = (current_time - last_heartbeat).seconds
+            if time_diff > self.connection_timeout:
+                stale_connections.append(websocket)
+
+        for websocket in stale_connections:
+            # 找到对应的用户ID并断开连接
+            for user_id, connections in self.active_connections.items():
+                if websocket in connections:
+                    logger.warning(
+                        f"清理过期WebSocket连接: 用户{user_id}"
+                    )
+                    self.disconnect(websocket, user_id)
+                    try:
+                        await websocket.close(
+                            code=4002, reason="Connection timeout"
+                        )
+                    except Exception:
+                        pass
+                    break
 
     async def send_personal_message(self, message: dict, user_id: int):
         """发送个人消息"""
@@ -148,6 +188,20 @@ class ConnectionManager:
 manager = ConnectionManager()
 
 
+async def start_cleanup_task():
+    """启动连接清理后台任务"""
+    while True:
+        try:
+            await asyncio.sleep(60)  # 每60秒清理一次
+            await manager.cleanup_stale_connections()
+        except Exception as e:
+            logger.error(f"连接清理任务异常: {e}")
+
+
+# 启动清理任务
+asyncio.create_task(start_cleanup_task())
+
+
 async def websocket_endpoint(websocket: WebSocket):
     """🔥 修复：WebSocket端点处理函数，添加JWT认证"""
     user_id = None
@@ -182,16 +236,23 @@ async def websocket_endpoint(websocket: WebSocket):
             try:
                 message = json.loads(data)
                 if message.get("type") == "ping":
+                    # 更新心跳时间
+                    manager.update_heartbeat(websocket)
+
+                    conn_count = manager.get_user_connection_count(user_id)
                     await websocket.send_text(
                         json.dumps(
                             {
                                 "type": "pong",
                                 "timestamp": datetime.now().isoformat(),
                                 "user_id": user_id,  # 确认认证身份
+                                "connection_count": conn_count,
                             }
                         )
                     )
                 else:
+                    # 任何消息都更新心跳时间
+                    manager.update_heartbeat(websocket)
                     logger.debug(
                         f"收到用户{user_id}的WebSocket消息: {message}"
                     )

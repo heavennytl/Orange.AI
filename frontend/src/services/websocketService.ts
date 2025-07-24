@@ -12,19 +12,21 @@ import { message } from 'antd';
 import { authService } from './authService';
 
 interface WebSocketMessage {
-  type: 'task_update' | 'credits_update' | 'notification';
+  type: 'task_update' | 'credits_update' | 'notification' | 'pong';
   data: any;
 }
 
 class WebSocketService {
   private ws: WebSocket | null = null;
   private reconnectAttempts = 0;
-  private maxReconnectAttempts = 5;
+  private maxReconnectAttempts = 10; // 增加重连次数
   private reconnectDelay = 3000;
   private heartbeatInterval: NodeJS.Timeout | null = null;
   private isConnected = false;
   private connectionPromise: Promise<void> | null = null;
   private messageQueue: WebSocketMessage[] = [];
+  private connectionTimeout: NodeJS.Timeout | null = null;
+  private lastPongTime = 0;
 
   constructor() {
     this.connect = this.connect.bind(this);
@@ -154,6 +156,9 @@ class WebSocketService {
         case 'notification':
           this.handleNotification(message.data);
           break;
+        case 'pong':
+          this.handlePong(message.data);
+          break;
         default:
           console.log('⚠️ 未知消息类型:', message.type);
       }
@@ -210,9 +215,20 @@ class WebSocketService {
    */
   private handleNotification(data: { message: string; type: 'info' | 'success' | 'warning' | 'error' }): void {
     console.log('📢 收到通知:', data);
-    
+
     // 显示通知
     message[data.type](data.message);
+  }
+
+  /**
+   * 处理pong响应
+   */
+  private handlePong(data: any): void {
+    this.lastPongTime = Date.now();
+    console.log('🏓 收到pong响应:', data);
+
+    // 重置重连计数
+    this.reconnectAttempts = 0;
   }
 
   /**
@@ -284,10 +300,35 @@ class WebSocketService {
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
     }
-    
+
+    if (this.connectionTimeout) {
+      clearTimeout(this.connectionTimeout);
+    }
+
+    this.lastPongTime = Date.now();
+
     this.heartbeatInterval = setInterval(() => {
       if (this.ws && this.isConnected) {
+        // 检查是否超时
+        const now = Date.now();
+        if (this.lastPongTime > 0 && now - this.lastPongTime > 90000) {
+          console.warn('⚠️ WebSocket连接超时，主动断开重连');
+          this.disconnect();
+          this.reconnect();
+          return;
+        }
+
+        // 发送心跳
         this.ws.send(JSON.stringify({ type: 'ping' }));
+
+        // 设置超时检测
+        this.connectionTimeout = setTimeout(() => {
+          if (this.isConnected) {
+            console.warn('⚠️ 心跳响应超时，重新连接');
+            this.disconnect();
+            this.reconnect();
+          }
+        }, 60000); // 60秒超时
       }
     }, 30000); // 30秒心跳
   }
