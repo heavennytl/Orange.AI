@@ -9,25 +9,26 @@ const RegisterPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  const handleRegister = async (values: { 
-    email: string; 
-    password: string; 
+  const handleRegister = async (values: {
+    email: string;
+    password: string;
     fullName: string;
     language: string;
   }) => {
     setLoading(true);
     try {
-      await authService.register(
-        values.email, 
-        values.password, 
+      const response = await authService.register(
+        values.email,
+        values.password,
         values.fullName,
         values.language
       );
-      
-      // Navigate to login page after successful registration
-      navigate('/auth/login', { 
-        state: { 
-          message: 'Registration successful! Please check your email for verification.' 
+
+      // 🔥 跳转到邮件验证提醒页面，而不是直接到登录页
+      navigate(`/auth/email-verification-pending?email=${encodeURIComponent(values.email)}`, {
+        state: {
+          message: response.message || '注册成功，请查收验证邮件',
+          email: values.email
         }
       });
     } catch (error) {

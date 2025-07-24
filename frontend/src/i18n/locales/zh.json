@@ -35,6 +35,7 @@
     "preview": "预览",
     "settings": "设置"
   },
+
   "Completed": "已完成",
   "Generating": "生成中",
   "Downloading": "下载中",
@@ -85,7 +86,34 @@
     "emailVerified": "邮箱验证成功",
     "loginSuccess": "登录成功",
     "registerSuccess": "账户创建成功",
-    "logoutSuccess": "退出登录成功"
+    "logoutSuccess": "退出登录成功",
+    "emailVerification": {
+      "pending": {
+        "title": "验证邮件已发送",
+        "subtitle": "我们已向以下邮箱发送了验证邮件",
+        "description": "请检查您的邮箱（包括垃圾邮件文件夹），点击邮件中的验证链接完成邮箱验证",
+        "resendButton": "重新发送验证邮件",
+        "resendHint": "没有收到邮件？请检查垃圾邮件文件夹或重新发送",
+        "backToLogin": "返回登录",
+        "registerAgain": "重新注册",
+        "resendSuccess": "验证邮件已重新发送，请查收",
+        "resendError": "重新发送失败，请稍后重试",
+        "emailMissing": "邮箱地址缺失，请重新注册"
+      },
+      "verify": {
+        "verifying": "验证邮箱中...",
+        "verifyingDesc": "请稍候，正在验证您的邮箱地址",
+        "success": "邮箱验证成功",
+        "successDesc": "恭喜您，邮箱验证已完成！您现在可以正常使用所有功能。",
+        "failed": "邮箱验证失败",
+        "failedDesc": "验证链接已过期或无效，请重新注册或联系客服。",
+        "loginNow": "立即登录",
+        "backToHome": "返回首页",
+        "registerAgain": "重新注册",
+        "tokenMissing": "缺少验证令牌",
+        "resendButton": "重新发送验证邮件"
+      }
+    }
   },
   "nav": {
     "home": "首页",

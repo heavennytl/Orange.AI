@@ -116,11 +116,20 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   // 默认退出登录处理
-  const handleLogout = () => {
-    dispatch(logout());
-    navigate('/auth/login');
-    if (onLogout) {
-      onLogout();
+  const handleLogout = async () => {
+    try {
+      // 🔥 调用authService.logout()确保完整的登出流程
+      await authService.logout();
+      console.log('✅ 登出成功');
+      navigate('/auth/login');
+      if (onLogout) {
+        onLogout();
+      }
+    } catch (error) {
+      console.error('❌ 登出失败:', error);
+      // 即使登出失败，也要清除本地状态并跳转
+      dispatch(logout());
+      navigate('/auth/login');
     }
   };
 

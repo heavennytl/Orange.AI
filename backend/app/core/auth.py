@@ -102,7 +102,7 @@ class AuthService:
     @staticmethod
     def create_password_reset_token(email: str) -> str:
         """创建密码重置令牌"""
-        expire = datetime.utcnow() + timedelta(minutes=15)  # 15分钟有效
+        expire = datetime.utcnow() + timedelta(hours=1)  # 1小时有效
         to_encode = {"email": email, "exp": expire, "type": "password_reset"}
         return jwt.encode(
             to_encode,

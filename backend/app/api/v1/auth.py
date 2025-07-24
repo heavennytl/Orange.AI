@@ -11,7 +11,7 @@ from fastapi import (
     Request,
 )
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from jose import jwt, JWTError
 from pydantic import BaseModel, EmailStr
 from typing import Optional
@@ -61,7 +61,11 @@ class EmailVerificationRequest(BaseModel):
     token: str
 
 
-@router.post("/register", response_model=UserResponse)
+class ResendVerificationRequest(BaseModel):
+    email: EmailStr
+
+
+@router.post("/register")
 async def register_user(
     user_data: UserRegister,
     response: Response,
@@ -107,12 +111,29 @@ async def register_user(
             data={"sub": str(user.id)}
         )
 
+        # 🔥 发送邮箱验证邮件
+        try:
+            verification_token = AuthService.create_email_verification_token(
+                user.email
+            )
+            EmailService.send_email_verification(
+                user.email, verification_token
+            )
+            logger.info(f"邮箱验证邮件已发送: {user.email}")
+        except Exception as e:
+            logger.error(f"发送验证邮件失败: {e}")
+            # 不阻断注册流程，但记录错误
+
         # 设置httpOnly cookie
         _set_auth_cookies(response, access_token, refresh_token)
 
         logger.info(f"用户注册成功: {user.email}")
 
-        return UserResponse.from_orm(user)
+        return {
+            "message": "注册成功，请查收验证邮件",
+            "user": UserResponse.model_validate(user),
+            "email_sent": True
+        }
 
     except HTTPException:
         raise
@@ -163,7 +184,7 @@ async def login_user(
         logger.info(f"用户登录成功: {user.email}")
 
         # 返回用户信息，不再返回token
-        return {"message": "登录成功", "user": UserResponse.from_orm(user)}
+        return {"message": "登录成功", "user": UserResponse.model_validate(user)}
 
     except HTTPException:
         raise
@@ -316,7 +337,7 @@ async def get_current_user_info(
                 status_code=status.HTTP_401_UNAUTHORIZED, detail="用户不存在"
             )
 
-        return UserResponse.from_orm(user)
+        return UserResponse.model_validate(user)
 
     except HTTPException:
         raise
@@ -376,10 +397,7 @@ async def forgot_password(
             return {"message": "如果该邮箱存在，重置邮件已发送"}
 
         # 生成重置token
-        reset_token = AuthService.create_access_token(
-            data={"sub": str(user.id), "type": "password_reset"},
-            expires_delta=timedelta(hours=1)  # 1小时有效
-        )
+        reset_token = AuthService.create_password_reset_token(user.email)
 
         # 发送重置邮件
         EmailService.send_password_reset(user.email, reset_token)
@@ -410,10 +428,10 @@ async def reset_password(
                 settings.SECRET_KEY,
                 algorithms=[settings.ALGORITHM]
             )
-            user_id = payload.get("sub")
+            user_email = payload.get("email")
             token_type = payload.get("type")
 
-            if not user_id or token_type != "password_reset":
+            if not user_email or token_type != "password_reset":
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="无效的重置token"
@@ -426,7 +444,7 @@ async def reset_password(
             )
 
         # 查找用户
-        user = db.query(User).filter(User.id == int(user_id)).first()
+        user = db.query(User).filter(User.email == user_email).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -468,10 +486,10 @@ async def verify_email(
                 settings.SECRET_KEY,
                 algorithms=[settings.ALGORITHM]
             )
-            user_id = payload.get("sub")
+            user_email = payload.get("email")
             token_type = payload.get("type")
 
-            if not user_id or token_type != "email_verification":
+            if not user_email or token_type != "email_verify":
                 raise HTTPException(
                     status_code=status.HTTP_400_BAD_REQUEST,
                     detail="无效的验证token"
@@ -484,7 +502,7 @@ async def verify_email(
             )
 
         # 查找用户
-        user = db.query(User).filter(User.id == int(user_id)).first()
+        user = db.query(User).filter(User.email == user_email).first()
         if not user:
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
@@ -507,4 +525,50 @@ async def verify_email(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="邮箱验证失败"
+        )
+
+
+@router.post("/resend-verification")
+async def resend_verification_email(
+    request_data: ResendVerificationRequest,
+    db: Session = Depends(get_db),
+):
+    """重新发送验证邮件"""
+    try:
+        # 查找用户
+        user = db.query(User).filter(User.email == request_data.email).first()
+
+        if not user:
+            # 为了安全，即使用户不存在也返回成功消息
+            return {"message": "如果该邮箱已注册，验证邮件已发送"}
+
+        # 检查是否已经验证
+        if user.email_verified:
+            return {"message": "该邮箱已经验证过了"}
+
+        # 发送验证邮件
+        try:
+            verification_token = AuthService.create_email_verification_token(
+                user.email
+            )
+            EmailService.send_email_verification(
+                user.email, verification_token
+            )
+            logger.info(f"重新发送验证邮件: {user.email}")
+        except Exception as e:
+            logger.error(f"重新发送验证邮件失败: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail="发送验证邮件失败"
+            )
+
+        return {"message": "验证邮件已重新发送，请查收"}
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"重新发送验证邮件失败: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="重新发送验证邮件失败"
         )

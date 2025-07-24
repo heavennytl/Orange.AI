@@ -24,6 +24,12 @@ export interface RegisterRequest {
   language: string;
 }
 
+export interface RegisterResponse {
+  message: string;
+  user: UserResponse;
+  email_sent: boolean;
+}
+
 class AuthService {
   /**
    * 用户登录 - 🔥 现在依赖httpOnly cookie，不再返回token
@@ -40,11 +46,11 @@ class AuthService {
    * 用户注册 - 🔥 适配新的返回格式
    */
   async register(
-    email: string, 
-    password: string, 
+    email: string,
+    password: string,
     fullName?: string,
     language: string = 'en'
-  ): Promise<UserResponse> {
+  ): Promise<RegisterResponse> {
     const response = await api.post('/auth/register', {
       email,
       password,
@@ -90,6 +96,14 @@ class AuthService {
   }
 
   /**
+   * 重新发送验证邮件
+   */
+  async resendVerificationEmail(email: string): Promise<{ message: string }> {
+    const response = await api.post('/auth/resend-verification', { email });
+    return response.data;
+  }
+
+  /**
    * 刷新token - 🔥 现在通过API调用，依赖cookie中的refresh token
    */
   async refreshToken(): Promise<{ message: string }> {
@@ -98,17 +112,21 @@ class AuthService {
   }
 
   /**
-   * 用户退出登录 - 🔥 调用后端API清除cookie，不再操作localStorage
+   * 用户退出登录 - 🔥 调用后端API清除cookie，并清除Redux状态
    */
   async logout(): Promise<void> {
     try {
       await api.post('/auth/logout');
+      console.log('✅ 后端登出成功');
     } catch (error) {
-      console.error('后端登出请求失败:', error);
+      console.error('❌ 后端登出请求失败:', error);
       // 即使后端请求失败，仍然清除前端状态
     } finally {
-      // 🔥 移除localStorage操作，因为现在使用httpOnly cookie
-      // 后端API会清除cookie，前端只需要清除Redux状态
+      // 🔥 清除Redux状态
+      const { store } = await import('../store');
+      const { logout } = await import('../store/authSlice');
+      store.dispatch(logout());
+      console.log('✅ Redux状态已清除');
     }
   }
 

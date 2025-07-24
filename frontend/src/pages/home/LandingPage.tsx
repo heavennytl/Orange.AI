@@ -11,6 +11,8 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../store';
 import PageLayout from '../../components/layout/PageLayout';
 import './LandingPage.css';
 
@@ -157,8 +159,9 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   ];
 
   const handleGetStarted = () => {
-    const token = localStorage.getItem('accessToken');
-    if (token) {
+    // 🔥 使用Redux状态检查认证，而不是localStorage
+    const authState = useSelector((state: RootState) => state.auth);
+    if (authState.isAuthenticated) {
       navigate('/workspace');
     } else {
       navigate('/auth/register');

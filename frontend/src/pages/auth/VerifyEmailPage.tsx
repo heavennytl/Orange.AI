@@ -1,24 +1,47 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Button, Typography, message, Result } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircleOutlined, CloseCircleOutlined } from '@ant-design/icons';
+import { CheckCircleOutlined, CloseCircleOutlined, ReloadOutlined } from '@ant-design/icons';
+import { useTranslation } from 'react-i18next';
 import PageLayout from '../../components/layout/PageLayout';
 import { authService } from '../../services/authService';
 
 const { Title, Text } = Typography;
 
 const VerifyEmailPage: React.FC = () => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
   const [verified, setVerified] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
+  const email = searchParams.get('email') || '';
+
+  const handleResendEmail = async () => {
+    if (!email) {
+      message.error(t('auth.emailVerification.pending.emailMissing'));
+      navigate('/auth/register');
+      return;
+    }
+
+    setResending(true);
+    try {
+      await authService.resendVerificationEmail(email);
+      message.success(t('auth.emailVerification.pending.resendSuccess'));
+    } catch (error: any) {
+      console.error('重新发送验证邮件失败:', error);
+      message.error(error.response?.data?.detail || t('auth.emailVerification.pending.resendError'));
+    } finally {
+      setResending(false);
+    }
+  };
 
   useEffect(() => {
     const verifyEmail = async () => {
       if (!token) {
-        setError('缺少验证令牌');
+        setError(t('auth.emailVerification.verify.tokenMissing'));
         setLoading(false);
         return;
       }
@@ -26,10 +49,10 @@ const VerifyEmailPage: React.FC = () => {
       try {
         await authService.verifyEmail(token);
         setVerified(true);
-        message.success('邮箱验证成功！');
+        message.success(t('auth.emailVerification.verify.success'));
       } catch (error: any) {
         console.error('邮箱验证失败:', error);
-        setError(error.response?.data?.detail || '邮箱验证失败，请重试');
+        setError(error.response?.data?.detail || t('auth.emailVerification.verify.failed'));
         setVerified(false);
       } finally {
         setLoading(false);
@@ -37,16 +60,16 @@ const VerifyEmailPage: React.FC = () => {
     };
 
     verifyEmail();
-  }, [token]);
+  }, [token, t]);
 
   const renderContent = () => {
     if (loading) {
       return (
         <div style={{ textAlign: 'center', padding: '40px 0' }}>
           <Title level={3} style={{ color: '#ff8c00', marginBottom: 16 }}>
-            验证邮箱中...
+            {t('auth.emailVerification.verify.verifying')}
           </Title>
-          <Text type="secondary">请稍候，正在验证您的邮箱地址</Text>
+          <Text type="secondary">{t('auth.emailVerification.verify.verifyingDesc')}</Text>
         </div>
       );
     }
@@ -55,8 +78,8 @@ const VerifyEmailPage: React.FC = () => {
       return (
         <Result
           icon={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
-          title="邮箱验证成功"
-          subTitle="恭喜您，邮箱验证已完成！您现在可以正常使用所有功能。"
+          title={t('auth.emailVerification.verify.success')}
+          subTitle={t('auth.emailVerification.verify.successDesc')}
           extra={[
             <Button
               key="login"
@@ -69,7 +92,7 @@ const VerifyEmailPage: React.FC = () => {
                 color: '#ffffff'
               }}
             >
-              立即登录
+              {t('auth.emailVerification.verify.loginNow')}
             </Button>,
             <Button
               key="home"
@@ -80,7 +103,7 @@ const VerifyEmailPage: React.FC = () => {
                 borderColor: '#ff8c00'
               }}
             >
-              返回首页
+              {t('auth.emailVerification.verify.backToHome')}
             </Button>
           ]}
         />
@@ -88,37 +111,58 @@ const VerifyEmailPage: React.FC = () => {
     }
 
     if (verified === false) {
+      const extraButtons = [
+        <Button
+          key="register"
+          type="primary"
+          size="large"
+          onClick={() => navigate('/auth/register')}
+          style={{
+            backgroundColor: '#ff8c00',
+            borderColor: '#ff8c00',
+            color: '#ffffff'
+          }}
+        >
+          {t('auth.emailVerification.verify.registerAgain')}
+        </Button>,
+        <Button
+          key="home"
+          size="large"
+          onClick={() => navigate('/')}
+          style={{
+            color: '#ff8c00',
+            borderColor: '#ff8c00'
+          }}
+        >
+          {t('auth.emailVerification.verify.backToHome')}
+        </Button>
+      ];
+
+      // 如果有邮箱地址，添加重新发送按钮
+      if (email) {
+        extraButtons.unshift(
+          <Button
+            key="resend"
+            icon={<ReloadOutlined />}
+            loading={resending}
+            onClick={handleResendEmail}
+            style={{
+              backgroundColor: 'transparent',
+              borderColor: '#ff8c00',
+              color: '#ff8c00'
+            }}
+          >
+            {t('auth.emailVerification.verify.resendButton')}
+          </Button>
+        );
+      }
+
       return (
         <Result
           icon={<CloseCircleOutlined style={{ color: '#ff4d4f' }} />}
-          title="邮箱验证失败"
-          subTitle={error || '验证链接已过期或无效，请重新注册或联系客服。'}
-          extra={[
-            <Button
-              key="register"
-              type="primary"
-              size="large"
-              onClick={() => navigate('/auth/register')}
-              style={{
-                backgroundColor: '#ff8c00',
-                borderColor: '#ff8c00',
-                color: '#ffffff'
-              }}
-            >
-              重新注册
-            </Button>,
-            <Button
-              key="home"
-              size="large"
-              onClick={() => navigate('/')}
-              style={{
-                color: '#ff8c00',
-                borderColor: '#ff8c00'
-              }}
-            >
-              返回首页
-            </Button>
-          ]}
+          title={t('auth.emailVerification.verify.failed')}
+          subTitle={error || t('auth.emailVerification.verify.failedDesc')}
+          extra={extraButtons}
         />
       );
     }
@@ -145,7 +189,7 @@ const VerifyEmailPage: React.FC = () => {
             borderRadius: 12,
             boxShadow: '0 8px 32px rgba(255, 140, 0, 0.1)'
           }}
-          bodyStyle={{ padding: '32px' }}
+          styles={{ body: { padding: '32px' } }}
         >
           {renderContent()}
         </Card>

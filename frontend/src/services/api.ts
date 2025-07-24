@@ -102,12 +102,28 @@ export const logout = async (): Promise<void> => {
     const { authService } = await import('./authService');
     await authService.logout();
     console.log('✅ 登出成功');
+
+    // 使用React Router导航而不是直接修改location
+    // 这样可以保持应用状态的一致性
+    const { store } = await import('../store');
+    const { logout } = await import('../store/authSlice');
+    store.dispatch(logout());
+
+    // 显示消息
+    message.success('已成功退出登录');
+
+    // 延迟跳转，确保消息显示
+    setTimeout(() => {
+      window.location.href = '/auth/login';
+    }, 500);
   } catch (error) {
     console.error('❌ 登出过程出错:', error);
-  } finally {
-    // 重定向到登录页面
-    window.location.href = '/auth/login';
-    message.error('登录已过期，请重新登录');
+    message.error('登出失败，请重试');
+
+    // 即使出错也跳转到登录页
+    setTimeout(() => {
+      window.location.href = '/auth/login';
+    }, 1000);
   }
 };
 

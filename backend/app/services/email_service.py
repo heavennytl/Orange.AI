@@ -15,7 +15,11 @@ class EmailService:
     @staticmethod
     def send_email(to_email: str, subject: str, body: str) -> bool:
         """发送邮件"""
+        from app.utils.logger import logger
+
         try:
+            logger.info(f"开始发送邮件到: {to_email}, 主题: {subject}")
+
             # 创建邮件对象
             msg = MIMEMultipart()
             msg["From"] = settings.SMTP_USER
@@ -26,16 +30,26 @@ class EmailService:
             msg.attach(MIMEText(body, "html"))
 
             # 连接SMTP服务器并发送邮件
-            # 使用SMTP_SSL因为端口465需要SSL连接
+            logger.info(
+                f"连接SMTP服务器: {settings.SMTP_HOST}:{settings.SMTP_PORT}"
+            )
             server = smtplib.SMTP_SSL(settings.SMTP_HOST, settings.SMTP_PORT)
+
+            logger.info(f"使用用户名登录: {settings.SMTP_USER}")
             server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+
             text = msg.as_string()
             server.sendmail(settings.SMTP_USER, to_email, text)
             server.quit()
 
+            logger.info(f"邮件发送成功: {to_email}")
             return True
         except Exception as e:
-            print(f"邮件发送失败: {e}")
+            logger.error(f"邮件发送失败到 {to_email}: {e}")
+            logger.error(
+                f"SMTP配置: {settings.SMTP_HOST}:{settings.SMTP_PORT}, "
+                f"用户: {settings.SMTP_USER}"
+            )
             return False
 
     @staticmethod
