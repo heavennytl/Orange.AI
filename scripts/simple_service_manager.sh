@@ -28,10 +28,52 @@ BACKEND_SERVICE="orangeai-backend"
 FRONTEND_SERVICE="orangeai-frontend"
 CELERY_SERVICE="orangeai-celery"
 
+# 检查VSCode重复实例
+check_vscode_instances() {
+    local vscode_count=$(ps aux | grep -E "vscode-server.*server-main" | grep -v grep | wc -l)
+    if [ $vscode_count -gt 1 ]; then
+        print_warning "⚠️  检测到 $vscode_count 个VSCode服务器实例正在运行"
+        print_warning "这可能导致内存不足，建议清理旧实例"
+
+        echo "VSCode实例详情:"
+        ps aux | grep -E "vscode-server.*server-main" | grep -v grep | while read line; do
+            echo "  $line"
+        done
+        echo
+
+        read -p "是否清理旧的VSCode实例? (y/N): " -n 1 -r
+        echo
+        if [[ $REPLY =~ ^[Yy]$ ]]; then
+            print_info "清理旧的VSCode实例..."
+            # 保留最新的实例，清理旧的
+            ps aux | grep -E "vscode-server.*server-main" | grep -v grep | sort -k9 | head -n -1 | awk '{print $2}' | xargs -r kill -9
+            print_success "旧VSCode实例已清理"
+        fi
+    fi
+}
+
+# 检查内存状态
+check_memory_status() {
+    local available_mb=$(free -m | awk 'NR==2{printf "%.0f", $7}')
+    print_info "当前可用内存: ${available_mb}MB"
+
+    if [ $available_mb -lt 800 ]; then
+        print_warning "⚠️  可用内存不足800MB，可能影响构建"
+        print_info "占用内存最多的进程:"
+        ps aux --sort=-%mem | head -6 | tail -5 | while read line; do
+            echo "  $line"
+        done
+        echo
+    fi
+}
+
 # 清理所有非IDE进程
 cleanup_processes() {
     print_info "清理所有非IDE进程..."
-    
+
+    # 检查VSCode重复实例
+    check_vscode_instances
+
     # 停止所有Orange.ai服务
     systemctl stop $BACKEND_SERVICE 2>/dev/null || true
     systemctl stop $FRONTEND_SERVICE 2>/dev/null || true
@@ -71,9 +113,8 @@ build_frontend() {
         return 1
     }
     
-    # 显示当前内存状况
-    local available_mem=$(free -m | awk '/^Mem:/{print $7}')
-    print_info "当前可用内存: ${available_mem}MB"
+    # 检查内存状态
+    check_memory_status
     
     # 清理构建缓存
     print_info "清理构建缓存..."
