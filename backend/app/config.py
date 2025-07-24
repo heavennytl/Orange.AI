@@ -64,7 +64,7 @@ class Settings:
     )
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 480  # 8小时，避免频繁登出
-    REFRESH_TOKEN_EXPIRE_DAYS: int = 7
+    REFRESH_TOKEN_EXPIRE_DAYS: int = 30  # 30天，长时间保持登录状态
 
     # MiniMax API配置
     MINIMAX_API_KEY: str = os.getenv("MINIMAX_API_KEY", "")

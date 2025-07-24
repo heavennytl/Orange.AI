@@ -39,10 +39,6 @@ const EmailVerificationPendingPage: React.FC = () => {
     navigate('/auth/login');
   };
 
-  const handleGoToRegister = () => {
-    navigate('/auth/register');
-  };
-
   return (
     <PageLayout showHeader={false} showFooter={false}>
       <div style={{ 
@@ -73,10 +69,10 @@ const EmailVerificationPendingPage: React.FC = () => {
             }
             subTitle={
               <div style={{ textAlign: 'center' }}>
-                <Paragraph style={{ color: '#cccccc', fontSize: 16, marginBottom: 24 }}>
+                <Paragraph style={{ color: '#ffffff', fontSize: 16, marginBottom: 24 }}>
                   {t('auth.emailVerification.pending.subtitle')} <Text strong style={{ color: '#ff8c00' }}>{email}</Text>
                 </Paragraph>
-                <Paragraph style={{ color: '#999999', fontSize: 14, marginBottom: 0 }}>
+                <Paragraph style={{ color: '#ffffff', fontSize: 14, marginBottom: 0 }}>
                   {t('auth.emailVerification.pending.description')}
                 </Paragraph>
               </div>
@@ -107,38 +103,24 @@ const EmailVerificationPendingPage: React.FC = () => {
                   </Space>
                 </div>
 
-                <div style={{ 
-                  borderTop: '1px solid #333', 
-                  paddingTop: 24, 
-                  textAlign: 'center' 
+                <div style={{
+                  borderTop: '1px solid #333',
+                  paddingTop: 24,
+                  textAlign: 'center'
                 }}>
-                  <Space size="large">
-                    <Button
-                      type="default"
-                      onClick={handleGoToLogin}
-                      style={{
-                        backgroundColor: 'transparent',
-                        borderColor: '#666',
-                        color: '#cccccc',
-                        height: 36,
-                        borderRadius: 6
-                      }}
-                    >
-                      {t('auth.emailVerification.pending.backToLogin')}
-                    </Button>
-
-                    <Button
-                      type="link"
-                      onClick={handleGoToRegister}
-                      style={{
-                        color: '#ff8c00',
-                        padding: 0,
-                        height: 'auto'
-                      }}
-                    >
-                      {t('auth.emailVerification.pending.registerAgain')}
-                    </Button>
-                  </Space>
+                  <Button
+                    type="default"
+                    onClick={handleGoToLogin}
+                    style={{
+                      backgroundColor: 'transparent',
+                      borderColor: '#666',
+                      color: '#cccccc',
+                      height: 36,
+                      borderRadius: 6
+                    }}
+                  >
+                    {t('auth.emailVerification.pending.backToLogin')}
+                  </Button>
                 </div>
               </Space>
             }

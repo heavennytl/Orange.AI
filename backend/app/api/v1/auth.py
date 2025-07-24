@@ -375,7 +375,7 @@ def _set_auth_cookies(
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
-        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,  # 7天
+        max_age=settings.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60,  # 30天
         httponly=True,  # 防止XSS攻击
         secure=not settings.DEBUG,  # 生产环境使用HTTPS
         samesite="lax",  # CSRF保护

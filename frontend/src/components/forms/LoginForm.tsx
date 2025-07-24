@@ -1,5 +1,5 @@
 import React from 'react';
-import { Form, Input, Button, Checkbox, Typography, message } from 'antd';
+import { Form, Input, Button, Typography, message } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 const { Title, Text } = Typography;
 
 interface LoginFormProps {
-  onSubmit: (values: { email: string; password: string; remember: boolean }) => Promise<void>;
+  onSubmit: (values: { email: string; password: string }) => Promise<void>;
   loading?: boolean;
 }
 
@@ -19,14 +19,13 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
     try {
       await onSubmit({
         email: values.email,
-        password: values.password,
-        remember: values.remember || false
+        password: values.password
       });
       message.success(t('auth.loginSuccess'));
     } catch (error: any) {
       // 检查是否是邮箱未验证错误
       const errorMessage = error.response?.data?.detail || error.message || t('errors.loginFailed');
-      
+
       if (errorMessage.includes('Email not verified') || errorMessage.includes('邮箱未验证')) {
         message.error('邮箱未验证。请检查您的邮箱并点击验证链接。', 8);
       } else {
@@ -84,10 +83,7 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
         </Form.Item>
 
         <Form.Item>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Form.Item name="remember" valuePropName="checked" noStyle>
-              <Checkbox>{t('auth.rememberMe')}</Checkbox>
-            </Form.Item>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center' }}>
             <Link to="/auth/forgot-password" style={{ color: '#FF8C00' }}>
               {t('auth.forgotPassword')}
             </Link>

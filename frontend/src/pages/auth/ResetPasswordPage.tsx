@@ -96,7 +96,7 @@ const ResetPasswordPage: React.FC = () => {
       </Form.Item>
 
       <div style={{ textAlign: 'center' }}>
-        <Button type="link" onClick={() => navigate('/login')}>
+        <Button type="link" onClick={() => navigate('/auth/login')}>
           Back to Login
         </Button>
       </div>
@@ -189,7 +189,7 @@ const ResetPasswordPage: React.FC = () => {
             borderRadius: 12,
             boxShadow: '0 8px 32px rgba(255, 140, 0, 0.1)'
           }}
-          bodyStyle={{ padding: '32px' }}
+          styles={{ body: { padding: '32px' } }}
         >
           {step === 'request' ? renderRequestForm() : renderResetForm()}
         </Card>

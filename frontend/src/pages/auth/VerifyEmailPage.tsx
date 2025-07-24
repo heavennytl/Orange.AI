@@ -78,8 +78,8 @@ const VerifyEmailPage: React.FC = () => {
       return (
         <Result
           icon={<CheckCircleOutlined style={{ color: '#52c41a' }} />}
-          title={t('auth.emailVerification.verify.success')}
-          subTitle={t('auth.emailVerification.verify.successDesc')}
+          title={<span style={{ color: '#ffffff' }}>{t('auth.emailVerification.verify.success')}</span>}
+          subTitle={<span style={{ color: '#ffffff' }}>{t('auth.emailVerification.verify.successDesc')}</span>}
           extra={[
             <Button
               key="login"
@@ -93,17 +93,6 @@ const VerifyEmailPage: React.FC = () => {
               }}
             >
               {t('auth.emailVerification.verify.loginNow')}
-            </Button>,
-            <Button
-              key="home"
-              size="large"
-              onClick={() => navigate('/')}
-              style={{
-                color: '#ff8c00',
-                borderColor: '#ff8c00'
-              }}
-            >
-              {t('auth.emailVerification.verify.backToHome')}
             </Button>
           ]}
         />
@@ -124,17 +113,6 @@ const VerifyEmailPage: React.FC = () => {
           }}
         >
           {t('auth.emailVerification.verify.registerAgain')}
-        </Button>,
-        <Button
-          key="home"
-          size="large"
-          onClick={() => navigate('/')}
-          style={{
-            color: '#ff8c00',
-            borderColor: '#ff8c00'
-          }}
-        >
-          {t('auth.emailVerification.verify.backToHome')}
         </Button>
       ];
 
@@ -160,8 +138,8 @@ const VerifyEmailPage: React.FC = () => {
       return (
         <Result
           icon={<CloseCircleOutlined style={{ color: '#ff4d4f' }} />}
-          title={t('auth.emailVerification.verify.failed')}
-          subTitle={error || t('auth.emailVerification.verify.failedDesc')}
+          title={<span style={{ color: '#ffffff' }}>{t('auth.emailVerification.verify.failed')}</span>}
+          subTitle={<span style={{ color: '#ffffff' }}>{error || t('auth.emailVerification.verify.failedDesc')}</span>}
           extra={extraButtons}
         />
       );
