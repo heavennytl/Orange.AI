@@ -11,7 +11,6 @@ from celery import Celery
 from celery.schedules import crontab
 from dotenv import load_dotenv
 from sqlalchemy.orm import Session
-from sqlalchemy import text
 
 # 加载环境变量
 env_path = Path(__file__).parent.parent.parent / ".env"
@@ -81,8 +80,10 @@ def setup_celery_logging():
 
     return celery_logger
 
+
 # 设置 Celery 日志
 logger = setup_celery_logging()
+
 
 # 创建服务实例
 file_service = FileService()
@@ -155,173 +156,6 @@ def run_async(coro):
     return loop.run_until_complete(coro)
 
 
-@celery_app.task
-def test_celery_basic():
-    """简单的测试任务 - 验证 Celery 基本功能"""
-    try:
-        logger.info("🧪 测试任务开始执行")
-
-        # 测试基本功能
-        import time
-        time.sleep(2)
-
-        # 测试数据库连接
-        db = next(get_db())
-        result = db.execute(text("SELECT 1 as test")).fetchone()
-        db.close()
-
-        logger.info(f"🧪 数据库测试结果: {result}")
-        logger.info("🧪 测试任务执行成功")
-
-        return {"success": True, "message": "Celery 基本功能正常"}
-
-    except Exception as e:
-        logger.error(f"🧪 测试任务执行失败: {e}")
-        import traceback
-        logger.error(f"🧪 错误详情: {traceback.format_exc()}")
-        return {"success": False, "error": str(e)}
-
-
-@celery_app.task
-def test_super_simple():
-    """超级简单的测试任务 - 不依赖任何外部服务"""
-    return {"success": True, "message": "超级简单任务执行成功", "timestamp": "2025-07-20"}
-
-
-@celery_app.task
-def test_minimax_api_call():
-    """专门测试 MiniMax API 调用 - 看能否触发 1008 错误码"""
-    try:
-        logger.info("🌐 开始测试 MiniMax API 调用...")
-
-        # 创建 MiniMax 服务实例
-        minimax_service = MiniMaxService()
-        logger.info("✅ MiniMaxService 创建成功")
-
-        # 准备测试参数
-        test_prompt = "测试余额：一只小鸟在树枝上唱歌"
-        test_model = "MiniMax-Hailuo-02"
-        test_duration = 6
-        test_resolution = "768P"
-
-        logger.info(f"📝 测试参数: prompt='{test_prompt}', model={test_model}")
-
-        # 调用 MiniMax API
-        logger.info("🚀 开始调用 MiniMax API...")
-        result = run_async(
-            minimax_service.create_text_to_video_task(
-                prompt=test_prompt,
-                model=test_model,
-                duration=test_duration,
-                resolution=test_resolution,
-                camera_movements=[],
-                prompt_optimizer=True,
-            )
-        )
-
-        logger.info(f"🎉 MiniMax API 调用成功: {result}")
-        return {"success": True, "minimax_result": result}
-
-    except Exception as e:
-        logger.error(f"❌ MiniMax API 调用失败: {e}")
-        import traceback
-        logger.error(f"📋 错误详情: {traceback.format_exc()}")
-
-        # 检查是否是余额不足错误
-        error_str = str(e)
-        if "1008" in error_str:
-            logger.error("💰 检测到 MiniMax 余额不足错误 (1008)")
-            return {"success": False, "error_code": "1008", "error": error_str}
-        else:
-            return {"success": False, "error": error_str}
-
-
-@celery_app.task
-def test_video_task_simple(task_id: int):
-    """简化的视频任务测试 - 逐步调试"""
-    try:
-        logger.info(f"🎬 简化视频任务开始: task_id={task_id}")
-
-        # 测试数据库查询
-        db = next(get_db())
-        task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
-        if not task:
-            logger.error(f"❌ 任务{task_id}不存在")
-            return {"error": "Task not found"}
-
-        logger.info(f"✅ 找到任务: {task.prompt}")
-
-        # 测试积分服务
-        user_id = getattr(task, "user_id", None)
-        logger.info(f"👤 用户ID: {user_id}")
-
-        subscription_service = SubscriptionService(db)
-        logger.info(f"🔧 SubscriptionService创建成功")
-
-        db.close()
-        logger.info(f"✅ 简化视频任务完成")
-
-        return {"success": True, "task_id": task_id, "user_id": user_id}
-
-    except Exception as e:
-        logger.error(f"❌ 简化视频任务失败: {e}")
-        import traceback
-        logger.error(f"📋 错误详情: {traceback.format_exc()}")
-        return {"success": False, "error": str(e)}
-
-
-@celery_app.task
-def test_process_video_step_by_step(task_id: int, required_credits: int):
-    """逐步测试完整视频任务的各个步骤"""
-    logger.info(f"🚀 开始逐步测试视频任务: task_id={task_id}, required_credits={required_credits}")
-
-    try:
-        # 步骤1: 数据库连接和任务查询
-        logger.info(f"📊 步骤1: 数据库连接和任务查询")
-        db = next(get_db())
-        task = db.query(VideoTask).filter(VideoTask.id == task_id).first()
-        if not task:
-            logger.error(f"❌ 任务{task_id}不存在")
-            return {"error": "Task not found", "step": 1}
-
-        logger.info(f"✅ 步骤1完成: 找到任务 {task.prompt}")
-
-        # 步骤2: 积分消费测试
-        logger.info(f"💰 步骤2: 积分消费测试")
-        user_id = getattr(task, "user_id", None)
-        if not user_id:
-            logger.error(f"❌ 任务{task_id}缺少用户ID")
-            return {"error": "Missing user_id", "step": 2}
-
-        subscription_service = SubscriptionService(db)
-        logger.info(f"✅ 步骤2完成: SubscriptionService创建成功")
-
-        # 步骤3: MiniMax服务测试
-        logger.info(f"🌐 步骤3: MiniMax服务测试")
-        try:
-            minimax_service_test = MiniMaxService()
-            logger.info(f"✅ 步骤3完成: MiniMaxService创建成功")
-        except Exception as e:
-            logger.error(f"❌ 步骤3失败: MiniMaxService创建失败: {e}")
-            return {"error": f"MiniMaxService failed: {e}", "step": 3}
-
-        db.close()
-        logger.info(f"🎉 所有步骤测试完成")
-
-        return {
-            "success": True,
-            "task_id": task_id,
-            "user_id": user_id,
-            "steps_completed": 3
-        }
-
-    except Exception as e:
-        logger.error(f"❌ 逐步测试失败: {e}")
-        import traceback
-        logger.error(f"📋 错误详情: {traceback.format_exc()}")
-        return {"success": False, "error": str(e)}
-
-
 @celery_app.task(max_retries=3)
 def process_video_generation_task(
     task_id: int, required_credits: int = 30
@@ -333,7 +167,10 @@ def process_video_generation_task(
         task_id: 任务ID
         required_credits: 需要消费的积分数量
     """
-    logger.info(f"🚀 Celery任务开始执行: process_video_generation_task(task_id={task_id}, required_credits={required_credits})")
+    logger.info(
+        f"🚀 Celery任务开始执行: process_video_generation_task("
+        f"task_id={task_id}, required_credits={required_credits})"
+    )
 
     db = next(get_db())
     try:
@@ -343,11 +180,17 @@ def process_video_generation_task(
             logger.error(f"❌ 任务{task_id}不存在")
             return {"error": "Task not found"}
 
-        logger.info(f"✅ 找到任务{task_id}: prompt='{task.prompt}', model={task.model}, status={task.status}")
-        logger.info(f"🎯 开始处理视频生成任务: {task_id}, 需要消费积分: {required_credits}")
+        logger.info(
+            f"✅ 找到任务{task_id}: prompt='{task.prompt}', "
+            f"model={task.model}, status={task.status}"
+        )
+        logger.info(
+            f"🎯 开始处理视频生成任务: {task_id}, "
+            f"需要消费积分: {required_credits}"
+        )
 
         # 🔥 在异步任务开始时立即消费积分
-        logger.info(f"💰 开始积分消费流程...")
+        logger.info("💰 开始积分消费流程...")
         try:
             user_id = getattr(task, "user_id", None)
             logger.info(f"👤 任务用户ID: {user_id}")
@@ -358,11 +201,14 @@ def process_video_generation_task(
                 logger.error(f"❌ 任务{task_id}缺少用户ID，终止处理")
                 return {"error": "Missing user_id"}
 
-            logger.info(f"🔧 创建SubscriptionService实例...")
+            logger.info("🔧 创建SubscriptionService实例...")
             subscription_service = SubscriptionService(db)
 
             # 消费积分
-            logger.info(f"💳 调用consume_quota: user_id={user_id}, credits={required_credits}, task_id={task_id}")
+            logger.info(
+                f"💳 调用consume_quota: user_id={user_id}, "
+                f"credits={required_credits}, task_id={task_id}"
+            )
             consume_success = subscription_service.consume_quota(
                 user_id=user_id, credits=required_credits, task_id=task_id
             )
@@ -391,7 +237,7 @@ def process_video_generation_task(
             return {"error": f"Credit processing failed: {str(e)}"}
 
         # 调用MiniMax API创建任务
-        logger.info(f"🌐 开始调用MiniMax API...")
+        logger.info("🌐 开始调用MiniMax API...")
         try:
             # 准备参数 - 安全获取属性值
             first_frame_url = getattr(task, "first_frame_image_url", None)
@@ -402,12 +248,18 @@ def process_video_generation_task(
             camera_movements = getattr(task, "camera_movements", []) or []
             prompt_optimizer = getattr(task, "prompt_optimizer", True)
 
-            logger.info(f"📝 API参数: prompt='{prompt}', model={model}, duration={duration}, resolution={resolution}")
-            logger.info(f"🎬 first_frame_url={first_frame_url}, prompt_optimizer={prompt_optimizer}")
+            logger.info(
+                f"📝 API参数: prompt='{prompt}', model={model}, "
+                f"duration={duration}, resolution={resolution}"
+            )
+            logger.info(
+                f"🎬 first_frame_url={first_frame_url}, "
+                f"prompt_optimizer={prompt_optimizer}"
+            )
 
             # 选择合适的API方法
             if first_frame_url:
-                logger.info(f"🖼️ 执行图像转视频任务...")
+                logger.info("🖼️ 执行图像转视频任务...")
                 # 图像转视频
                 result = run_async(
                     minimax_service.create_image_to_video_task(
@@ -421,7 +273,7 @@ def process_video_generation_task(
                     )
                 )
             else:
-                logger.info(f"📝 执行文本转视频任务...")
+                logger.info("📝 执行文本转视频任务...")
                 # 文本转视频
                 result = run_async(
                     minimax_service.create_text_to_video_task(
@@ -442,12 +294,15 @@ def process_video_generation_task(
             setattr(task, "status", TaskStatus.QUEUEING)
             db.commit()
 
-            logger.info(f"✅ 任务{task_id}状态更新为QUEUEING，MiniMax Task ID: {result['task_id']}")
+            logger.info(
+                f"✅ 任务{task_id}状态更新为QUEUEING，"
+                f"MiniMax Task ID: {result['task_id']}"
+            )
 
             # 🔥 启动状态轮询任务 - 从0开始计数
-            logger.info(f"🔄 启动状态轮询任务...")
+            logger.info("🔄 启动状态轮询任务...")
             poll_video_generation_status.delay(task_id, 0)
-            logger.info(f"🔄 状态轮询任务已提交")
+            logger.info("🔄 状态轮询任务已提交")
 
             return {"success": True, "minimax_task_id": result["task_id"]}
 
