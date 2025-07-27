@@ -189,7 +189,7 @@ def process_video_generation_task(
             f"需要消费积分: {required_credits}"
         )
 
-        # 🔥 在异步任务开始时立即消费积分
+        # 🔥 修复问题3：在异步任务开始时消费积分（幂等性检查）
         logger.info("💰 开始积分消费流程...")
         try:
             user_id = getattr(task, "user_id", None)
@@ -201,31 +201,36 @@ def process_video_generation_task(
                 logger.error(f"❌ 任务{task_id}缺少用户ID，终止处理")
                 return {"error": "Missing user_id"}
 
-            logger.info("🔧 创建SubscriptionService实例...")
-            subscription_service = SubscriptionService(db)
+            # 🔥 修复问题3：幂等性检查 - 避免重复扣除积分
+            current_credits_consumed = getattr(task, "credits_consumed", 0)
+            if current_credits_consumed > 0:
+                logger.info(f"✅ 任务{task_id}积分已消费: {current_credits_consumed}")
+            else:
+                logger.info("🔧 创建SubscriptionService实例...")
+                subscription_service = SubscriptionService(db)
 
-            # 消费积分
-            logger.info(
-                f"💳 调用consume_quota: user_id={user_id}, "
-                f"credits={required_credits}, task_id={task_id}"
-            )
-            consume_success = subscription_service.consume_quota(
-                user_id=user_id, credits=required_credits, task_id=task_id
-            )
-            logger.info(f"💳 积分消费结果: {consume_success}")
+                # 消费积分
+                logger.info(
+                    f"💳 调用consume_quota: user_id={user_id}, "
+                    f"credits={required_credits}, task_id={task_id}"
+                )
+                consume_success = subscription_service.consume_quota(
+                    user_id=user_id, credits=required_credits, task_id=task_id
+                )
+                logger.info(f"💳 积分消费结果: {consume_success}")
 
-            if not consume_success:
-                # 积分消费失败，标记任务失败
-                setattr(task, "status", TaskStatus.FAIL)
-                setattr(task, "error_message", "积分不足，任务终止")
+                if not consume_success:
+                    # 积分消费失败，标记任务失败
+                    setattr(task, "status", TaskStatus.FAIL)
+                    setattr(task, "error_message", "积分不足，任务终止")
+                    db.commit()
+                    logger.error(f"❌ 任务{task_id}积分消费失败，终止处理")
+                    return {"error": "Insufficient credits"}
+
+                # 更新任务的实际消费积分
+                setattr(task, "credits_consumed", required_credits)
                 db.commit()
-                logger.error(f"❌ 任务{task_id}积分消费失败，终止处理")
-                return {"error": "Insufficient credits"}
-
-            # 更新任务的实际消费积分
-            setattr(task, "credits_consumed", required_credits)
-            db.commit()
-            logger.info(f"✅ 任务{task_id}积分消费成功: {required_credits}")
+                logger.info(f"✅ 任务{task_id}积分消费成功: {required_credits}")
 
         except Exception as e:
             logger.error(f"❌ 任务{task_id}积分消费异常: {e}")
@@ -455,12 +460,14 @@ def poll_video_generation_status(task_id: int, poll_count: int = 0):
             )
 
             old_status = getattr(task, "status", None)
-            # 使用标准化的状态映射
+
+            # 🔥 修复问题1：使用正确的状态映射 - 与MiniMax API返回的大写首字母格式一致
             status_mapping = {
-                "queueing": TaskStatus.QUEUEING,
-                "processing": TaskStatus.PROCESSING,
-                "success": TaskStatus.SUCCESS,
-                "failed": TaskStatus.FAIL,
+                "Preparing": TaskStatus.PREPARING,
+                "Queueing": TaskStatus.QUEUEING,
+                "Processing": TaskStatus.PROCESSING,
+                "Success": TaskStatus.SUCCESS,
+                "Fail": TaskStatus.FAIL,
             }
 
             minimax_status = status_result.get("status", "unknown")
@@ -548,22 +555,29 @@ def poll_video_generation_status(task_id: int, poll_count: int = 0):
 
                 return {"error": error_msg}
 
-            elif api_status == "Queueing":
-                # 排队中
-                setattr(task, "status", TaskStatus.QUEUEING)
+            elif api_status in ["Queueing", "Processing", "Preparing"]:
+                # 🔥 修复问题27：统一处理等待状态，确保都能安排下次轮询
+                if api_status == "Queueing":
+                    setattr(task, "status", TaskStatus.QUEUEING)
+                elif api_status == "Processing":
+                    setattr(task, "status", TaskStatus.PROCESSING)
+                elif api_status == "Preparing":
+                    setattr(task, "status", TaskStatus.PREPARING)
 
-            elif api_status == "Processing":
-                # 处理中
-                setattr(task, "status", TaskStatus.PROCESSING)
-
-            elif api_status == "Preparing":
-                # 准备中
-                setattr(task, "status", TaskStatus.PREPARING)
-
-            else:
-                # 继续等待，安排下次轮询
+                # 提交状态更新
                 db.commit()
 
+            else:
+                # 🔥 修复问题27：处理未知状态，也需要安排轮询
+                logger.warning(f"任务{task_id}遇到未知状态: {api_status}")
+                db.commit()
+
+            # 🔥 修复问题27：确保所有等待状态都能安排下次轮询
+            should_continue_polling = (
+                api_status in ["Queueing", "Processing", "Preparing"] or
+                api_status not in ["Success", "Fail"]
+            )
+            if should_continue_polling:
                 if old_status != new_status:
                     logger.info(
                         f"任务{task_id}状态更新: {old_status} -> {new_status}"
@@ -699,6 +713,31 @@ def poll_video_generation_status(task_id: int, poll_count: int = 0):
         db.close()
 
 
+def _get_user_friendly_error(error_msg: str) -> str:
+    """
+    🔥 修复问题8：将技术错误信息转换为用户友好的错误信息
+    """
+    error_msg_lower = error_msg.lower()
+
+    if "获取下载链接失败" in error_msg or "download_url" in error_msg_lower:
+        return "视频文件获取失败，请重新生成或联系客服"
+    elif "下载的视频数据为空" in error_msg or "empty" in error_msg_lower:
+        return "视频文件损坏，请重新生成"
+    elif ("网络" in error_msg or "timeout" in error_msg_lower or
+          "connection" in error_msg_lower):
+        return "网络连接不稳定，请稍后重试"
+    elif ("存储" in error_msg or "upload" in error_msg_lower or
+          "oss" in error_msg_lower):
+        return "视频存储失败，请稍后重试"
+    elif ("权限" in error_msg or "permission" in error_msg_lower or
+          "forbidden" in error_msg_lower):
+        return "文件访问权限不足，请联系客服"
+    elif "过期" in error_msg or "expired" in error_msg_lower:
+        return "视频文件已过期，请重新生成"
+    else:
+        return "视频处理失败，请重新尝试或联系客服"
+
+
 @celery_app.task(bind=True, max_retries=3)
 def download_and_store_video(self, task_id: int):
     """
@@ -714,10 +753,12 @@ def download_and_store_video(self, task_id: int):
             logger.error(f"任务{task_id}不存在")
             return {"error": "Task not found"}
 
-        # 检查任务状态
-        if getattr(task, "status", None) != TaskStatus.SUCCESS:
-            logger.warning(f"任务{task_id}状态不正确: {task.status}")
-            return {"error": "Task status is not success"}
+        # 🔥 修复问题2：检查任务状态 - 允许PROCESSING状态（MiniMax生成成功等待下载）
+        current_status = getattr(task, "status", None)
+        if current_status not in [TaskStatus.SUCCESS, TaskStatus.PROCESSING]:
+            logger.warning(f"任务{task_id}状态不正确: {current_status}")
+            error_msg = f"Task not ready for download: {current_status}"
+            return {"error": error_msg}
 
         # 获取文件ID
         file_id = getattr(task, "file_id", None)
@@ -736,7 +777,16 @@ def download_and_store_video(self, task_id: int):
                 logger.info(f"任务{task_id}获取下载链接成功: {download_url}")
             except Exception as e:
                 logger.error(f"任务{task_id}获取下载链接失败: {e}")
-                raise Exception(f"获取下载链接失败: {str(e)}")
+                # 🔥 修复问题4：区分不同类型的下载错误
+                if "404" in str(e) or "not found" in str(e).lower():
+                    error_msg = "视频文件已过期，请重新生成"
+                elif "403" in str(e) or "forbidden" in str(e).lower():
+                    error_msg = "视频文件访问权限不足"
+                elif "timeout" in str(e).lower():
+                    error_msg = "网络连接超时，请稍后重试"
+                else:
+                    error_msg = "视频文件下载失败，请联系客服"
+                raise Exception(error_msg)
 
             # 使用FileService进行完整的视频文件处理
             user_id = int(getattr(task, "user_id", 0))
@@ -879,9 +929,12 @@ def download_and_store_video(self, task_id: int):
         except Exception as e:
             logger.error(f"任务{task_id}视频处理失败: {e}")
 
-            # 标记任务失败
+            # 🔥 修复问题8：标记任务失败，提供用户友好的错误信息
             setattr(task, "status", TaskStatus.FAIL)
-            setattr(task, "error_message", f"视频处理失败: {str(e)}")
+
+            # 🔥 修复问题8：将技术错误转换为用户友好的错误信息
+            user_friendly_error = _get_user_friendly_error(str(e))
+            setattr(task, "error_message", user_friendly_error)
             setattr(task, "completed_at", datetime.now())
             db.commit()
 

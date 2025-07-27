@@ -232,11 +232,9 @@ class VideoService:
                     required_credits,  # 🔥 传递积分信息到异步任务
                 )
 
-                # 更新任务状态为准备处理
+                # 🔥 修复问题3：只更新状态，不设置积分消费（在异步任务中处理）
                 setattr(video_task, "status", TaskStatus.PREPARING)
-                setattr(
-                    video_task, "credits_consumed", required_credits
-                )  # 🔥 设置预期消费积分
+                # 不在这里设置credits_consumed，避免重复设置
                 db.commit()
 
                 logger.info(
