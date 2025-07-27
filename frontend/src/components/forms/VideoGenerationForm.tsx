@@ -59,7 +59,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   const [activeTab, setActiveTab] = useState<'text_to_video' | 'image_to_video'>('text_to_video');
   const [selectedModel, setSelectedModel] = useState<string>('');
   const [selectedMovements, setSelectedMovements] = useState<CameraMovement[]>([]);
-  const [uploadedImage, setUploadedImage] = useState<string>('');
+  const [cachedImageFile, setCachedImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string>('');
   const [showCameraPanel, setShowCameraPanel] = useState<boolean>(false);
   const [originalMovements, setOriginalMovements] = useState<CameraMovement[]>([]);
@@ -142,15 +142,21 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     }
   }, [activeTab, selectedModel, form]);
 
-  // 处理Tab切换
+  // 处理Tab切换（混合方案：清理缓存）
   const handleTabChange = (key: string) => {
     const newActiveTab = key as 'text_to_video' | 'image_to_video';
+
+    // 🔥 清理图片缓存和预览URL
+    if (imagePreview && imagePreview.startsWith('blob:')) {
+      URL.revokeObjectURL(imagePreview);
+    }
+    setCachedImageFile(null);
+
     setActiveTab(newActiveTab);
-    
+
     // 重置表单
     form.resetFields();
     setSelectedMovements([]);
-    setUploadedImage('');
     setImagePreview('');
     
     // 根据新的任务类型设置默认模型
@@ -290,7 +296,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     // 表单值变化会通过useEffect监听触发重新计算
   };
 
-  // 处理图片上传
+  // 处理图片上传（混合方案：只缓存，不立即上传）
   const handleImageUpload = async (file: RcFile) => {
     try {
       // 1. 文件大小检查 (最大20MB)
@@ -314,33 +320,22 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         return false;
       }
 
-      // 4. 上传图片到后端获取URL
-      const hideLoading = message.loading('Uploading image...', 0);
-      try {
-        const uploadResult = await VideoService.uploadImage(file);
-        
-        // 5. 设置上传结果
-        setUploadedImage(uploadResult.image_url); // 🔥 使用URL而非base64
-        setImagePreview(uploadResult.image_url);
-        form.setFieldsValue({ first_frame_image_url: uploadResult.image_url });
-        
-        // 6. 建议16:9比例，但不强制
-        if (dimensionCheck.dimensions) {
-          const aspectRatio = dimensionCheck.dimensions.width / dimensionCheck.dimensions.height;
-          if (Math.abs(aspectRatio - 16/9) > 0.2) {
-            message.warning(t('Recommended to use 16:9 aspect ratio images for best results'));
-          }
+      // 4. 🔥 混合方案：缓存File对象，显示本地预览
+      setCachedImageFile(file);
+      const previewUrl = URL.createObjectURL(file);
+      setImagePreview(previewUrl);
+      form.setFieldsValue({ first_frame_image_url: 'cached' }); // 标记有图片缓存
+
+      // 5. 建议16:9比例，但不强制
+      if (dimensionCheck.dimensions) {
+        const aspectRatio = dimensionCheck.dimensions.width / dimensionCheck.dimensions.height;
+        if (Math.abs(aspectRatio - 16/9) > 0.2) {
+          message.warning(t('Recommended to use 16:9 aspect ratio images for best results'));
         }
-        
-        message.success(t('Image uploaded successfully'));
-        return false; // 阻止Upload组件的默认行为
-      } catch (error) {
-        console.error('图片上传失败:', error);
-        message.error('Image upload failed, please try again');
-        return false;
-      } finally {
-        hideLoading();
       }
+
+      message.success(t('Image selected successfully'));
+      return false; // 阻止Upload组件的默认行为
     } catch (error) {
       console.error('图片处理失败:', error);
       message.error('Image processing failed');
@@ -348,11 +343,11 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     }
   };
 
-  // 表单提交
+  // 表单提交（混合方案：生成时才上传图片）
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
-      
+
       // 🔥 使用动态计算的积分进行检查
       const requiredCredits = calculatedCredits;
       if (userCredits < requiredCredits) {
@@ -372,6 +367,23 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         return;
       }
 
+      let firstFrameImageUrl: string | undefined = undefined;
+
+      // 🔥 混合方案：图生视频时才上传缓存的图片
+      if (activeTab === 'image_to_video' && cachedImageFile) {
+        const hideLoading = message.loading('Uploading image...', 0);
+        try {
+          const uploadResult = await VideoService.uploadImage(cachedImageFile);
+          firstFrameImageUrl = uploadResult.image_url;
+          hideLoading();
+        } catch (error) {
+          hideLoading();
+          console.error('图片上传失败:', error);
+          message.error('Image upload failed, please try again');
+          return;
+        }
+      }
+
       const formData: VideoGenerationFormData = {
         task_type: activeTab,
         model: selectedModel,
@@ -380,7 +392,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         resolution: values.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P'),
         camera_movements: selectedMovements,
         prompt_optimizer: values.prompt_optimizer !== false,
-        first_frame_image_url: activeTab === 'image_to_video' ? uploadedImage : undefined,
+        first_frame_image_url: firstFrameImageUrl,
       };
 
       onSubmit(formData);
@@ -418,6 +430,17 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   };
 
   const filteredModels = getFilteredModels();
+
+  // 🔥 清理内存中的预览URL
+  useEffect(() => {
+    return () => {
+      if (imagePreview && imagePreview.startsWith('blob:')) {
+        URL.revokeObjectURL(imagePreview);
+      }
+    };
+  }, [imagePreview]);
+
+
 
   return (
     <div className={className} style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
