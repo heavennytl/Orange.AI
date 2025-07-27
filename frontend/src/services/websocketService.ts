@@ -227,6 +227,12 @@ class WebSocketService {
     this.lastPongTime = Date.now();
     console.log('🏓 收到pong响应:', data);
 
+    // 🔥 收到pong响应时，清除当前的超时定时器
+    if (this.connectionTimeout) {
+      clearTimeout(this.connectionTimeout);
+      this.connectionTimeout = null;
+    }
+
     // 重置重连计数
     this.reconnectAttempts = 0;
   }
@@ -318,6 +324,12 @@ class WebSocketService {
           return;
         }
 
+        // 🔥 发送心跳前，先清除之前的超时定时器
+        if (this.connectionTimeout) {
+          clearTimeout(this.connectionTimeout);
+          this.connectionTimeout = null;
+        }
+
         // 发送心跳
         this.ws.send(JSON.stringify({ type: 'ping' }));
 
@@ -328,7 +340,7 @@ class WebSocketService {
             this.disconnect();
             this.reconnect();
           }
-        }, 60000); // 60秒超时
+        }, 90000); // 🔥 调整为90秒超时，与上面的检查保持一致
       }
     }, 30000); // 30秒心跳
   }
