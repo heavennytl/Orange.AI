@@ -236,7 +236,7 @@ const WorkspacePage: React.FC = () => {
         resolution: formData.resolution,
         camera_movements: cameraMovements.length > 0 ? cameraMovements : undefined,
         prompt_optimizer: formData.prompt_optimizer,
-        first_frame_image: formData.first_frame_image_url
+        first_frame_image_url: formData.first_frame_image_url
       });
       
       console.log('任务创建成功:', response.data);

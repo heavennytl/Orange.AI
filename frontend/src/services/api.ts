@@ -14,8 +14,10 @@ api.interceptors.request.use(
     // 🔥 移除localStorage token逻辑，改为依赖httpOnly cookie
     console.log('🔄 发送请求:', config.method?.toUpperCase(), config.url);
     
-    // 添加通用请求头
-    config.headers['Content-Type'] = 'application/json';
+    // 添加通用请求头（但不覆盖已设置的Content-Type）
+    if (!config.headers['Content-Type']) {
+      config.headers['Content-Type'] = 'application/json';
+    }
     
     return config;
   },

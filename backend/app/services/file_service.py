@@ -395,9 +395,9 @@ class FileService:
             验证结果字典
         """
         try:
-            # 检查文件大小 (限制10MB)
-            if file.size and file.size > 10 * 1024 * 1024:
-                raise FileServiceError("文件大小超过10MB限制")
+            # 检查文件大小 (限制20MB，与MiniMax API要求一致)
+            if file.size and file.size > 20 * 1024 * 1024:
+                raise FileServiceError("文件大小超过20MB限制")
 
             # 读取文件内容
             content = await file.read()

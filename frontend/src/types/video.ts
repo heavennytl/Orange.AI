@@ -44,8 +44,8 @@ export interface VideoTaskCreate {
   resolution?: string;
   camera_movements?: CameraMovement[];
   prompt_optimizer?: boolean;
-  first_frame_image?: string;
-  subject_reference_image?: string;
+  first_frame_image_url?: string;
+  subject_reference_image_url?: string;
 }
 
 export interface VideoTask {

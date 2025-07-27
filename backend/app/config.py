@@ -90,11 +90,11 @@ class Settings:
     )
     ALIYUN_OSS_BUCKET: str = os.getenv(
         "ALIYUN_OSS_BUCKET",
-        "orange-ai",
+        "orangeai1",
     )
     ALIYUN_OSS_ENDPOINT: str = os.getenv(
         "ALIYUN_OSS_ENDPOINT",
-        "oss-cn-hangzhou.aliyuncs.com",
+        "oss-ap-southeast-3.aliyuncs.com",
     )
 
     # 邮件配置
