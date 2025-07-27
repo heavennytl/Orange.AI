@@ -32,15 +32,7 @@
 - [ ] **数据备份策略**
 - [ ] **安全配置加固**
 
-### ⚡ 4. 性能优化与安全加固 (优先级: P1)
-- [ ] **API性能优化**
-- [ ] **数据库查询优化**
-- [ ] **安全配置加固**
-- [ ] **基础负载测试**
 
-### 📚 5. 文档与合规 (优先级: P1)
-- [ ] **用户实用指南文档**
-- [ ] **服务条款与隐私政策** (中英文)
 
 ---
 
@@ -356,200 +348,73 @@ find $BACKUP_DIR -name "*.tar.gz" -mtime +7 -delete
 # 0 2 * * * /root/backup_orangeai.sh
 ```
 
----
 
-## ⚡ 4. 性能优化与安全加固
-
-### 4.1 API性能优化
-
-#### 查询优化
-```python
-# 数据库索引优化
-CREATE INDEX idx_users_email ON users(email);
-CREATE INDEX idx_video_tasks_user_id_created_at ON video_tasks(user_id, created_at DESC);
-CREATE INDEX idx_video_tasks_status ON video_tasks(status);
-```
-
-#### 缓存策略
-```python
-# Redis缓存配置
-REDIS_CONFIG = {
-    'host': 'localhost',
-    'port': 6379,
-    'db': 0,
-    'decode_responses': True,
-    'max_connections': 20,
-}
-
-# 缓存用户信息
-@cache_result(expire=3600)
-def get_user_info(user_id):
-    return user_service.get_user_by_id(user_id)
-```
-
-### 4.2 安全配置加固
-
-#### 系统安全
-```bash
-# 防火墙配置
-ufw allow 22/tcp    # SSH
-ufw allow 80/tcp    # HTTP
-ufw allow 443/tcp   # HTTPS
-ufw --force enable
-
-# 文件权限
-chmod 600 /var/www/OrangeAI/.env
-chown root:root /var/www/OrangeAI/.env
-```
-
-#### 应用安全
-```python
-# 安全中间件配置
-SECURITY_HEADERS = {
-    'X-Frame-Options': 'DENY',
-    'X-Content-Type-Options': 'nosniff',
-    'X-XSS-Protection': '1; mode=block',
-    'Referrer-Policy': 'strict-origin-when-cross-origin'
-}
-```
-
-### 4.3 基础负载测试
-
-#### 简单压力测试
-```bash
-# 使用ab测试工具
-apt install apache2-utils
-
-# 测试API端点
-ab -n 100 -c 10 http://yourdomain.com/api/health
-
-# 测试静态页面
-ab -n 100 -c 10 http://yourdomain.com/
-```
-
----
-
-## 📚 5. 文档与合规
-
-### 5.1 用户实用指南文档
-
-#### 整合文档结构
-```markdown
-# Orange.ai 用户指南
-
-## 1. 快速开始
-- 账户注册与登录
-- 首次生成视频
-
-## 2. 功能使用
-- 视频生成模型选择
-- 运镜功能使用
-- 文件上传要求
-
-## 3. 订阅与计费
-- 套餐对比说明
-- 积分系统说明
-- 支付方式
-
-## 4. 账户管理
-- 个人信息设置
-- 语言切换
-- 密码重置
-
-## 5. 常见问题
-- 生成失败处理
-- 积分相关问题
-- 技术支持联系
-```
-
-### 5.2 服务条款与隐私政策
-
-#### 文档要求
-```
-法律文档清单:
-□ 服务条款 (中文版)
-□ 服务条款 (英文版)
-□ 隐私政策 (中文版)
-□ 隐私政策 (英文版)
-```
 
 ---
 
 ## 🎯 关键里程碑
 
-### Week 1: 基础设施与核心测试
-- **Day 1-2**: 域名配置、SSL证书、PayPal生产环境
-- **Day 3-4**: 生产环境配置调整、安全加固
-- **Day 5-7**: 核心功能测试、性能优化
+### Week 1: 基础设施与核心测试 ✅ 已完成
+- **Day 1-2**: 域名配置、SSL证书、PayPal生产环境 ✅
+- **Day 3-4**: 生产环境配置调整、安全加固 ✅
+- **Day 5-7**: 核心功能测试 ✅
 
-### Week 2: 文档与上线
-- **Day 8-10**: 用户指南编写、法律文档准备
-- **Day 11-12**: 最终测试验证
-- **Day 13-14**: 正式上线与监控
+### 📋 Stage 3 完成状态
+**已完成项目**:
+- ✅ 域名 orangeai.me 配置完成
+- ✅ SSL证书配置和自动续期
+- ✅ PayPal生产环境对接完成
+- ✅ 生产环境配置调整
+- ✅ 安全配置加固
+- ✅ 核心功能测试验证
 
----
-
-## ✅ 验收标准
-
-### 功能验收
-- [ ] 文生视频和图生视频功能正常
-- [ ] PayPal生产环境支付流程无误
-- [ ] 积分系统计算准确
-- [ ] 用户认证安全可靠
-- [ ] 国际化功能完整
-
-### 性能验收
-- [ ] API响应时间 < 1秒
-- [ ] 页面加载时间 < 3秒
-- [ ] 支持20+并发用户
-- [ ] 系统可用性 > 99%
-
-### 安全验收
-- [ ] HTTPS配置正确
-- [ ] 安全头配置完整
-- [ ] 敏感信息保护
-- [ ] 访问控制有效
+**转入下一阶段**:
+- 🔄 性能优化 → Stage 4
+- 🔄 用户指南编写 → Stage 4
+- 🔄 法律文档准备 → Stage 4
+- 🔄 最终测试验证 → Stage 4
+- 🔄 正式上线与监控 → Stage 4
 
 ---
 
-## 🚀 上线前最终检查清单
+## ✅ Stage 3 验收标准 (已完成)
 
-### 技术检查
-- [ ] 备份数据库和文件
-- [ ] 环境变量生产化
-- [ ] 域名和SSL配置
-- [ ] 所有服务正常运行
-- [ ] 监控告警配置
+### 功能验收 ✅
+- ✅ 文生视频和图生视频功能正常
+- ✅ PayPal生产环境支付流程无误
+- ✅ 积分系统计算准确
+- ✅ 用户认证安全可靠
+- ✅ 国际化功能完整
 
-### 业务检查
-- [ ] PayPal生产环境测试
-- [ ] 核心功能验证
-- [ ] 用户指南完成
-- [ ] 法律文档发布
-- [ ] 客服支持准备
+### 基础设施验收 ✅
+- ✅ HTTPS配置正确
+- ✅ 安全头配置完整
+- ✅ 敏感信息保护
+- ✅ 访问控制有效
+- ✅ 域名和SSL配置完成
+- ✅ 生产环境服务正常运行
+
+### 待转入下一阶段
+- 🔄 性能优化和监控配置
+- 🔄 用户文档和法律文档
+- 🔄 最终上线准备
 
 ---
 
-## 📞 技术支持
+## 🎉 Stage 3 总结
 
-### 紧急联系
-- 系统问题：立即检查服务状态
-- 支付问题：联系PayPal技术支持
-- 安全问题：立即隔离并排查
+### 主要成果
+- ✅ **生产环境基础设施完成**: 域名、SSL、服务器配置
+- ✅ **PayPal生产环境对接**: 支付流程完整可用
+- ✅ **核心功能验证**: 视频生成、用户认证、积分系统
+- ✅ **安全配置加固**: HTTPS、安全头、访问控制
 
-### 常用命令
-```bash
-# 检查服务状态
-systemctl status orangeai-backend
-systemctl status orangeai-frontend
-
-# 查看日志
-journalctl -u orangeai-backend -f
-tail -f /var/log/orangeai/backend.log
-
-# 重启服务
-systemctl restart orangeai-backend
-systemctl restart nginx
-```
+### 下一步计划
+转入 **Stage 4: 性能优化与正式上线阶段**，重点完成:
+- 🔄 系统性能优化
+- 🔄 用户文档编写
+- 🔄 法律文档准备
+- 🔄 最终测试验证
+- 🔄 正式上线与监控
 
 ---
