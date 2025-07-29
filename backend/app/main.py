@@ -52,5 +52,51 @@ def root():
 
 
 @app.get("/health")
-def health_check():
-    return {"status": "healthy"}
+async def health_check():
+    """系统健康检查端点 - 用于阿里云监控"""
+    from datetime import datetime
+    from app.database import SessionLocal
+    from app.utils.cache import redis_client
+
+    health_status = {
+        "status": "healthy",
+        "timestamp": datetime.utcnow().isoformat(),
+        "services": {},
+        "version": "1.0.0"
+    }
+
+    try:
+        # 检查数据库连接
+        try:
+            db = SessionLocal()
+            db.execute("SELECT 1")
+            db.close()
+            health_status["services"]["database"] = "ok"
+        except Exception as e:
+            health_status["services"]["database"] = f"error: {str(e)}"
+            health_status["status"] = "unhealthy"
+
+        # 检查Redis连接
+        try:
+            redis_client.ping()
+            health_status["services"]["redis"] = "ok"
+        except Exception as e:
+            health_status["services"]["redis"] = f"error: {str(e)}"
+            health_status["status"] = "unhealthy"
+
+        # 检查MiniMax API连接（可选，避免频繁调用）
+        # 这里只检查配置是否存在
+        from app.config import settings
+        if settings.MINIMAX_API_KEY:
+            health_status["services"]["minimax_config"] = "ok"
+        else:
+            health_status["services"]["minimax_config"] = "missing_config"
+
+        return health_status
+
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "timestamp": datetime.utcnow().isoformat(),
+            "error": str(e)
+        }
