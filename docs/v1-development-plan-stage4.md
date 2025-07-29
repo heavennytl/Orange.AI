@@ -150,7 +150,8 @@ async def health_check():
 #### 文件位置
 ```
 /var/www/OrangeAI/legal/
-├── privacy-policy.md (已存在)
+├── privacy-policy-zh.md (已完成) ✅
+├── privacy-policy-en.md (已完成) ✅
 ├── terms-of-service-zh.md (待创建)
 ├── terms-of-service-en.md (待创建)
 ├── user-agreement-zh.md (待创建)
@@ -447,7 +448,7 @@ find $BACKUP_DIR -name "*.sql" -mtime +7 -delete
 - [ ] 中英文服务条款完成
 - [ ] 中英文用户协议完成
 - [ ] API文档整理完整
-- [ ] 隐私政策已存在 ✅
+- [x] 隐私政策已完成 ✅
 
 ### 监控验收
 - [ ] 阿里云监控告警配置完成

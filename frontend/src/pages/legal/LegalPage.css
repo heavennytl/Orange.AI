@@ -1,0 +1,236 @@
+.legal-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+  padding: 20px;
+}
+
+.legal-content {
+  color: #e0e0e0;
+  line-height: 1.8;
+}
+
+.legal-content h1 {
+  color: #FF8C00 !important;
+  font-size: 2.5rem !important;
+  font-weight: 700 !important;
+  margin-bottom: 2rem !important;
+  text-align: center !important;
+}
+
+.legal-content h2 {
+  color: #FF8C00 !important;
+  font-size: 1.8rem !important;
+  font-weight: 600 !important;
+  margin-top: 2.5rem !important;
+  margin-bottom: 1.5rem !important;
+  border-bottom: 2px solid #FF8C00;
+  padding-bottom: 0.5rem;
+}
+
+.legal-content h3 {
+  color: #FFA500 !important;
+  font-size: 1.4rem !important;
+  font-weight: 600 !important;
+  margin-top: 2rem !important;
+  margin-bottom: 1rem !important;
+}
+
+.legal-content h4 {
+  color: #FFB84D !important;
+  font-size: 1.2rem !important;
+  font-weight: 500 !important;
+  margin-top: 1.5rem !important;
+  margin-bottom: 0.8rem !important;
+}
+
+.legal-content p {
+  color: #e0e0e0 !important;
+  font-size: 1rem !important;
+  margin-bottom: 1rem !important;
+  text-align: justify;
+}
+
+.legal-content ul {
+  margin-bottom: 1.5rem;
+  padding-left: 1.5rem;
+}
+
+.legal-content li {
+  color: #e0e0e0;
+  font-size: 1rem;
+  margin-bottom: 0.5rem;
+  line-height: 1.6;
+}
+
+.legal-content li strong {
+  color: #FF8C00;
+  font-weight: 600;
+}
+
+.legal-section {
+  margin-bottom: 2.5rem;
+  padding: 1.5rem;
+  background: rgba(255, 140, 0, 0.02);
+  border-radius: 8px;
+  border-left: 4px solid #FF8C00;
+}
+
+.legal-section:hover {
+  background: rgba(255, 140, 0, 0.05);
+  transition: background 0.3s ease;
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .legal-page {
+    padding: 10px;
+  }
+  
+  .legal-content h1 {
+    font-size: 2rem !important;
+  }
+  
+  .legal-content h2 {
+    font-size: 1.5rem !important;
+  }
+  
+  .legal-content h3 {
+    font-size: 1.3rem !important;
+  }
+  
+  .legal-content h4 {
+    font-size: 1.1rem !important;
+  }
+  
+  .legal-section {
+    padding: 1rem;
+    margin-bottom: 2rem;
+  }
+  
+  .legal-content ul {
+    padding-left: 1rem;
+  }
+}
+
+/* 滚动条样式 */
+.legal-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.legal-content::-webkit-scrollbar-track {
+  background: #2a2a2a;
+  border-radius: 4px;
+}
+
+.legal-content::-webkit-scrollbar-thumb {
+  background: #FF8C00;
+  border-radius: 4px;
+}
+
+.legal-content::-webkit-scrollbar-thumb:hover {
+  background: #FFA500;
+}
+
+/* 链接样式 */
+.legal-content a {
+  color: #FF8C00 !important;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: border-bottom 0.3s ease;
+}
+
+.legal-content a:hover {
+  border-bottom: 1px solid #FF8C00;
+}
+
+/* 代码块样式 */
+.legal-content code {
+  background: #2a2a2a;
+  color: #FF8C00;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+}
+
+/* 引用块样式 */
+.legal-content blockquote {
+  background: #2a2a2a;
+  border-left: 4px solid #FF8C00;
+  padding: 1rem;
+  margin: 1rem 0;
+  border-radius: 4px;
+}
+
+.legal-content blockquote p {
+  margin: 0;
+  font-style: italic;
+}
+
+/* 表格样式 */
+.legal-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  background: #2a2a2a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.legal-content th,
+.legal-content td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #444;
+}
+
+.legal-content th {
+  background: #FF8C00;
+  color: #000;
+  font-weight: 600;
+}
+
+.legal-content tr:hover {
+  background: rgba(255, 140, 0, 0.1);
+}
+
+/* 高亮框样式 */
+.legal-highlight {
+  background: rgba(255, 140, 0, 0.1);
+  border: 1px solid #FF8C00;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.legal-highlight h4 {
+  margin-top: 0 !important;
+  color: #FF8C00 !important;
+}
+
+/* 警告框样式 */
+.legal-warning {
+  background: rgba(255, 193, 7, 0.1);
+  border: 1px solid #ffc107;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.legal-warning h4 {
+  margin-top: 0 !important;
+  color: #ffc107 !important;
+}
+
+/* 错误框样式 */
+.legal-error {
+  background: rgba(220, 53, 69, 0.1);
+  border: 1px solid #dc3545;
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 1rem 0;
+}
+
+.legal-error h4 {
+  margin-top: 0 !important;
+  color: #dc3545 !important;
+}

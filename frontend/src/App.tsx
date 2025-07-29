@@ -17,6 +17,9 @@ import ProfilePage from './pages/profile/ProfilePage';
 import PaymentPage from './pages/subscription/PaymentPage';
 import PaymentSuccessPage from './pages/subscription/PaymentSuccessPage';
 import PaymentCancelPage from './pages/subscription/PaymentCancelPage';
+import PrivacyPolicyPage from './pages/legal/PrivacyPolicyPage';
+import TermsOfServicePage from './pages/legal/TermsOfServicePage';
+import ContactPage from './pages/legal/ContactPage';
 import './App.css';
 
 // Orange.ai 主题配置
@@ -138,6 +141,10 @@ function App() {
             <Route path="/payment" element={<PaymentPage />} />
             <Route path="/payment/success" element={<PaymentSuccessPage />} />
             <Route path="/payment/cancel" element={<PaymentCancelPage />} />
+            {/* 🔥 法律文档页面路由 */}
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsOfServicePage />} />
+            <Route path="/contact" element={<ContactPage />} />
             {/* 兼容旧的订阅路由，重定向到profile页面的subscription tab */}
             <Route path="/subscription" element={<Navigate to="/profile#subscription" replace />} />
             <Route path="/profile/subscription" element={<Navigate to="/profile#subscription" replace />} />
