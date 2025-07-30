@@ -14,7 +14,7 @@
 ### ⚡ 1. 系统性能评估与优化 (优先级: P1)
 - [ ] **当前性能基准测试**
 - [ ] **数据库查询分析** (按需优化)
-- [x] **阿里云监控配置** (免费版) ✅
+- [x] **宝塔监控配置** (免费版) ✅
 
 ### 📚 2. 文档完善 (优先级: P0)
 - [ ] **服务条款编写** (中英文)
@@ -28,7 +28,7 @@
 
 ### 🌐 4. 正式上线准备 (优先级: P0)
 - [ ] **生产环境最终检查**
-- [ ] **阿里云监控告警配置**
+- [ ] **宝塔监控告警配置**
 - [ ] **备份恢复验证**
 
 ---
@@ -152,10 +152,10 @@ async def health_check():
 /var/www/OrangeAI/legal/
 ├── privacy-policy-zh.md (已完成) ✅
 ├── privacy-policy-en.md (已完成) ✅
-├── terms-of-service-zh.md (待创建)
-├── terms-of-service-en.md (待创建)
-├── user-agreement-zh.md (待创建)
-└── user-agreement-en.md (待创建)
+├── terms-of-service-zh.md (已完成) ✅
+├── terms-of-service-en.md (已完成) ✅
+├── user-agreement-zh.md (已完成) ✅
+└── user-agreement-en.md (已完成) ✅
 ```
 
 ### 2.2 用户协议编写
@@ -178,12 +178,14 @@ async def health_check():
 #### API文档位置建议
 ```
 /var/www/OrangeAI/docs/api/
-├── README.md (API概览)
-├── authentication.md (认证说明)
-├── video-generation.md (视频生成API)
-├── user-management.md (用户管理API)
-├── payment.md (支付相关API)
-└── error-codes.md (错误码说明)
+├── README.md (API概览) ✅
+├── authentication.md (认证说明) ✅
+├── video-generation.md (视频生成API) ✅
+├── user-management.md (用户管理API) ✅
+├── subscriptions.md (订阅管理API) ✅
+├── payments.md (支付相关API) ✅
+├── websocket.md (WebSocket API) ✅
+└── error-codes.md (错误码说明) ✅
 ```
 
 ---
@@ -432,7 +434,7 @@ find $BACKUP_DIR -name "*.sql" -mtime +7 -delete
 
 ### Week 1: 法律文档与监控设计
 - **Day 1-2**: 服务条款和用户协议编写 (中英文)
-- **Day 3-4**: 阿里云监控配置
+- **Day 3-4**: 宝塔监控配置
 - **Day 5-7**: 基础性能测试和安全检查
 
 ### Week 2: 访问统计系统开发与完整产品正式上线
@@ -445,9 +447,9 @@ find $BACKUP_DIR -name "*.sql" -mtime +7 -delete
 ## ✅ 验收标准
 
 ### 文档验收
-- [ ] 中英文服务条款完成
-- [ ] 中英文用户协议完成
-- [ ] API文档整理完整
+- [x] 中英文服务条款完成 ✅
+- [x] 中英文用户协议完成 ✅
+- [x] API文档整理完整 ✅
 - [x] 隐私政策已完成 ✅
 
 ### 监控验收
