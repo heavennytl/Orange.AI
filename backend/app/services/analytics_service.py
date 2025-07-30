@@ -45,17 +45,22 @@ class AnalyticsService:
             # 转换页面统计数据
             page_ranking = []
             if page_stats:
-                for path, count in page_stats.items():
-                    path_str = (
-                        path.decode() if isinstance(path, bytes) else path
-                    )
-                    count_int = int(
-                        count.decode() if isinstance(count, bytes) else count
-                    )
-                    page_ranking.append({
-                        "path": path_str,
-                        "count": count_int
-                    })
+                try:
+                    for path, count in page_stats.items():  # type: ignore
+                        path_str = (
+                            path.decode() if isinstance(path, bytes) else path
+                        )
+                        count_int = int(
+                            count.decode() if isinstance(count, bytes)
+                            else count
+                        )
+                        page_ranking.append({
+                            "path": path_str,
+                            "count": count_int
+                        })
+                except (AttributeError, TypeError):
+                    # 如果page_stats不是字典或无法迭代，跳过
+                    pass
                 # 按访问量排序
                 page_ranking.sort(key=lambda x: x["count"], reverse=True)
 
@@ -160,14 +165,19 @@ class AnalyticsService:
             recent_data = redis_client.lrange(recent_key, 0, limit - 1)
 
             visits = []
-            for data in recent_data:
+            if recent_data:
                 try:
-                    if isinstance(data, bytes):
-                        data = data.decode()
-                    visit = json.loads(data)
-                    visits.append(visit)
-                except json.JSONDecodeError:
-                    continue
+                    for data in recent_data:  # type: ignore
+                        try:
+                            if isinstance(data, bytes):
+                                data = data.decode()
+                            visit = json.loads(data)
+                            visits.append(visit)
+                        except json.JSONDecodeError:
+                            continue
+                except (TypeError, AttributeError):
+                    # 如果recent_data不可迭代，跳过
+                    pass
 
             return visits
         except Exception as e:

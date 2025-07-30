@@ -28,10 +28,18 @@ class AnalyticsMiddleware(BaseHTTPMiddleware):
             "/openapi.json",
             "/favicon.ico",
             "/static/",
+            # API接口路径（只统计页面访问，不统计API调用）
+            "/api/",  # 排除所有API接口
             # 统计系统相关路径（避免自我统计）
-            "/api/v1/analytics/",  # 排除统计API本身
             "/admin/",  # 排除所有管理后台页面
-            # 注意：/admin/ 已经包含了 /admin/dashboard/ 等子路径
+            # 常见的恶意扫描路径
+            "/vendor/",  # PHP vendor目录扫描
+            "/wp-",      # WordPress相关扫描
+            "/.env",     # 环境文件扫描
+            "/config/",  # 配置文件扫描
+            "/.git/",    # Git目录扫描
+            "/admin.php",  # 常见后台扫描
+            "/phpmyadmin/",  # 数据库管理工具扫描
         ]
 
     async def dispatch(
@@ -88,9 +96,34 @@ class AnalyticsMiddleware(BaseHTTPMiddleware):
 
     def _should_exclude_path(self, path: str) -> bool:
         """检查路径是否应该被排除"""
+        # 基本排除路径检查
         for exclude_path in self.exclude_paths:
             if path.startswith(exclude_path):
                 return True
+
+        # 恶意扫描模式检测
+        suspicious_patterns = [
+            ".php",  # PHP文件扫描
+            ".asp",  # ASP文件扫描
+            ".jsp",  # JSP文件扫描
+            "eval-stdin",  # 代码执行漏洞扫描
+            "shell",  # Shell相关扫描
+            "cmd",   # 命令执行扫描
+            "sql",   # SQL注入扫描
+            "xss",   # XSS扫描
+            "..%2f",  # 目录遍历扫描
+            "../",    # 目录遍历扫描
+            "%00",    # 空字节注入
+            "union+select",  # SQL注入
+            "<script",  # XSS攻击
+        ]
+
+        path_lower = path.lower()
+        for pattern in suspicious_patterns:
+            if pattern in path_lower:
+                logger.warning(f"检测到可疑访问路径: {path}")
+                return True
+
         return False
 
     async def _record_analytics(

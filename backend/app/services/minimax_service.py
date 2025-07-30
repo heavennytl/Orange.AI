@@ -339,13 +339,17 @@ class MiniMaxService:
                     error_msg = base_resp.get(
                         "status_msg", "未知错误：无法获取任务ID"
                     )
-                    error_code = base_resp.get("status_code", response.status_code)
+                    error_code = base_resp.get(
+                        "status_code", response.status_code
+                    )
 
                     logger.error(f"任务创建失败 - 响应中无task_id: {data}")
                     logger.error(f"错误码: {error_code}, 错误信息: {error_msg}")
 
                     # 使用完整的错误处理
-                    full_error_msg = self._handle_api_error(response.status_code, data)
+                    full_error_msg = self._handle_api_error(
+                        response.status_code, data
+                    )
                     raise MiniMaxError(full_error_msg, response.status_code)
 
         except httpx.HTTPStatusError as e:
@@ -370,10 +374,11 @@ class MiniMaxService:
 
             # 尝试从异常中提取状态码
             status_code = None
-            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
-                status_code = e.response.status_code
+            if (hasattr(e, 'response') and
+                    hasattr(e.response, 'status_code')):  # type: ignore
+                status_code = e.response.status_code  # type: ignore
             elif hasattr(e, 'status_code'):
-                status_code = e.status_code
+                status_code = e.status_code  # type: ignore
 
             raise MiniMaxError(error_msg, status_code)
 
@@ -474,13 +479,17 @@ class MiniMaxService:
                     error_msg = base_resp.get(
                         "status_msg", "未知错误：无法获取任务ID"
                     )
-                    error_code = base_resp.get("status_code", response.status_code)
+                    error_code = base_resp.get(
+                        "status_code", response.status_code
+                    )
 
                     logger.error(f"任务创建失败 - 响应中无task_id: {data}")
                     logger.error(f"错误码: {error_code}, 错误信息: {error_msg}")
 
                     # 使用完整的错误处理
-                    full_error_msg = self._handle_api_error(response.status_code, data)
+                    full_error_msg = self._handle_api_error(
+                        response.status_code, data
+                    )
                     raise MiniMaxError(full_error_msg, response.status_code)
 
         except httpx.HTTPStatusError as e:
@@ -505,10 +514,11 @@ class MiniMaxService:
 
             # 尝试从异常中提取状态码
             status_code = None
-            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
-                status_code = e.response.status_code
+            if (hasattr(e, 'response') and
+                    hasattr(e.response, 'status_code')):  # type: ignore
+                status_code = e.response.status_code  # type: ignore
             elif hasattr(e, 'status_code'):
-                status_code = e.status_code
+                status_code = e.status_code  # type: ignore
 
             raise MiniMaxError(error_msg, status_code)
 
@@ -598,10 +608,11 @@ class MiniMaxService:
 
             # 尝试从异常中提取状态码
             status_code = None
-            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
-                status_code = e.response.status_code
+            if (hasattr(e, 'response') and
+                    hasattr(e.response, 'status_code')):  # type: ignore
+                status_code = e.response.status_code  # type: ignore
             elif hasattr(e, 'status_code'):
-                status_code = e.status_code
+                status_code = e.status_code  # type: ignore
 
             raise MiniMaxError(error_msg, status_code)
 
@@ -690,10 +701,11 @@ class MiniMaxService:
 
             # 尝试从异常中提取状态码
             status_code = None
-            if hasattr(e, 'response') and hasattr(e.response, 'status_code'):
-                status_code = e.response.status_code
+            if (hasattr(e, 'response') and
+                    hasattr(e.response, 'status_code')):  # type: ignore
+                status_code = e.response.status_code  # type: ignore
             elif hasattr(e, 'status_code'):
-                status_code = e.status_code
+                status_code = e.status_code  # type: ignore
 
             raise MiniMaxError(error_msg, status_code)
 

@@ -139,5 +139,10 @@ class Settings:
         os.getenv("ANALYTICS_DATA_RETENTION_DAYS", "90")
     )
 
+    # 页面访问统计配置
+    PAGE_ANALYTICS_RETENTION_DAYS: int = int(
+        os.getenv("PAGE_ANALYTICS_RETENTION_DAYS", "30")
+    )
+
 
 settings = Settings()

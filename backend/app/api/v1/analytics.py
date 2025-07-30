@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.services.analytics_service import AnalyticsService
+from app.services.page_analytics_service import PageAnalyticsService
 from app.services.analytics_auth_service import AnalyticsAuthService
 from app.utils.logger import get_logger
 
@@ -246,7 +247,80 @@ async def cleanup_old_data(
     """手动清理过期数据"""
     try:
         await AnalyticsService.cleanup_old_data()
+        await PageAnalyticsService.cleanup_old_page_data()
         return {"success": True, "message": "数据清理完成"}
     except Exception as e:
         logger.error(f"数据清理失败: {e}")
         raise HTTPException(status_code=500, detail="数据清理失败")
+
+
+# 页面访问统计API端点
+@router.get("/analytics/pages/overview", response_model=StatsResponse)
+async def get_page_overview(
+    current_user: Dict[str, Any] = Depends(verify_admin_auth)
+):
+    """获取页面访问概览数据"""
+    try:
+        data = await PageAnalyticsService.get_page_overview_stats()
+        return StatsResponse(success=True, data=data)
+    except Exception as e:
+        logger.error(f"获取页面概览数据失败: {e}")
+        raise HTTPException(status_code=500, detail="获取数据失败")
+
+
+@router.get("/analytics/pages/daily", response_model=StatsResponse)
+async def get_page_daily_stats(
+    date: Optional[str] = None,
+    current_user: Dict[str, Any] = Depends(verify_admin_auth)
+):
+    """获取指定日期的页面访问统计数据"""
+    try:
+        # 验证日期格式
+        if date:
+            try:
+                datetime.strptime(date, "%Y-%m-%d")
+            except ValueError:
+                raise HTTPException(
+                    status_code=400,
+                    detail="日期格式错误，请使用YYYY-MM-DD格式"
+                )
+
+        data = await PageAnalyticsService.get_page_daily_stats(date)
+        return StatsResponse(success=True, data=data)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取页面日统计数据失败: {e}")
+        raise HTTPException(status_code=500, detail="获取数据失败")
+
+
+@router.get("/analytics/pages/weekly", response_model=StatsResponse)
+async def get_page_weekly_stats(
+    current_user: Dict[str, Any] = Depends(verify_admin_auth)
+):
+    """获取最近7天的页面访问统计数据"""
+    try:
+        data = await PageAnalyticsService.get_page_weekly_stats()
+        return StatsResponse(success=True, data=data)
+    except Exception as e:
+        logger.error(f"获取页面周统计数据失败: {e}")
+        raise HTTPException(status_code=500, detail="获取数据失败")
+
+
+@router.get("/analytics/pages/recent", response_model=StatsResponse)
+async def get_recent_page_visits(
+    limit: int = 50,
+    current_user: Dict[str, Any] = Depends(verify_admin_auth)
+):
+    """获取最近的页面访问记录"""
+    try:
+        if limit < 1 or limit > 200:
+            raise HTTPException(status_code=400, detail="limit参数必须在1-200之间")
+
+        data = await PageAnalyticsService.get_recent_page_visits(limit)
+        return StatsResponse(success=True, data={"visits": data})
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取最近页面访问记录失败: {e}")
+        raise HTTPException(status_code=500, detail="获取数据失败")
