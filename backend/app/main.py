@@ -1,11 +1,20 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, payments, subscriptions, users, videos, websocket
+from app.api.v1 import (
+    auth,
+    payments,
+    subscriptions,
+    users,
+    videos,
+    websocket,
+    analytics
+)
 from app.config import settings
 from app.database import create_tables
 from app.utils.logger import get_logger
 from app.middleware.security import setup_security_middleware
+from app.middleware.analytics import setup_analytics_middleware
 
 # 初始化日志
 logger = get_logger(__name__)
@@ -26,6 +35,9 @@ def startup_event():
 # 安全中间件配置
 setup_security_middleware(app)
 
+# 访问统计中间件配置
+setup_analytics_middleware(app)
+
 # CORS中间件
 app.add_middleware(
     CORSMiddleware,
@@ -44,6 +56,7 @@ app.include_router(
 app.include_router(videos.router, prefix="/api/v1/videos", tags=["视频"])
 app.include_router(payments.router, prefix="/api/v1/payments", tags=["支付"])
 app.include_router(websocket.router, prefix="/api/v1", tags=["WebSocket"])
+app.include_router(analytics.router, prefix="/api/v1", tags=["访问统计"])
 
 
 @app.get("/")
@@ -68,8 +81,9 @@ async def health_check():
     try:
         # 检查数据库连接
         try:
+            from sqlalchemy import text
             db = SessionLocal()
-            db.execute("SELECT 1")
+            db.execute(text("SELECT 1"))
             db.close()
             health_status["services"]["database"] = "ok"
         except Exception as e:
@@ -78,8 +92,13 @@ async def health_check():
 
         # 检查Redis连接
         try:
-            redis_client.ping()
-            health_status["services"]["redis"] = "ok"
+            if redis_client:
+                redis_client.ping()
+                health_status["services"]["redis"] = "ok"
+            else:
+                health_status["services"]["redis"] = (
+                    "error: Redis client not initialized"
+                )
         except Exception as e:
             health_status["services"]["redis"] = f"error: {str(e)}"
             health_status["status"] = "unhealthy"

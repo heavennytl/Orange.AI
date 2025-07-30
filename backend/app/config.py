@@ -125,5 +125,19 @@ class Settings:
         "orangeai.me,www.orangeai.me,47.250.188.111,localhost,127.0.0.1"
     ).split(",")
 
+    # 访问统计系统配置
+    ANALYTICS_ADMIN_USERNAME: str = os.getenv(
+        "ANALYTICS_ADMIN_USERNAME", "admin"
+    )
+    ANALYTICS_ADMIN_PASSWORD: str = os.getenv(
+        "ANALYTICS_ADMIN_PASSWORD", "admin123"
+    )
+    ANALYTICS_SESSION_EXPIRE_HOURS: int = int(
+        os.getenv("ANALYTICS_SESSION_EXPIRE_HOURS", "24")
+    )
+    ANALYTICS_DATA_RETENTION_DAYS: int = int(
+        os.getenv("ANALYTICS_DATA_RETENTION_DAYS", "90")
+    )
+
 
 settings = Settings()
