@@ -21,12 +21,17 @@ class AnalyticsMiddleware(BaseHTTPMiddleware):
         super().__init__(app)
         # 排除不需要统计的路径
         self.exclude_paths = exclude_paths or [
+            # 系统相关路径
             "/health",
             "/docs",
+            "/redoc",
             "/openapi.json",
             "/favicon.ico",
             "/static/",
+            # 统计系统相关路径（避免自我统计）
             "/api/v1/analytics/",  # 排除统计API本身
+            "/admin/",  # 排除所有管理后台页面
+            # 注意：/admin/ 已经包含了 /admin/dashboard/ 等子路径
         ]
 
     async def dispatch(
