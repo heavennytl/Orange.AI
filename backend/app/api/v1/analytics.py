@@ -2,9 +2,9 @@
 访问统计API接口
 提供访问统计数据的查询接口
 """
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, HTTPException, Depends, Cookie, Form
+from fastapi import APIRouter, HTTPException, Depends, Cookie
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -40,11 +40,11 @@ async def verify_admin_auth(analytics_session: Optional[str] = Cookie(None)):
     """验证管理员认证状态"""
     if not analytics_session:
         raise HTTPException(status_code=401, detail="未登录")
-    
+
     user_info = await AnalyticsAuthService.verify_session(analytics_session)
     if not user_info:
         raise HTTPException(status_code=401, detail="会话已过期，请重新登录")
-    
+
     return user_info
 
 
@@ -53,10 +53,10 @@ async def admin_login(request: LoginRequest):
     """管理员登录"""
     try:
         session_token = await AnalyticsAuthService.authenticate(
-            request.username, 
+            request.username,
             request.password
         )
-        
+
         if session_token:
             response = JSONResponse(
                 content={
@@ -77,7 +77,7 @@ async def admin_login(request: LoginRequest):
             return response
         else:
             raise HTTPException(status_code=401, detail="用户名或密码错误")
-            
+
     except HTTPException:
         raise
     except Exception as e:
@@ -94,13 +94,13 @@ async def admin_logout(
     try:
         if analytics_session:
             await AnalyticsAuthService.logout(analytics_session)
-        
+
         response = JSONResponse(
             content={"success": True, "message": "注销成功"}
         )
         response.delete_cookie("analytics_session")
         return response
-        
+
     except Exception as e:
         logger.error(f"管理员注销失败: {e}")
         raise HTTPException(status_code=500, detail="注销失败")
@@ -131,8 +131,11 @@ async def get_daily_stats(
             try:
                 datetime.strptime(date, "%Y-%m-%d")
             except ValueError:
-                raise HTTPException(status_code=400, detail="日期格式错误，请使用YYYY-MM-DD格式")
-        
+                raise HTTPException(
+                    status_code=400,
+                    detail="日期格式错误，请使用YYYY-MM-DD格式"
+                )
+
         data = await AnalyticsService.get_daily_stats(date)
         return StatsResponse(success=True, data=data)
     except HTTPException:
@@ -154,8 +157,11 @@ async def get_hourly_stats(
             try:
                 datetime.strptime(date, "%Y-%m-%d")
             except ValueError:
-                raise HTTPException(status_code=400, detail="日期格式错误，请使用YYYY-MM-DD格式")
-        
+                raise HTTPException(
+                    status_code=400,
+                    detail="日期格式错误，请使用YYYY-MM-DD格式"
+                )
+
         data = await AnalyticsService.get_hourly_stats(date)
         return StatsResponse(success=True, data=data)
     except HTTPException:
@@ -187,7 +193,7 @@ async def get_recent_visits(
     try:
         if limit < 1 or limit > 200:
             raise HTTPException(status_code=400, detail="limit参数必须在1-200之间")
-        
+
         data = await AnalyticsService.get_recent_visits(limit)
         return StatsResponse(success=True, data={"visits": data})
     except HTTPException:
@@ -204,26 +210,29 @@ async def get_analytics_status(
     """获取统计系统状态"""
     try:
         from app.utils.cache import redis_client
-        
+
         # 检查Redis连接
         redis_status = "ok"
         try:
-            await redis_client.ping()
+            if redis_client:
+                redis_client.ping()
+            else:
+                redis_status = "disconnected"
         except Exception:
             redis_status = "error"
-        
+
         # 获取活跃会话数
         active_sessions = await AnalyticsAuthService.get_active_sessions()
-        
+
         status_data = {
             "system_status": "running",
             "redis_status": redis_status,
             "active_admin_sessions": active_sessions,
             "current_user": current_user["username"],
             "last_activity": current_user["last_activity"],
-            "server_time": datetime.utcnow().isoformat()
+            "server_time": datetime.now(timezone.utc).isoformat()
         }
-        
+
         return StatsResponse(success=True, data=status_data)
     except Exception as e:
         logger.error(f"获取系统状态失败: {e}")
