@@ -50,33 +50,29 @@ awk '{print $1}' /var/www/OrangeAI/logs/nginx_access.log | sort | uniq -c | sort
 grep "2024-07-17 22:" /var/www/OrangeAI/logs/app.log
 ```
 
-### 系统监控脚本
+### 宝塔面板监控
 
-#### 监控脚本使用
+#### 监控功能
+- **实时监控**：CPU、内存、磁盘、网络使用率
+- **服务状态**：Nginx、PostgreSQL、Redis服务监控
+- **进程监控**：查看所有运行进程和资源占用
+- **网站监控**：域名可用性和响应时间监控
+- **告警通知**：邮件、微信、钉钉多种通知方式
+
+#### 访问监控面板
 ```bash
-# 执行完整系统监控检查
-./scripts/monitor.sh monitor
+# 查看宝塔面板地址和登录信息
+bt default
 
-# 生成监控报告
-./scripts/monitor.sh report
-
-# 清理旧日志文件
-./scripts/monitor.sh cleanup
+# 重置面板密码
+bt 5
 ```
 
-#### 监控内容
-- **服务状态**：后端API、前端服务、Nginx、PostgreSQL、Redis
-- **端口监听**：8000(API)、3000(前端)、80(HTTP)、443(HTTPS)
-- **系统资源**：CPU使用率、内存使用率、磁盘空间
-- **数据库连接**：PostgreSQL连接状态
-- **缓存服务**：Redis连接状态
-- **SSL证书**：证书有效期检查
-- **API健康**：健康检查端点状态
-
-#### 监控报告位置
-```bash
-# 查看最新监控报告
-ls -la /var/www/OrangeAI/logs/monitor_report_*.txt
+#### 监控数据查看
+- **系统状态**：实时CPU、内存、磁盘使用情况
+- **历史数据**：资源使用趋势图表
+- **服务管理**：一键启停各种服务
+- **日志查看**：集成的日志查看功能
 
 # 查看最新报告内容
 cat /var/www/OrangeAI/logs/monitor_report_$(date +%Y%m%d)*.txt

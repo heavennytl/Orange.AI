@@ -53,7 +53,7 @@ def root():
 
 @app.get("/health")
 async def health_check():
-    """系统健康检查端点 - 用于阿里云监控"""
+    """系统健康检查端点 - 用于宝塔面板监控"""
     from datetime import datetime
     from app.database import SessionLocal
     from app.utils.cache import redis_client
