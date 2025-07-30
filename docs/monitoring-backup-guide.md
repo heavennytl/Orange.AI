@@ -80,11 +80,24 @@ cat /var/www/OrangeAI/logs/monitor_report_$(date +%Y%m%d)*.txt
 
 ### 日志轮转配置
 
-日志自动轮转配置位于 `/etc/logrotate.d/orangeai`：
+日志自动轮转配置位于 `/etc/logrotate.d/orangeai`，采用统一的日志管理策略：
+
+#### 日志保留策略
+- **应用日志**：30天（app.log, error.log, backend.log, frontend.log, celery.log）
+- **系统日志**：14天（nginx_*.log, ssl_check.log）
+- **监控日志**：7天（monitor.log, cron.log）
+- **备份日志**：90天（backup.log）
+
+#### 报告文件保留策略
+- **监控报告**：3天（monitor_report_*.txt）
+- **备份报告**：30天（backup_report_*.txt）
+- **性能/安全报告**：30天（performance_*.txt, security_*.txt）
+
+#### 配置特性
 - **轮转频率**：每天
-- **保留天数**：30天（应用日志）、52天（Nginx日志）
 - **压缩**：启用gzip压缩
 - **自动重载**：轮转后自动重载相关服务
+- **自动清理**：每天凌晨2点自动清理过期文件
 
 ## 💾 自动备份系统
 
