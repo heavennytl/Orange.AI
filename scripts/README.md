@@ -4,23 +4,24 @@
 
 ## ⚠️ 重要说明
 
-**推荐使用 `simple_service_manager.sh`** - 这是新的简化版服务管理脚本，专门解决内存不足和构建失败问题。
-
-- ✅ **推荐**: `simple_service_manager.sh` - 简单可靠，自动处理内存管理
-- ❌ **不推荐**: `service_manager.sh` - 功能复杂，容易出现内存问题
+**推荐使用 `simple_service_manager.sh`** - 这是简化版服务管理脚本，专门解决内存不足和构建失败问题。
 
 ## 📁 脚本概览
 
 ### 🚀 部署脚本
 - **`deploy.sh`** - 一键部署脚本，用于生产环境的完整部署
-- **`backup.sh`** - 数据备份脚本，支持数据库和文件备份
+- **`backup_enhanced.sh`** - 增强版数据备份脚本，支持数据库和文件备份
 - **`restore.sh`** - 数据恢复脚本，从备份文件恢复数据
 
 ### 🛠️ 服务管理脚本
 - **`simple_service_manager.sh`** - 简化服务管理工具（推荐使用）⭐
-- **`service_manager.sh`** - 完整服务管理工具（功能复杂，已弃用）
 - **`quick_ops.sh`** - 快捷操作菜单，交互式服务管理
-- **`dev_manager.sh`** - 开发模式管理工具
+
+### 🔧 运维工具脚本
+- **`monitor.sh`** - 系统监控脚本
+- **`security_check.sh`** - 安全检查脚本
+- **`performance_test.sh`** - 性能测试脚本
+- **`functional_test.sh`** - 功能测试脚本
 
 ## 🎯 主要功能
 
@@ -55,25 +56,7 @@ sudo ./scripts/simple_service_manager.sh cleanup     # 清理进程
 - ✅ **VSCode检测**：自动检测并处理VSCode重复实例问题
 - ✅ **一键操作**：`restart-all` 命令完成所有必要步骤
 
-### 2. 完整服务管理器 (`service_manager.sh`) - 已弃用
-
-这是原来的复杂版本，功能全面但逻辑复杂，容易出现内存管理问题。**不推荐使用**。
-
-如果确实需要使用，参考以下命令：
-
-```bash
-# 基本用法（不推荐）
-./scripts/service_manager.sh [命令] [服务名]
-
-# 示例命令
-./scripts/service_manager.sh restart-all        # 重启所有服务
-./scripts/service_manager.sh status             # 查看状态
-./scripts/service_manager.sh build              # 构建前端
-```
-
-**注意**：此脚本包含复杂的内存管理逻辑，可能导致构建失败或IDE进程异常。建议使用简化版本。
-
-### 3. 快捷操作 (`quick_ops.sh`)
+### 2. 快捷操作 (`quick_ops.sh`)
 
 提供交互式菜单，适合不熟悉命令行的用户。
 
@@ -82,20 +65,6 @@ sudo ./scripts/simple_service_manager.sh cleanup     # 清理进程
 ```
 
 然后按照菜单提示选择操作即可。
-
-### 4. 开发模式管理 (`dev_manager.sh`)
-
-专门用于开发环境的服务管理。
-
-```bash
-# 开发环境命令
-./scripts/dev_manager.sh dev-start      # 启动开发环境
-./scripts/dev_manager.sh dev-stop       # 停止开发环境
-./scripts/dev_manager.sh dev-status     # 查看开发状态
-./scripts/dev_manager.sh dev-logs       # 查看开发日志
-./scripts/dev_manager.sh db-reset       # 重置数据库
-./scripts/dev_manager.sh test           # 运行测试
-```
 
 ## 🔧 使用场景
 
@@ -126,29 +95,29 @@ sudo ./scripts/simple_service_manager.sh stop-all
 
 ### 开发测试
 ```bash
-# 启动开发环境
-./scripts/dev_manager.sh dev-start
+# 运行功能测试
+./scripts/functional_test.sh
 
-# 查看开发状态
-./scripts/dev_manager.sh dev-status
+# 运行性能测试
+./scripts/performance_test.sh
 
-# 运行测试
-./scripts/dev_manager.sh test
+# 系统监控
+./scripts/monitor.sh
 ```
 
 ### 故障排查
 ```bash
-# 检查所有服务状态
-./scripts/service_manager.sh status
+# 检查服务状态
+sudo ./scripts/simple_service_manager.sh status
 
-# 进行健康检查
-./scripts/service_manager.sh health
+# 系统监控
+./scripts/monitor.sh
 
-# 查看错误日志
-./scripts/service_manager.sh logs backend 200
+# 安全检查
+./scripts/security_check.sh
 
-# 重启有问题的服务
-sudo ./scripts/service_manager.sh restart backend
+# 查看系统日志
+journalctl -u orangeai-backend -n 50
 ```
 
 ## 📋 权限要求
@@ -209,8 +178,8 @@ sudo ./scripts/simple_service_manager.sh restart-all
 ### Q: 服务启动失败怎么办？
 ```bash
 # 查看详细错误信息
-./scripts/service_manager.sh logs [服务名]
-journalctl -u [systemd服务名] -n 50
+journalctl -u orangeai-backend -n 50
+journalctl -u orangeai-frontend -n 50
 ```
 
 ### Q: 如何查看实时日志？
@@ -218,20 +187,20 @@ journalctl -u [systemd服务名] -n 50
 # 实时查看日志
 journalctl -u orangeai-backend -f
 # 或使用监控功能
-./scripts/service_manager.sh monitor
+./scripts/monitor.sh
 ```
 
 ### Q: 数据库连接失败？
 ```bash
-# 检查数据库状态
-./scripts/service_manager.sh status db
-# 重启数据库
-sudo ./scripts/service_manager.sh restart db
+# 检查数据库信息
+./scripts/db_info.sh
+# 重启所有服务
+sudo ./scripts/simple_service_manager.sh restart-all
 ```
 
 ### Q: 如何进行完整的系统重启？
 ```bash
-sudo ./scripts/service_manager.sh restart all
+sudo ./scripts/simple_service_manager.sh restart-all
 ```
 
 ## 📝 日志位置
@@ -251,9 +220,9 @@ sudo ./scripts/service_manager.sh restart all
 
 💡 **提示**: 建议将常用命令创建别名，例如在 `~/.bashrc` 中添加：
 ```bash
-alias oa-status="cd /var/www/OrangeAI && ./scripts/service_manager.sh status"
-alias oa-health="cd /var/www/OrangeAI && ./scripts/service_manager.sh health"
-alias oa-logs="cd /var/www/OrangeAI && ./scripts/service_manager.sh logs"
+alias oa-status="cd /var/www/OrangeAI && sudo ./scripts/simple_service_manager.sh status"
+alias oa-restart="cd /var/www/OrangeAI && sudo ./scripts/simple_service_manager.sh restart-all"
+alias oa-monitor="cd /var/www/OrangeAI && ./scripts/monitor.sh"
 ```
 
 # 脚本使用说明

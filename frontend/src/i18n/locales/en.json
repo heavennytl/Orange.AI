@@ -396,7 +396,10 @@
     "cancelAnytime": "After cancellation, you can continue using until the end of current billing cycle",
     "loginRequired": "Please login before making payment",
     "paymentFailed": "Payment creation failed, please try again",
-    "noPaymentLink": "No PayPal payment link received"
+    "noPaymentLink": "No PayPal payment link received",
+    "features": "Features",
+    "paypalSupportText": "Support credit cards, debit cards and PayPal balance",
+    "perMonth": "/ month"
   },
 
   "paymentSuccess": {
@@ -410,7 +413,19 @@
     "nextBilling": "Next Billing",
     "subscriptionActive": "Subscription Active",
     "processingSuccess": "🎉 Payment successful! Your subscription is now active",
-    "processingError": "Error processing payment information, please contact support"
+    "processingError": "Error processing payment information, please contact support",
+    "experiencePremiumFeatures": "Experience Premium Features Now",
+    "higherPriority": "Higher video generation priority",
+    "moreCredits": "More monthly credit allowance",
+    "watermarkFree": "Watermark-free HD video downloads",
+    "fasterProcessing": "Faster processing speed",
+    "makeTheMost": "Make the Most of Your Subscription",
+    "createVideos": "Create Videos",
+    "createVideosDesc": "Go to workspace now and start creating your first professional video",
+    "manageSubscription": "Manage Subscription",
+    "manageSubscriptionDesc": "View subscription details and usage statistics in your profile",
+    "exploreMore": "Explore More",
+    "exploreMoreDesc": "Learn about all Orange.ai features and latest updates"
   },
 
   "paymentCancel": {

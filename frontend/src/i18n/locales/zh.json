@@ -397,7 +397,10 @@
     "cancelAnytime": "取消订阅后可继续使用至当前计费周期结束",
     "loginRequired": "请先登录后再进行支付",
     "paymentFailed": "支付创建失败，请重试",
-    "noPaymentLink": "未收到PayPal支付链接"
+    "noPaymentLink": "未收到PayPal支付链接",
+    "features": "功能特性",
+    "paypalSupportText": "支持信用卡、借记卡和PayPal余额",
+    "perMonth": "/ 月"
   },
 
   "paymentSuccess": {
@@ -411,7 +414,19 @@
     "nextBilling": "下次计费",
     "subscriptionActive": "订阅已激活",
     "processingSuccess": "🎉 支付成功！您的订阅已生效",
-    "processingError": "处理支付信息时出现问题，请联系客服"
+    "processingError": "处理支付信息时出现问题，请联系客服",
+    "experiencePremiumFeatures": "立即体验高级功能",
+    "higherPriority": "更高的视频生成优先级",
+    "moreCredits": "更多月度积分额度",
+    "watermarkFree": "无水印高清视频下载",
+    "fasterProcessing": "更快的处理速度",
+    "makeTheMost": "充分利用您的订阅",
+    "createVideos": "创建视频",
+    "createVideosDesc": "立即前往工作台，开始创建您的第一个专业视频",
+    "manageSubscription": "管理订阅",
+    "manageSubscriptionDesc": "在个人资料中查看订阅详情和使用统计",
+    "exploreMore": "探索更多",
+    "exploreMoreDesc": "了解Orange.ai的所有功能和最新更新"
   },
 
   "paymentCancel": {

@@ -215,20 +215,20 @@ const PaymentSuccessPage: React.FC = () => {
 
             <div style={{ marginTop: 24, padding: 16, backgroundColor: '#2a2a2a', borderRadius: 8 }}>
               <Title level={4} style={{ color: '#ffffff', marginBottom: 16 }}>
-                🎯 Experience Premium Features Now
+                🎯 {t('paymentSuccess.experiencePremiumFeatures')}
               </Title>
               <Space direction="vertical" size="small" style={{ width: '100%' }}>
                 <Text style={{ color: '#cccccc' }}>
-                  • 🚀 Higher video generation priority
+                  • 🚀 {t('paymentSuccess.higherPriority')}
                 </Text>
                 <Text style={{ color: '#cccccc' }}>
-                  • 💎 More monthly credit allowance
+                  • 💎 {t('paymentSuccess.moreCredits')}
                 </Text>
                 <Text style={{ color: '#cccccc' }}>
-                  • 🎨 Watermark-free HD video downloads
+                  • 🎨 {t('paymentSuccess.watermarkFree')}
                 </Text>
                 <Text style={{ color: '#cccccc' }}>
-                  • ⚡ Faster processing speed
+                  • ⚡ {t('paymentSuccess.fasterProcessing')}
                 </Text>
               </Space>
             </div>
@@ -243,7 +243,7 @@ const PaymentSuccessPage: React.FC = () => {
             marginTop: 24
           }}
           title={
-            <span style={{ color: '#FF8C00' }}>📈 Make the Most of Your Subscription</span>
+            <span style={{ color: '#FF8C00' }}>📈 {t('paymentSuccess.makeTheMost')}</span>
           }
         >
           <Row gutter={16}>
@@ -254,9 +254,9 @@ const PaymentSuccessPage: React.FC = () => {
               >
                 <div style={{ textAlign: 'center' }}>
                   <VideoCameraOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
-                  <Title level={5} style={{ color: '#ffffff' }}>Create Videos</Title>
+                  <Title level={5} style={{ color: '#ffffff' }}>{t('paymentSuccess.createVideos')}</Title>
                   <Text style={{ color: '#cccccc' }}>
-                    Go to workspace now and start creating your first professional video
+                    {t('paymentSuccess.createVideosDesc')}
                   </Text>
                 </div>
               </Card>
@@ -268,9 +268,9 @@ const PaymentSuccessPage: React.FC = () => {
               >
                 <div style={{ textAlign: 'center' }}>
                   <CrownOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
-                  <Title level={5} style={{ color: '#ffffff' }}>Manage Subscription</Title>
+                  <Title level={5} style={{ color: '#ffffff' }}>{t('paymentSuccess.manageSubscription')}</Title>
                   <Text style={{ color: '#cccccc' }}>
-                    View subscription details and usage statistics in your profile
+                    {t('paymentSuccess.manageSubscriptionDesc')}
                   </Text>
                 </div>
               </Card>
@@ -282,9 +282,9 @@ const PaymentSuccessPage: React.FC = () => {
               >
                 <div style={{ textAlign: 'center' }}>
                   <HomeOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
-                  <Title level={5} style={{ color: '#ffffff' }}>Explore More</Title>
+                  <Title level={5} style={{ color: '#ffffff' }}>{t('paymentSuccess.exploreMore')}</Title>
                   <Text style={{ color: '#cccccc' }}>
-                    Learn about all Orange.ai features and latest updates
+                    {t('paymentSuccess.exploreMoreDesc')}
                   </Text>
                 </div>
               </Card>

@@ -426,12 +426,9 @@ const ProfilePage: React.FC = () => {
                           <div className="stat-item">
                             <Text style={{ color: '#8c8c8c', fontSize: 12 }}>{t('profile.memberSince')}</Text>
                             <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>
-                              {(authState.user as any)?.createdAt ? 
-                                new Date((authState.user as any).createdAt).toLocaleDateString('zh-CN', { 
-                                  year: 'numeric', 
-                                  month: 'long' 
-                                }) : 
-                                '2024年1月'
+                              {(authState.user as any)?.createdAt ?
+                                new Date((authState.user as any).createdAt).toISOString().split('T')[0] :
+                                new Date().toISOString().split('T')[0]
                               }
                             </Text>
               </div>

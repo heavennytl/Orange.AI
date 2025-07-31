@@ -162,7 +162,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
                 <div style={{ fontSize: 32, fontWeight: 'bold', color: '#ffffff', margin: '16px 0' }}>
                   ${price}
                   <span style={{ fontSize: 16, color: '#999', marginLeft: 8 }}>
-                    / month
+                    {t('payment.perMonth')}
                   </span>
                 </div>
                 <Text style={{ color: '#999' }}>
@@ -173,7 +173,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
               <Divider style={{ borderColor: '#333' }} />
 
               <div style={{ marginBottom: 16 }}>
-                <Text strong style={{ color: '#ffffff' }}>Features:</Text>
+                <Text strong style={{ color: '#ffffff' }}>{t('payment.features')}:</Text>
               </div>
               
               <Space direction="vertical" size="small" style={{ width: '100%' }}>
@@ -222,7 +222,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
                   {t('payment.paypalPayment')}
                 </Title>
                 <Paragraph style={{ color: '#cccccc', marginBottom: 16 }}>
-                  Support credit cards, debit cards and PayPal balance
+                  {t('payment.paypalSupportText')}
                 </Paragraph>
               </div>
 
