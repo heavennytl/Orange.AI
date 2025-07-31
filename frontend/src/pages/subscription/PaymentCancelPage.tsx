@@ -1,9 +1,10 @@
 import React from 'react';
 import { Result, Button, Card, Typography, Space, Row, Col } from 'antd';
 import { useNavigate } from 'react-router-dom';
-import { 
-  CloseCircleOutlined, 
-  HomeOutlined, 
+import { useTranslation } from 'react-i18next';
+import {
+  CloseCircleOutlined,
+  HomeOutlined,
   CreditCardOutlined,
   QuestionCircleOutlined,
   MailOutlined
@@ -13,6 +14,7 @@ import PageLayout from '../../components/layout/PageLayout';
 const { Title, Text, Paragraph } = Typography;
 
 const PaymentCancelPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
 
   const handleRetryPayment = () => {
@@ -25,7 +27,7 @@ const PaymentCancelPage: React.FC = () => {
 
   const handleContactSupport = () => {
     // 可以跳转到客服页面或打开邮件
-    window.location.href = 'mailto:support@orange.ai?subject=支付问题咨询';
+    window.location.href = 'mailto:support@orange.ai?subject=Payment Issue Inquiry';
   };
 
   return (
@@ -33,22 +35,22 @@ const PaymentCancelPage: React.FC = () => {
       <div style={{ maxWidth: 800, margin: '40px auto', padding: '0 24px' }}>
         <Result
           status="info"
-          title="支付已取消"
-          subTitle="您已取消了本次支付，可以稍后重试或选择其他方式。"
+          title={t('paymentCancel.title')}
+          subTitle={t('paymentCancel.subtitle')}
           extra={[
-            <Button 
-              key="retry" 
-              type="primary" 
+            <Button
+              key="retry"
+              type="primary"
               size="large"
               icon={<CreditCardOutlined />}
               onClick={handleRetryPayment}
-              style={{ 
+              style={{
                 backgroundColor: '#FF8C00',
                 borderColor: '#FF8C00',
                 marginRight: 16
               }}
             >
-              重新选择套餐
+              {t('paymentCancel.retryPayment')}
             </Button>,
             <Button 
               key="home" 
@@ -56,7 +58,7 @@ const PaymentCancelPage: React.FC = () => {
               icon={<HomeOutlined />}
               onClick={handleGoHome}
             >
-              返回首页
+              {t('paymentCancel.goHome')}
             </Button>
           ]}
         />
@@ -72,35 +74,35 @@ const PaymentCancelPage: React.FC = () => {
               title={
                 <Space>
                   <QuestionCircleOutlined style={{ color: '#FF8C00' }} />
-                  <span style={{ color: '#ffffff' }}>遇到问题了吗？</span>
+                  <span style={{ color: '#ffffff' }}>{t('paymentCancel.helpTitle')}</span>
                 </Space>
               }
             >
               <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                 <div>
                   <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
-                    支付安全保障
+                    Payment Security
                   </Title>
                   <Text style={{ color: '#cccccc' }}>
-                    我们使用PayPal安全支付系统，您的支付信息受到银行级别的加密保护。
-                  </Text>
-                </div>
-                
-                <div>
-                  <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
-                    多种支付方式
-                  </Title>
-                  <Text style={{ color: '#cccccc' }}>
-                    支持信用卡、借记卡、PayPal余额等多种支付方式，选择最适合您的方式。
+                    We use PayPal secure payment system, your payment information is protected by bank-level encryption.
                   </Text>
                 </div>
 
                 <div>
                   <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
-                    随时取消订阅
+                    Multiple Payment Methods
                   </Title>
                   <Text style={{ color: '#cccccc' }}>
-                    订阅后可以随时在个人中心取消，取消后继续享受至当前计费周期结束。
+                    Support credit cards, debit cards, PayPal balance and other payment methods, choose the one that suits you best.
+                  </Text>
+                </div>
+
+                <div>
+                  <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
+                    Cancel Anytime
+                  </Title>
+                  <Text style={{ color: '#cccccc' }}>
+                    You can cancel your subscription anytime in your profile, and continue to enjoy until the end of current billing cycle.
                   </Text>
                 </div>
               </Space>
@@ -116,59 +118,59 @@ const PaymentCancelPage: React.FC = () => {
               title={
                 <Space>
                   <MailOutlined style={{ color: '#1890ff' }} />
-                  <span style={{ color: '#ffffff' }}>需要帮助？</span>
+                  <span style={{ color: '#ffffff' }}>{t('paymentCancel.helpTitle')}</span>
                 </Space>
               }
             >
               <Space direction="vertical" size="middle" style={{ width: '100%' }}>
                 <div>
                   <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
-                    24/7 客服支持
+                    24/7 Customer Support
                   </Title>
                   <Text style={{ color: '#cccccc' }}>
-                    我们的客服团队随时为您提供帮助，解决支付和订阅相关的任何问题。
+                    {t('paymentCancel.helpText')}
                   </Text>
                   <br />
-                  <Button 
-                    type="link" 
+                  <Button
+                    type="link"
                     style={{ color: '#1890ff', padding: 0 }}
                     onClick={handleContactSupport}
                   >
-                    联系客服 →
+                    {t('paymentCancel.emailSupport')} →
                   </Button>
                 </div>
 
                 <div>
                   <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
-                    常见问题
+                    FAQ
                   </Title>
                   <Text style={{ color: '#cccccc' }}>
-                    查看我们的帮助中心，了解订阅、支付和功能使用的常见问题。
+                    Check our help center for common questions about subscriptions, payments and feature usage.
                   </Text>
                   <br />
-                  <Button 
-                    type="link" 
+                  <Button
+                    type="link"
                     style={{ color: '#1890ff', padding: 0 }}
                     onClick={() => window.open('/help', '_blank')}
                   >
-                    访问帮助中心 →
+                    {t('paymentCancel.faqLink')} →
                   </Button>
                 </div>
 
                 <div>
                   <Title level={5} style={{ color: '#ffffff', marginBottom: 8 }}>
-                    技术支持
+                    Technical Support
                   </Title>
                   <Text style={{ color: '#cccccc' }}>
-                    遇到技术问题？我们的技术团队将为您提供专业的解决方案。
+                    Encountering technical issues? Our technical team will provide professional solutions for you.
                   </Text>
                   <br />
-                  <Button 
-                    type="link" 
+                  <Button
+                    type="link"
                     style={{ color: '#1890ff', padding: 0 }}
                     onClick={() => window.location.href = 'mailto:tech@orange.ai'}
                   >
-                    技术支持 →
+                    Technical Support →
                   </Button>
                 </div>
               </Space>
@@ -184,39 +186,39 @@ const PaymentCancelPage: React.FC = () => {
             marginTop: 24
           }}
           title={
-            <span style={{ color: '#1890ff' }}>💡 小提示</span>
+            <span style={{ color: '#1890ff' }}>💡 Tip</span>
           }
         >
           <Paragraph style={{ color: '#cccccc', marginBottom: 16 }}>
-            如果您还在犹豫，可以先使用我们的免费套餐体验Orange.ai的强大功能。
-            免费用户可以获得60个生命周期积分，足够创作多个视频来体验我们的服务。
+            If you're still hesitating, you can first try our free plan to experience Orange.ai's powerful features.
+            Free users get 60 lifetime credits, enough to create multiple videos to experience our service.
           </Paragraph>
-          
+
           <Space>
-            <Button 
+            <Button
               type="default"
               icon={<HomeOutlined />}
               onClick={() => navigate('/auth/register')}
             >
-              免费注册体验
+              Free Registration
             </Button>
-            <Button 
+            <Button
               type="primary"
               icon={<CreditCardOutlined />}
               onClick={handleRetryPayment}
-              style={{ 
+              style={{
                 backgroundColor: '#FF8C00',
                 borderColor: '#FF8C00'
               }}
             >
-              重新选择付费套餐
+              Choose Paid Plan
             </Button>
           </Space>
         </Card>
 
         <div style={{ textAlign: 'center', marginTop: 32 }}>
           <Text style={{ color: '#999' }}>
-            感谢您对Orange.ai的关注！我们致力于为您提供最佳的AI视频生成体验。
+            Thank you for your interest in Orange.ai! We are committed to providing you with the best AI video generation experience.
           </Text>
         </div>
       </div>

@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Result, Button, Card, Typography, Space, Spin, message, Statistic, Row, Col } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
-import { 
-  CheckCircleOutlined, 
-  HomeOutlined, 
+import { useTranslation } from 'react-i18next';
+import {
+  CheckCircleOutlined,
+  HomeOutlined,
   CrownOutlined,
   VideoCameraOutlined,
   ThunderboltOutlined
@@ -18,6 +19,7 @@ import { SubscriptionTier, SubscriptionStatus } from '../../types/subscription';
 const { Title, Text, Paragraph } = Typography;
 
 const PaymentSuccessPage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const dispatch = useDispatch();
@@ -65,12 +67,12 @@ const PaymentSuccessPage: React.FC = () => {
         }));
         
         setSubscriptionInfo(stats);
-        message.success('🎉 支付成功！您的订阅已生效');
-        
+        message.success(t('paymentSuccess.processingSuccess'));
+
       } catch (error: any) {
         console.error('❌ 处理支付成功回调失败:', error);
-        setError(error.message || '处理支付信息失败');
-        message.error('处理支付信息时出现问题，请联系客服');
+        setError(error.message || 'Processing payment information failed');
+        message.error(t('paymentSuccess.processingError'));
       } finally {
         setLoading(false);
       }
@@ -141,30 +143,30 @@ const PaymentSuccessPage: React.FC = () => {
       <div style={{ maxWidth: 800, margin: '40px auto', padding: '0 24px' }}>
         <Result
           status="success"
-          title="🎉 支付成功！"
-          subTitle="恭喜您！订阅已成功激活，现在可以享受更多功能。"
+          title={t('paymentSuccess.title')}
+          subTitle={t('paymentSuccess.subtitle')}
           extra={[
-            <Button 
-              key="workspace" 
-              type="primary" 
+            <Button
+              key="workspace"
+              type="primary"
               size="large"
               icon={<VideoCameraOutlined />}
               onClick={handleGoToWorkspace}
-              style={{ 
+              style={{
                 backgroundColor: '#FF8C00',
                 borderColor: '#FF8C00',
                 marginRight: 16
               }}
             >
-              开始创作视频
+              {t('paymentSuccess.startCreating')}
             </Button>,
-            <Button 
-              key="profile" 
+            <Button
+              key="profile"
               size="large"
               icon={<CrownOutlined />}
               onClick={handleGoToProfile}
             >
-              查看订阅详情
+              {t('paymentSuccess.viewSubscription')}
             </Button>
           ]}
         />
@@ -180,14 +182,14 @@ const PaymentSuccessPage: React.FC = () => {
             title={
               <Space>
                 <CheckCircleOutlined style={{ color: '#52c41a' }} />
-                <span style={{ color: '#ffffff' }}>您的新订阅</span>
+                <span style={{ color: '#ffffff' }}>{t('paymentSuccess.subscriptionActive')}</span>
               </Space>
             }
           >
             <Row gutter={24}>
               <Col xs={24} sm={8}>
                 <Statistic
-                  title="当前套餐"
+                  title="Current Plan"
                   value={subscriptionInfo.current_tier}
                   valueStyle={{ color: '#FF8C00', textTransform: 'capitalize' }}
                   prefix={<CrownOutlined />}
@@ -195,7 +197,7 @@ const PaymentSuccessPage: React.FC = () => {
               </Col>
               <Col xs={24} sm={8}>
                 <Statistic
-                  title="可用积分"
+                  title={t('paymentSuccess.monthlyCredits')}
                   value={subscriptionInfo.remaining_credits}
                   valueStyle={{ color: '#52c41a' }}
                   prefix={<ThunderboltOutlined />}
@@ -203,7 +205,7 @@ const PaymentSuccessPage: React.FC = () => {
               </Col>
               <Col xs={24} sm={8}>
                 <Statistic
-                  title="总积分"
+                  title="Total Credits"
                   value={subscriptionInfo.total_credits}
                   valueStyle={{ color: '#1890ff' }}
                   prefix="💎"
@@ -213,20 +215,20 @@ const PaymentSuccessPage: React.FC = () => {
 
             <div style={{ marginTop: 24, padding: 16, backgroundColor: '#2a2a2a', borderRadius: 8 }}>
               <Title level={4} style={{ color: '#ffffff', marginBottom: 16 }}>
-                🎯 立即体验升级功能
+                🎯 Experience Premium Features Now
               </Title>
               <Space direction="vertical" size="small" style={{ width: '100%' }}>
                 <Text style={{ color: '#cccccc' }}>
-                  • 🚀 更高的视频生成优先级
+                  • 🚀 Higher video generation priority
                 </Text>
                 <Text style={{ color: '#cccccc' }}>
-                  • 💎 更多的月度积分配额
+                  • 💎 More monthly credit allowance
                 </Text>
                 <Text style={{ color: '#cccccc' }}>
-                  • 🎨 无水印高清视频下载
+                  • 🎨 Watermark-free HD video downloads
                 </Text>
                 <Text style={{ color: '#cccccc' }}>
-                  • ⚡ 更快的处理速度
+                  • ⚡ Faster processing speed
                 </Text>
               </Space>
             </div>
@@ -241,7 +243,7 @@ const PaymentSuccessPage: React.FC = () => {
             marginTop: 24
           }}
           title={
-            <span style={{ color: '#FF8C00' }}>📈 充分利用您的订阅</span>
+            <span style={{ color: '#FF8C00' }}>📈 Make the Most of Your Subscription</span>
           }
         >
           <Row gutter={16}>
@@ -252,9 +254,9 @@ const PaymentSuccessPage: React.FC = () => {
               >
                 <div style={{ textAlign: 'center' }}>
                   <VideoCameraOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
-                  <Title level={5} style={{ color: '#ffffff' }}>创作视频</Title>
+                  <Title level={5} style={{ color: '#ffffff' }}>Create Videos</Title>
                   <Text style={{ color: '#cccccc' }}>
-                    立即前往工作台开始创作您的第一个专业视频
+                    Go to workspace now and start creating your first professional video
                   </Text>
                 </div>
               </Card>
@@ -266,9 +268,9 @@ const PaymentSuccessPage: React.FC = () => {
               >
                 <div style={{ textAlign: 'center' }}>
                   <CrownOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
-                  <Title level={5} style={{ color: '#ffffff' }}>管理订阅</Title>
+                  <Title level={5} style={{ color: '#ffffff' }}>Manage Subscription</Title>
                   <Text style={{ color: '#cccccc' }}>
-                    在个人中心查看订阅详情和使用统计
+                    View subscription details and usage statistics in your profile
                   </Text>
                 </div>
               </Card>
@@ -280,9 +282,9 @@ const PaymentSuccessPage: React.FC = () => {
               >
                 <div style={{ textAlign: 'center' }}>
                   <HomeOutlined style={{ fontSize: 32, color: '#FF8C00', marginBottom: 8 }} />
-                  <Title level={5} style={{ color: '#ffffff' }}>探索更多</Title>
+                  <Title level={5} style={{ color: '#ffffff' }}>Explore More</Title>
                   <Text style={{ color: '#cccccc' }}>
-                    了解Orange.ai的所有功能和最新更新
+                    Learn about all Orange.ai features and latest updates
                   </Text>
                 </div>
               </Card>
@@ -292,10 +294,10 @@ const PaymentSuccessPage: React.FC = () => {
 
         <div style={{ textAlign: 'center', marginTop: 24 }}>
           <Text style={{ color: '#999' }}>
-            有任何问题？请访问我们的 
-            <a href="/help" style={{ color: '#FF8C00' }}> 帮助中心 </a>
-            或 
-            <a href="/contact" style={{ color: '#FF8C00' }}> 联系客服</a>
+            Have any questions? Please visit our
+            <a href="/help" style={{ color: '#FF8C00' }}> Help Center </a>
+            or
+            <a href="/contact" style={{ color: '#FF8C00' }}> Contact Support</a>
           </Text>
         </div>
       </div>

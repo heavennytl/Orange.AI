@@ -2,9 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { Card, Typography, Button, Space, Divider, Alert, Spin, message, Row, Col } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import { 
-  CreditCardOutlined, 
-  CheckCircleOutlined, 
+import { useTranslation } from 'react-i18next';
+import {
+  CreditCardOutlined,
+  CheckCircleOutlined,
   LoadingOutlined,
   ArrowLeftOutlined,
   PayCircleOutlined
@@ -20,6 +21,7 @@ const { Title, Text, Paragraph } = Typography;
 interface PaymentPageProps {}
 
 const PaymentPage: React.FC<PaymentPageProps> = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const authState = useSelector((state: RootState) => state.auth);
@@ -45,7 +47,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
 
     // 检查用户是否已登录
     if (!authState.isAuthenticated) {
-      message.warning('请先登录后再进行支付');
+      message.warning(t('payment.loginRequired'));
       navigate('/auth/login');
       return;
     }
@@ -81,12 +83,12 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
         window.location.href = response.approval_url;
       } else {
         console.error('❌ 后端返回数据结构:', response);
-        throw new Error('未收到PayPal支付链接');
+        throw new Error(t('payment.noPaymentLink'));
       }
 
     } catch (error: any) {
       console.error('❌ PayPal支付创建失败:', error);
-      message.error(error.response?.data?.detail || error.message || '支付创建失败，请重试');
+      message.error(error.response?.data?.detail || error.message || t('payment.paymentFailed'));
     } finally {
       setPaymentLoading(false);
     }
@@ -139,15 +141,15 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
           onClick={handleGoBack}
           style={{ marginBottom: 24, color: '#ffffff' }}
         >
-          返回套餐选择
+          {t('payment.backToPricing')}
         </Button>
 
         <Row gutter={24}>
           {/* 套餐信息 */}
           <Col xs={24} lg={12}>
             <Card
-              title="套餐详情"
-              style={{ 
+              title={t('payment.planDetails')}
+              style={{
                 backgroundColor: '#1a1a1a',
                 border: '1px solid #333',
                 marginBottom: 24
@@ -160,7 +162,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
                 <div style={{ fontSize: 32, fontWeight: 'bold', color: '#ffffff', margin: '16px 0' }}>
                   ${price}
                   <span style={{ fontSize: 16, color: '#999', marginLeft: 8 }}>
-                    / 月
+                    / month
                   </span>
                 </div>
                 <Text style={{ color: '#999' }}>
@@ -171,7 +173,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
               <Divider style={{ borderColor: '#333' }} />
 
               <div style={{ marginBottom: 16 }}>
-                <Text strong style={{ color: '#ffffff' }}>套餐特性：</Text>
+                <Text strong style={{ color: '#ffffff' }}>Features:</Text>
               </div>
               
               <Space direction="vertical" size="small" style={{ width: '100%' }}>
@@ -187,7 +189,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
 
               <div style={{ textAlign: 'center' }}>
                 <Text style={{ color: '#FF8C00', fontSize: 16, fontWeight: 'bold' }}>
-                  💎 每月 {credits.toLocaleString()} 积分
+                  💎 {t('payment.monthlyCredits')}: {credits.toLocaleString()}
                 </Text>
               </div>
             </Card>
@@ -196,18 +198,18 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
           {/* 支付方式 */}
           <Col xs={24} lg={12}>
             <Card
-              title="支付方式"
-              style={{ 
+              title={t('payment.paymentMethod')}
+              style={{
                 backgroundColor: '#1a1a1a',
                 border: '1px solid #333'
               }}
             >
               <Alert
-                message="安全支付"
-                description="Orange.ai使用PayPal安全支付系统，保护您的支付信息安全。"
+                message={t('payment.paypalPayment')}
+                description={t('payment.paypalDescription')}
                 type="info"
                 showIcon
-                style={{ 
+                style={{
                   marginBottom: 24,
                   backgroundColor: 'rgba(24, 144, 255, 0.1)',
                   border: '1px solid rgba(24, 144, 255, 0.3)'
@@ -217,10 +219,10 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
               <div style={{ marginBottom: 24 }}>
                 <Title level={4} style={{ color: '#ffffff', marginBottom: 16 }}>
                   <PayCircleOutlined style={{ marginRight: 8, color: '#FF8C00' }} />
-                  PayPal 支付
+                  {t('payment.paypalPayment')}
                 </Title>
                 <Paragraph style={{ color: '#cccccc', marginBottom: 16 }}>
-                  支持信用卡、借记卡和PayPal余额支付
+                  Support credit cards, debit cards and PayPal balance
                 </Paragraph>
               </div>
 
@@ -240,30 +242,30 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
                   background: 'linear-gradient(135deg, #0070ba, #003087)'
                 }}
               >
-                {paymentLoading ? '正在创建支付...' : `支付 $${price}`}
+                {paymentLoading ? t('payment.creating') : t('payment.payButton', { price })}
               </Button>
 
               <div style={{ marginTop: 16, textAlign: 'center' }}>
                 <Text style={{ color: '#999', fontSize: 12 }}>
-                  点击支付即表示您同意我们的
-                  <a href="/terms" style={{ color: '#FF8C00' }}> 服务条款 </a>
-                  和
-                  <a href="/privacy" style={{ color: '#FF8C00' }}> 隐私政策</a>
+                  {t('payment.agreementText')}
+                  <a href="/terms" style={{ color: '#FF8C00' }}> {t('payment.termsOfService')} </a>
+                  {t('payment.and')}
+                  <a href="/privacy" style={{ color: '#FF8C00' }}> {t('payment.privacyPolicy')}</a>
                 </Text>
               </div>
 
               <Alert
-                message="订阅说明"
+                message={t('payment.subscriptionNotes')}
                 description={
                   <ul style={{ margin: 0, paddingLeft: 16 }}>
-                    <li>订阅将自动续费，您可以随时取消</li>
-                    <li>积分每月自动重置，不可累积</li>
-                    <li>取消订阅后可继续使用至当前计费周期结束</li>
+                    <li>{t('payment.autoRenewal')}</li>
+                    <li>{t('payment.creditsReset')}</li>
+                    <li>{t('payment.cancelAnytime')}</li>
                   </ul>
                 }
                 type="warning"
                 showIcon
-                style={{ 
+                style={{
                   marginTop: 24,
                   backgroundColor: 'rgba(250, 173, 20, 0.1)',
                   border: '1px solid rgba(250, 173, 20, 0.3)'

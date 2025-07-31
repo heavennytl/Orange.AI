@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Card, Typography, Avatar, Space, Divider, Row, Col, Button, Progress, Tag, Empty, Spin, Image, Modal, message, Dropdown, Pagination, Tabs, Statistic, Alert } from 'antd';
 import { UserOutlined, CrownOutlined, PlayCircleOutlined, DownloadOutlined, VideoCameraOutlined, CalendarOutlined, TrophyOutlined, EyeOutlined, DeleteOutlined, MoreOutlined, ThunderboltOutlined, StarOutlined, ExclamationCircleOutlined, ClockCircleOutlined, UpOutlined, SettingOutlined, CreditCardOutlined, CheckCircleOutlined, EditOutlined, MailOutlined } from '@ant-design/icons';
 import { useSelector, useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { RootState } from '../../store';
 import PageLayout from '../../components/layout/PageLayout';
 import VideoPlayer from '../../components/video/VideoPlayer';
@@ -30,6 +31,7 @@ interface SubscriptionInfo {
 }
 
 const ProfilePage: React.FC = () => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
@@ -210,13 +212,13 @@ const ProfilePage: React.FC = () => {
 
   const handleDownload = async (work: VideoTask) => {
     if (!work.video_url) {
-      message.error('Video file does not exist, cannot download');
+      message.error(t('profile.downloadError'));
       return;
     }
 
     try {
-      message.loading('Preparing download...', 0.5);
-      
+      message.loading(t('profile.downloadPreparing'), 0.5);
+
       // 🔥 直接使用video_url下载，不再调用API，并处理@符号
       const processedUrl = VideoService.processVideoUrl(work.video_url);
       const link = document.createElement('a');
@@ -226,11 +228,11 @@ const ProfilePage: React.FC = () => {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      message.success('Video download started');
+
+      message.success(t('profile.downloadSuccess'));
     } catch (error: any) {
       console.error('下载失败:', error);
-      message.error(error.message || 'Video download failed, please try again');
+      message.error(error.message || t('profile.downloadError'));
     }
   };
 
@@ -246,8 +248,8 @@ const ProfilePage: React.FC = () => {
         try {
           // 调用真实的删除API
           await api.delete(`/videos/tasks/${work.id}`);
-          message.success('Work deleted successfully');
-          
+          message.success(t('profile.deleteSuccess'));
+
           // 从本地状态中移除已删除的作品
           setVideoWorks(prev => prev.filter(w => w.id !== work.id));
           setTotalWorks(prev => prev - 1);
@@ -258,7 +260,7 @@ const ProfilePage: React.FC = () => {
           } else if (error.response?.status === 403) {
             message.error('No permission to delete this work');
           } else {
-            message.error(error.response?.data?.detail || error.message || 'Failed to delete work, please try again');
+            message.error(error.response?.data?.detail || error.message || t('profile.deleteError'));
           }
         } finally {
           setDeletingId(null);
@@ -274,13 +276,13 @@ const ProfilePage: React.FC = () => {
       setSubscriptionInfo(prev => prev ? { ...prev, status: 'Cancelled' } : null);
       setCancelModalVisible(false);
       Modal.success({
-        title: 'Subscription Cancelled',
-        content: 'Your subscription has been successfully cancelled and will take effect at the end of the current billing cycle.',
+        title: t('profile.cancelSuccess'),
+        content: t('profile.cancelSuccessContent'),
       });
     } catch (error) {
       Modal.error({
         title: 'Cancellation Failed',
-        content: 'An error occurred while cancelling subscription, please try again later or contact customer service.',
+        content: t('profile.cancelError'),
       });
     }
   };
@@ -332,21 +334,21 @@ const ProfilePage: React.FC = () => {
 
   const getPlanTheme = (planName: string) => {
     const themes: Record<string, { color: string; bgColor: string; borderColor: string; name: string }> = {
-      'Free': { color: '#8c8c8c', bgColor: 'rgba(140, 140, 140, 0.1)', borderColor: '#8c8c8c', name: 'Free Plan' },
-      'Standard': { color: '#1890ff', bgColor: 'rgba(24, 144, 255, 0.1)', borderColor: '#1890ff', name: 'Standard Plan' },
-      'Pro': { color: '#FF8C00', bgColor: 'rgba(255, 140, 0, 0.1)', borderColor: '#FF8C00', name: 'Professional Plan' },
-      'Ultimate': { color: '#722ed1', bgColor: 'rgba(114, 46, 209, 0.1)', borderColor: '#722ed1', name: 'Ultimate Plan' }
+      'Free': { color: '#8c8c8c', bgColor: 'rgba(140, 140, 140, 0.1)', borderColor: '#8c8c8c', name: t('profile.freePlan') },
+      'Standard': { color: '#1890ff', bgColor: 'rgba(24, 144, 255, 0.1)', borderColor: '#1890ff', name: t('profile.standardPlan') },
+      'Pro': { color: '#FF8C00', bgColor: 'rgba(255, 140, 0, 0.1)', borderColor: '#FF8C00', name: t('profile.professionalPlan') },
+      'Ultimate': { color: '#722ed1', bgColor: 'rgba(114, 46, 209, 0.1)', borderColor: '#722ed1', name: t('profile.ultimatePlan') }
     };
     return themes[planName] || themes['Free'];
   };
 
   const getStatusTag = (status: string) => {
     const statusMap: Record<string, { color: string; text: string; icon: any }> = {
-      'Active': { color: 'success', text: 'Active', icon: <CheckCircleOutlined /> },
-      'Cancelled': { color: 'warning', text: 'Cancelled', icon: <ExclamationCircleOutlined /> },
-      'Expired': { color: 'error', text: 'Expired', icon: <ClockCircleOutlined /> },
-      'Suspended': { color: 'default', text: 'Suspended', icon: <ExclamationCircleOutlined /> },
-      'Trial': { color: 'processing', text: 'Trial', icon: <StarOutlined /> }
+      'Active': { color: 'success', text: t('profile.active'), icon: <CheckCircleOutlined /> },
+      'Cancelled': { color: 'warning', text: t('profile.cancelled'), icon: <ExclamationCircleOutlined /> },
+      'Expired': { color: 'error', text: t('profile.expired'), icon: <ClockCircleOutlined /> },
+      'Suspended': { color: 'default', text: t('profile.suspended'), icon: <ExclamationCircleOutlined /> },
+      'Trial': { color: 'processing', text: t('profile.trial'), icon: <StarOutlined /> }
     };
     const statusInfo = statusMap[status] || statusMap['Active'];
     return (
@@ -401,7 +403,7 @@ const ProfilePage: React.FC = () => {
                 <Card className="info-panel user-info-panel">
                   <div className="panel-header">
                     <UserOutlined className="panel-icon" />
-                    <Title level={4} style={{ color: 'white', margin: 0 }}>Personal Info</Title>
+                    <Title level={4} style={{ color: 'white', margin: 0 }}>{t('profile.personalInfo')}</Title>
                   </div>
                   <div className="user-profile-section">
                     <Avatar
@@ -422,7 +424,7 @@ const ProfilePage: React.FC = () => {
                       <Row gutter={[12, 12]}>
                         <Col span={12}>
                           <div className="stat-item">
-                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>注册时间</Text>
+                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>{t('profile.memberSince')}</Text>
                             <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>
                               {(authState.user as any)?.createdAt ? 
                                 new Date((authState.user as any).createdAt).toLocaleDateString('zh-CN', { 
@@ -436,8 +438,8 @@ const ProfilePage: React.FC = () => {
                         </Col>
                         <Col span={12}>
                           <div className="stat-item">
-                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>Created Videos</Text>
-                            <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>{videoWorks.length} videos</Text>
+                            <Text style={{ color: '#8c8c8c', fontSize: 12 }}>{t('profile.createdVideos')}</Text>
+                            <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>{videoWorks.length} {t('profile.videos')}</Text>
             </div>
                         </Col>
                       </Row>
@@ -449,7 +451,7 @@ const ProfilePage: React.FC = () => {
                 <Card className="info-panel subscription-info-panel">
                   <div className="panel-header">
                     <CrownOutlined className="panel-icon" />
-                    <Title level={4} style={{ color: 'white', margin: 0 }}>Subscription Info</Title>
+                    <Title level={4} style={{ color: 'white', margin: 0 }}>{t('profile.subscriptionInfo')}</Title>
                   </div>
                   <div className="subscription-content">
                     <div className="plan-info-compact">
@@ -465,7 +467,7 @@ const ProfilePage: React.FC = () => {
                         <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>
                           {subscriptionInfo?.remaining_credits || 0}
                         </Text>
-                        <Text style={{ color: '#8c8c8c', fontSize: 12 }}>Credits Balance</Text>
+                        <Text style={{ color: '#8c8c8c', fontSize: 12 }}>{t('profile.creditsRemaining')}</Text>
                       </div>
                       
                       <Progress
@@ -479,10 +481,10 @@ const ProfilePage: React.FC = () => {
                       
                       <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between' }}>
                         <Text style={{ color: '#8c8c8c', fontSize: 12 }}>
-                          已用: {subscriptionInfo?.used_credits || 0}
+                          {t('profile.creditsUsed')}: {subscriptionInfo?.used_credits || 0}
                         </Text>
                         <Text style={{ color: '#8c8c8c', fontSize: 12 }}>
-                          总共: {subscriptionInfo?.total_credits || 0}
+                          {t('profile.total')}: {subscriptionInfo?.total_credits || 0}
                         </Text>
                       </div>
                     </div>
@@ -495,15 +497,15 @@ const ProfilePage: React.FC = () => {
                         onClick={() => navigate('/#pricing-section')}
                         style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00', marginBottom: 8 }}
                       >
-                        Upgrade Plan
+                        {t('profile.upgradePlan')}
                       </Button>
-                      <Button 
+                      <Button
                         icon={<SettingOutlined />}
                         block
                         onClick={() => setCancelModalVisible(true)}
                         danger={subscriptionInfo?.status === 'Active'}
                       >
-                        {subscriptionInfo?.status === 'Active' ? 'Cancel Subscription' : 'Manage Subscription'}
+                        {subscriptionInfo?.status === 'Active' ? t('profile.cancelSubscription') : t('profile.managePlan')}
                       </Button>
                     </div>
                   </div>
@@ -520,23 +522,23 @@ const ProfilePage: React.FC = () => {
                   <div className="works-title-simple">
                     <TrophyOutlined style={{ color: '#FF8C00', marginRight: 8, fontSize: 18 }} />
                     <Title level={3} style={{ color: 'white', margin: 0 }}>
-                      My Works
+                      {t('profile.myVideos')}
                     </Title>
                                           <Text style={{ color: '#8c8c8c', marginLeft: 12, fontSize: 14 }}>
-                        {totalWorks} works total
+                        {totalWorks} {t('profile.totalVideos')}
                       </Text>
                   </div>
-                  <Button 
+                  <Button
                     type="primary"
                     icon={<VideoCameraOutlined />}
                     onClick={() => navigate('/workspace')}
-                    style={{ 
-                      backgroundColor: '#FF8C00', 
+                    style={{
+                      backgroundColor: '#FF8C00',
                       borderColor: '#FF8C00',
                       fontWeight: 'bold'
                     }}
                   >
-                    Create New Video
+                    {t('profile.createVideo')}
                   </Button>
                 </div>
 
@@ -669,8 +671,8 @@ const ProfilePage: React.FC = () => {
                             onChange={setCurrentPage}
                             showSizeChanger={false}
                             showQuickJumper
-                            showTotal={(total, range) => 
-                              `${range[0]}-${range[1]} of ${total} items`
+                            showTotal={(total, range) =>
+                              t('profile.paginationTotal', { start: range[0], end: range[1], total })
                             }
                           />
                         </div>
@@ -682,21 +684,21 @@ const ProfilePage: React.FC = () => {
                       description={
                         <div>
                           <Title level={4} style={{ color: '#8c8c8c' }}>
-                            No Works Yet
+                            {t('profile.noVideos')}
                           </Title>
                           <Text style={{ color: '#666666' }}>
-                            Start creating your first AI video
+                            {t('profile.startCreating')}
                           </Text>
                         </div>
                       }
                     >
-                      <Button 
-                        type="primary" 
+                      <Button
+                        type="primary"
                         icon={<VideoCameraOutlined />}
                         onClick={() => navigate('/workspace')}
                         style={{ backgroundColor: '#FF8C00', borderColor: '#FF8C00' }}
                       >
-                        Start Creating
+                        {t('profile.createVideo')}
                       </Button>
                     </Empty>
                   )}
@@ -760,7 +762,7 @@ const ProfilePage: React.FC = () => {
 
           {/* 取消订阅Modal */}
           <Modal
-            title="Confirm Subscription Cancellation"
+            title={t('profile.cancelConfirmTitle')}
             open={cancelModalVisible}
             onCancel={() => setCancelModalVisible(false)}
             onOk={handleCancelSubscription}
@@ -782,7 +784,7 @@ const ProfilePage: React.FC = () => {
                   <li>You will lose priority queue processing privileges</li>
                 </ul>
                 <Paragraph style={{ marginTop: 16 }}>
-                  Are you sure you want to cancel your subscription?
+                  {t('profile.cancelConfirmContent')}
                 </Paragraph>
               </div>
             </div>

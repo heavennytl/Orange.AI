@@ -242,7 +242,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <Title level={4} style={{ margin: 0, color: 'white' }}>
-            Camera Control
+            {t('workspace.cameraControl')}
           </Title>
           <Tooltip title={t('You can select up to 3 camera movements, which will affect the camera motion effects of the video')}>
             <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
@@ -326,7 +326,7 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
           </div>
           
           <Text style={{ fontSize: '12px', color: '#cccccc' }}>
-            Prompt: {formatCameraMovementsForPrompt(selectedMovements)}
+            {t('workspace.prompt')}: {formatCameraMovementsForPrompt(selectedMovements)}
             </Text>
         </div>
       )}

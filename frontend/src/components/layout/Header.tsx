@@ -1,15 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { Layout, Menu, Dropdown, Avatar, Button, Space, Typography } from 'antd';
-import { 
-  HomeOutlined, 
-  UserOutlined, 
-  LogoutOutlined, 
-  CrownOutlined, 
+import {
+  HomeOutlined,
+  UserOutlined,
+  LogoutOutlined,
+  CrownOutlined,
   DashboardOutlined,
   DollarOutlined
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
+import { useTranslation } from 'react-i18next';
 import { RootState } from '../../store';
 import { logout, loginSuccess } from '../../store/authSlice';
 import { authService } from '../../services/authService';
@@ -35,6 +36,7 @@ const Header: React.FC<HeaderProps> = ({
   userCredits,
   onLogout
 }) => {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const dispatch = useDispatch();
@@ -42,37 +44,6 @@ const Header: React.FC<HeaderProps> = ({
   // 从Redux状态获取认证信息
   const authState = useSelector((state: RootState) => state.auth);
   const [credits, setCredits] = useState(0);
-
-  // 🔥 移除localStorage相关的初始化逻辑，仅依赖Redux状态
-  // 初始化用户状态已由App.tsx统一处理，此处不再重复检查
-  // useEffect(() => {
-  //   const initializeAuth = async () => {
-  //     const token = localStorage.getItem('accessToken');
-  //     if (token && !authState.isAuthenticated) {
-  //       try {
-  //         // 获取用户信息并更新Redux状态
-  //         const userInfo = await authService.getCurrentUser();
-  //         dispatch(loginSuccess({
-  //           user: {
-  //             id: userInfo.id,
-  //             email: userInfo.email,
-  //             fullName: userInfo.full_name,
-  //             language: userInfo.language
-  //           },
-  //           token: token
-  //         }));
-  //       } catch (error) {
-  //         console.error('获取用户信息失败:', error);
-  //         // Token无效，清除登录状态
-  //         dispatch(logout());
-  //         localStorage.removeItem('accessToken');
-  //         localStorage.removeItem('refreshToken');
-  //       }
-  //     }
-  //   };
-
-  //   initializeAuth();
-  // }, [authState.isAuthenticated, dispatch]);
 
   // 获取积分信息
   useEffect(() => {
@@ -162,11 +133,11 @@ const Header: React.FC<HeaderProps> = ({
   const userMenu = (
     <Menu>
       <Menu.Item key="profile" icon={<UserOutlined />} onClick={() => navigate('/profile')}>
-        Profile
+        {t('nav.profile')}
       </Menu.Item>
       <Menu.Divider />
       <Menu.Item key="logout" icon={<LogoutOutlined />} onClick={handleLogout}>
-        Logout
+        {t('nav.logout')}
       </Menu.Item>
     </Menu>
   );
@@ -223,11 +194,11 @@ const Header: React.FC<HeaderProps> = ({
 
         {/* 导航菜单 */}
         <Space size="large" style={{ height: '100%' }}>
-          <Button 
-            type="text" 
+          <Button
+            type="text"
             icon={<HomeOutlined />}
             onClick={handleHomeClick}
-            style={{ 
+            style={{
               color: getActiveMenuItem() === 'home' ? '#FF8C00' : '#ffffff',
               fontSize: 16,
               height: 40,
@@ -236,14 +207,14 @@ const Header: React.FC<HeaderProps> = ({
               alignItems: 'center'
             }}
           >
-            Home
+            {t('nav.home')}
           </Button>
           
-          <Button 
+          <Button
             type="text"
             icon={<DashboardOutlined />}
             onClick={() => navigate('/workspace')}
-            style={{ 
+            style={{
               color: getActiveMenuItem() === 'workspace' ? '#FF8C00' : '#ffffff',
               fontSize: 16,
               fontWeight: getActiveMenuItem() === 'workspace' ? 'bold' : 'normal',
@@ -252,14 +223,14 @@ const Header: React.FC<HeaderProps> = ({
               alignItems: 'center'
             }}
           >
-            Workspace
+            {t('nav.workspace')}
           </Button>
           
-          <Button 
+          <Button
             type="text"
             icon={<DollarOutlined />}
             onClick={handlePricingClick}
-            style={{ 
+            style={{
               color: '#ffffff',
               fontSize: 16,
               fontWeight: 'normal',
@@ -268,7 +239,7 @@ const Header: React.FC<HeaderProps> = ({
               alignItems: 'center'
             }}
           >
-            Pricing
+            {t('nav.pricing')}
           </Button>
         </Space>
       </div>
@@ -292,7 +263,7 @@ const Header: React.FC<HeaderProps> = ({
             alignItems: 'center'
           }}>
             <Text style={{ color: '#FF8C00', fontWeight: 'bold', fontSize: 14 }}>
-              💎 {finalCredits} Credits
+              💎 {finalCredits} {t('nav.credits')}
             </Text>
           </div>
         )}

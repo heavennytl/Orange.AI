@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { Card, Form, Input, Button, message, Typography } from 'antd';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { MailOutlined, LockOutlined } from '@ant-design/icons';
 import PageLayout from '../../components/layout/PageLayout';
 import { authService } from '../../services/authService';
 const { Title, Text } = Typography;
 
 const ResetPasswordPage: React.FC = () => {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<'request' | 'reset'>('request');
   const navigate = useNavigate();
@@ -27,7 +29,7 @@ const ResetPasswordPage: React.FC = () => {
       message.success('Password reset email sent, please check your mailbox');
     } catch (error: any) {
       console.error('发送重置邮件失败:', error);
-      message.error(error.response?.data?.detail || 'Failed to send reset email, please try again');
+      message.error(error.response?.data?.detail || t('errors.resetEmailFailed'));
     } finally {
       setLoading(false);
     }
@@ -35,18 +37,18 @@ const ResetPasswordPage: React.FC = () => {
 
   const handleResetPassword = async (values: { password: string; confirmPassword: string }) => {
     if (!token) {
-      message.error('Missing reset token');
+      message.error(t('errors.missingResetToken'));
       return;
     }
 
     setLoading(true);
     try {
       await authService.resetPassword(token, values.password);
-      message.success('Password reset successful');
+      message.success(t('auth.passwordResetSuccess'));
       navigate('/auth/login');
     } catch (error: any) {
       console.error('密码重置失败:', error);
-      message.error(error.response?.data?.detail || 'Password reset failed, please try again');
+      message.error(error.response?.data?.detail || t('errors.resetPasswordFailed'));
     } finally {
       setLoading(false);
     }
@@ -56,23 +58,23 @@ const ResetPasswordPage: React.FC = () => {
     <Form onFinish={handleRequestReset} layout="vertical" size="large">
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <Title level={3} style={{ color: '#ff8c00', marginBottom: 8 }}>
-          Reset Password
+          {t('auth.resetPasswordTitle')}
         </Title>
         <Text type="secondary">
-          Enter your email address and we will send you a password reset link
+          {t('auth.resetPasswordSubtitle')}
         </Text>
       </div>
 
       <Form.Item
         name="email"
         rules={[
-          { required: true, message: 'Please enter email address' },
-          { type: 'email', message: 'Please enter a valid email address' }
+          { required: true, message: t('errors.required') },
+          { type: 'email', message: t('errors.invalidEmail') }
         ]}
       >
         <Input
           prefix={<MailOutlined />}
-          placeholder="Email Address"
+          placeholder={t('auth.email')}
           style={{ borderRadius: 8 }}
         />
       </Form.Item>
@@ -91,13 +93,13 @@ const ResetPasswordPage: React.FC = () => {
             borderColor: '#ff8c00'
           }}
         >
-          Send Reset Email
+          {t('auth.sendResetLink')}
         </Button>
       </Form.Item>
 
       <div style={{ textAlign: 'center' }}>
         <Button type="link" onClick={() => navigate('/auth/login')}>
-          Back to Login
+          {t('auth.backToLogin')}
         </Button>
       </div>
     </Form>
@@ -107,7 +109,7 @@ const ResetPasswordPage: React.FC = () => {
     <Form onFinish={handleResetPassword} layout="vertical" size="large">
       <div style={{ textAlign: 'center', marginBottom: 32 }}>
         <Title level={3} style={{ color: '#ff8c00', marginBottom: 8 }}>
-          Set New Password
+          {t('auth.resetPassword')}
         </Title>
         <Text type="secondary">
           Please enter your new password
@@ -117,13 +119,13 @@ const ResetPasswordPage: React.FC = () => {
       <Form.Item
         name="password"
         rules={[
-          { required: true, message: 'Please enter new password' },
-          { min: 8, message: 'Password must be at least 8 characters' }
+          { required: true, message: t('errors.required') },
+          { min: 8, message: t('errors.passwordTooShort') }
         ]}
       >
         <Input.Password
           prefix={<LockOutlined />}
-          placeholder="New Password"
+          placeholder={t('auth.password')}
           style={{ borderRadius: 8 }}
         />
       </Form.Item>
@@ -132,20 +134,20 @@ const ResetPasswordPage: React.FC = () => {
         name="confirmPassword"
         dependencies={['password']}
         rules={[
-          { required: true, message: 'Please confirm new password' },
+          { required: true, message: t('errors.required') },
           ({ getFieldValue }) => ({
             validator(_, value) {
               if (!value || getFieldValue('password') === value) {
                 return Promise.resolve();
               }
-              return Promise.reject(new Error('The two passwords you entered do not match'));
+              return Promise.reject(new Error(t('errors.passwordMismatch')));
             },
           }),
         ]}
       >
         <Input.Password
           prefix={<LockOutlined />}
-          placeholder="Confirm New Password"
+          placeholder={t('auth.confirmPassword')}
           style={{ borderRadius: 8 }}
         />
       </Form.Item>
@@ -164,7 +166,7 @@ const ResetPasswordPage: React.FC = () => {
             borderColor: '#ff8c00'
           }}
         >
-          Reset Password
+          {t('auth.resetPassword')}
         </Button>
       </Form.Item>
     </Form>
