@@ -36,7 +36,7 @@ const Footer: React.FC = () => {
                 <Link href="/terms" style={{ color: '#cccccc' }}>
                   {t('footer.termsOfService')}
                 </Link>
-                <Link href="/contact" style={{ color: '#cccccc' }}>
+                <Link href="mailto:support@orangeai.me" style={{ color: '#cccccc' }}>
                   {t('footer.contactUs')}
                 </Link>
               </Space>

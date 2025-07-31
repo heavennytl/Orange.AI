@@ -297,7 +297,7 @@ const PaymentSuccessPage: React.FC = () => {
             Have any questions? Please visit our
             <a href="/help" style={{ color: '#FF8C00' }}> Help Center </a>
             or
-            <a href="/contact" style={{ color: '#FF8C00' }}> Contact Support</a>
+            <a href="mailto:support@orangeai.me" style={{ color: '#FF8C00' }}> Contact Support</a>
           </Text>
         </div>
       </div>

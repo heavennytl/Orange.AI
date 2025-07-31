@@ -19,7 +19,6 @@ import PaymentSuccessPage from './pages/subscription/PaymentSuccessPage';
 import PaymentCancelPage from './pages/subscription/PaymentCancelPage';
 import PrivacyPolicyPage from './pages/legal/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/legal/TermsOfServicePage';
-import ContactPage from './pages/legal/ContactPage';
 import AnalyticsLogin from './pages/admin/AnalyticsLogin';
 import AnalyticsDashboard from './pages/admin/AnalyticsDashboard';
 import './App.css';
@@ -146,7 +145,6 @@ function App() {
             {/* 🔥 法律文档页面路由 */}
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
-            <Route path="/contact" element={<ContactPage />} />
             {/* 🔥 运营数据看板路由 */}
             <Route path="/admin/dashboard/login" element={<AnalyticsLogin />} />
             <Route path="/admin/dashboard" element={<AnalyticsDashboard />} />

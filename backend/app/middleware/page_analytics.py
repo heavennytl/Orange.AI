@@ -25,7 +25,6 @@ class PageAnalyticsMiddleware(BaseHTTPMiddleware):
             "/home",       # 首页
             "/pricing",    # 定价页面
             "/about",      # 关于页面
-            "/contact",    # 联系页面
             "/features",   # 功能介绍
             "/dashboard",  # 用户仪表板
             "/profile",    # 用户资料
