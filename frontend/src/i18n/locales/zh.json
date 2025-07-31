@@ -124,7 +124,9 @@
     "help": "帮助",
     "about": "关于",
     "logout": "退出登录",
-    "credits": "积分"
+    "credits": "积分",
+    "login": "登录",
+    "register": "注册"
   },
   "workspace": {
     "title": "视频生成工作台",
@@ -152,7 +154,18 @@
     "noTasks": "暂无任务",
     "quotaUsed": "已使用",
     "quotaRemaining": "剩余",
-    "quotaExhausted": "额度已用完，请升级套餐"
+    "quotaExhausted": "额度已用完，请升级套餐",
+    "subjectReference": "主体参考",
+    "textToVideoPlaceholder": "您可以输入自然语言或运镜指令来控制视频摄影效果。",
+    "imageToVideoPlaceholder": "您可以在文本的多个位置输入运镜指令。",
+    "generating": "生成中...",
+    "generateWithCredits": "生成 ({{credits}} 积分)",
+    "resolution720pFixed": "720P",
+    "duration6sFixed": "6秒",
+    "dragClickUpload": "拖拽或点击上传新图片",
+    "dragClickUploadFirstFrame": "拖拽或点击上传首帧图片",
+    "supportFormats": "支持JPG、PNG格式，推荐16:9尺寸",
+    "new": "新"
   },
   "subscription": {
     "title": "选择您的套餐",
@@ -335,7 +348,23 @@
     "priorityQueue": "优先队列处理",
     "credits1000": "每月1000积分（约33个视频）",
     "credits4500": "每月4500积分（150个视频）",
-    "credits15000": "每月15000积分（500个视频）"
+    "credits15000": "每月15000积分（500个视频）",
+    "totalUsers": "总用户数",
+    "videosGenerated": "生成视频数",
+    "customerSatisfaction": "客户满意度",
+    "serviceAvailability": "服务可用性",
+    "experienceAI": "体验AI视频生成",
+    "perfectForCreators": "个人创作者的完美选择",
+    "recommendedForTeams": "专业团队推荐",
+    "enterpriseGrade": "企业级解决方案",
+    "aiPowered": "AI驱动",
+    "proCinematography": "专业摄影",
+    "hd1080p": "1080P",
+    "global": "全球化",
+    "twoGenerations": "2次生成",
+    "thousandCredits": "1000积分",
+    "fourThousandFiveHundredCredits": "4500积分",
+    "fifteenThousandCredits": "15000积分"
   },
   "taskStatus": {
     "completed": "已完成",
@@ -469,5 +498,12 @@
     "suspended": "已暂停",
     "trial": "试用中",
     "paginationTotal": "第 {{start}}-{{end}} 项，共 {{total}} 项"
+  },
+  "footer": {
+    "description": "AI驱动的专业视频生成平台",
+    "privacyPolicy": "隐私政策",
+    "termsOfService": "服务条款",
+    "contactUs": "联系我们",
+    "copyright": "© 2024 Orange.ai. 保留所有权利。"
   }
 }

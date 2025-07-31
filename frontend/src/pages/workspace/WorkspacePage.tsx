@@ -408,7 +408,7 @@ const WorkspacePage: React.FC = () => {
                   <div className="queue-header">
                     <div className="queue-title">
                       <VideoCameraOutlined className="card-icon" />
-                      <span className="queue-title-text">{t('Task Queue')}</span>
+                      <span className="queue-title-text">{t('workspace.taskQueue')}</span>
                     </div>
                     <div className="queue-status">
                       {(() => {

@@ -333,17 +333,17 @@ const Header: React.FC<HeaderProps> = ({
           </Dropdown>
         ) : (
           <Space size="small" style={{ height: '100%', alignItems: 'center' }}>
-            <Button 
+            <Button
               type="text"
               onClick={() => navigate('/auth/login')}
-              style={{ 
+              style={{
                 color: '#ffffff',
                 height: 36
               }}
             >
-              Login
+              {t('nav.login')}
             </Button>
-            <Button 
+            <Button
               type="primary"
               onClick={() => navigate('/auth/register')}
               style={{
@@ -352,7 +352,7 @@ const Header: React.FC<HeaderProps> = ({
                 height: 36
               }}
             >
-              Register
+              {t('nav.register')}
             </Button>
           </Space>
         )}

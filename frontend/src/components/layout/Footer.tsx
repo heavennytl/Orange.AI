@@ -1,10 +1,13 @@
 import React from 'react';
 import { Layout, Row, Col, Typography, Space } from 'antd';
+import { useTranslation } from 'react-i18next';
 
 const { Footer: AntFooter } = Layout;
 const { Title, Text, Link } = Typography;
 
 const Footer: React.FC = () => {
+  const { t } = useTranslation();
+
   return (
     <AntFooter style={{ 
       backgroundColor: '#1a1a1a',
@@ -19,7 +22,7 @@ const Footer: React.FC = () => {
                 🍊 Orange.ai
               </Title>
               <Text style={{ color: '#cccccc' }}>
-                AI-powered professional video generation platform
+                {t('footer.description')}
               </Text>
             </div>
           </Col>
@@ -28,13 +31,13 @@ const Footer: React.FC = () => {
             <div style={{ textAlign: 'right' }}>
               <Space size="large">
                 <Link href="/privacy" style={{ color: '#cccccc' }}>
-                  Privacy Policy
+                  {t('footer.privacyPolicy')}
                 </Link>
                 <Link href="/terms" style={{ color: '#cccccc' }}>
-                  Terms of Service
+                  {t('footer.termsOfService')}
                 </Link>
                 <Link href="/contact" style={{ color: '#cccccc' }}>
-                  Contact Us
+                  {t('footer.contactUs')}
                 </Link>
               </Space>
             </div>
@@ -48,7 +51,7 @@ const Footer: React.FC = () => {
           textAlign: 'center'
         }}>
           <Text style={{ color: '#999' }}>
-            &copy; 2024 Orange.ai. All rights reserved.
+            {t('footer.copyright')}
           </Text>
         </div>
       </div>

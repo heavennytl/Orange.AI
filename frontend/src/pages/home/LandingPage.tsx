@@ -44,33 +44,33 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       icon: <PlayCircleOutlined className="feature-icon" />,
       title: t('home.aiVideoGeneration'),
       description: t('home.aiVideoDescription'),
-      highlight: 'AI Powered'
+      highlight: t('home.aiPowered')
     },
     {
       icon: <CameraOutlined className="feature-icon" />,
       title: t('home.cameraMovements'),
       description: t('home.cameraDescription'),
-      highlight: 'Pro Cinematography'
+      highlight: t('home.proCinematography')
     },
     {
       icon: <ThunderboltOutlined className="feature-icon" />,
       title: t('home.hdOutput'),
       description: t('home.hdDescription'),
-      highlight: '1080P'
+      highlight: t('home.hd1080p')
     },
     {
       icon: <GlobalOutlined className="feature-icon" />,
       title: t('home.multiLanguage'),
       description: t('home.multiLanguageDescription'),
-      highlight: 'Global'
+      highlight: t('home.global')
     },
   ];
 
   const stats = [
-    { title: 'Total Users', value: '10K+' },
-    { title: 'Videos Generated', value: '50K+' },
-    { title: 'Customer Satisfaction', value: '99%' },
-    { title: 'Service Availability', value: '99.9%' },
+    { title: t('home.totalUsers'), value: '10K+' },
+    { title: t('home.videosGenerated'), value: '50K+' },
+    { title: t('home.customerSatisfaction'), value: '99%' },
+    { title: t('home.serviceAvailability'), value: '99.9%' },
   ];
 
   const plans = [
@@ -79,8 +79,8 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       title: t('home.freeTrial'),
       price: '$0',
       period: t('home.forever'),
-      credits: '2 Generations',
-      description: 'Experience AI video generation',
+      credits: t('home.twoGenerations'),
+      description: t('home.experienceAI'),
       popular: false,
       features: [
         t('home.lifetimeCredits'),
@@ -99,8 +99,8 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       price: '$12.99',
       originalPrice: '$14.99',
       period: t('home.month'),
-      credits: '1000 Credits',
-      description: 'Perfect for individual creators',
+      credits: t('home.thousandCredits'),
+      description: t('home.perfectForCreators'),
       popular: false,
       features: [
         t('home.credits1000'),
@@ -120,8 +120,8 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       price: '$44.99',
       originalPrice: '$54.99',
       period: t('home.month'),
-      credits: '4500 Credits',
-      description: 'Recommended for professional teams',
+      credits: t('home.fourThousandFiveHundredCredits'),
+      description: t('home.recommendedForTeams'),
       popular: true,
       features: [
         t('home.credits4500'),
@@ -141,8 +141,8 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
       price: '$129.99',
       originalPrice: '$149.99',
       period: t('home.month'),
-      credits: '15000 Credits',
-      description: 'Enterprise-grade solution',
+      credits: t('home.fifteenThousandCredits'),
+      description: t('home.enterpriseGrade'),
       popular: false,
       features: [
         t('home.credits15000'),
@@ -231,7 +231,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                 <div className="video-preview">
                   <PlayCircleOutlined className="play-icon" />
                   <div className="preview-overlay">
-                    <span>Experience AI Video Generation</span>
+                    <span>{t('home.experienceAI')}</span>
                   </div>
                 </div>
               </div>

@@ -124,7 +124,9 @@
     "help": "Help",
     "about": "About",
     "logout": "Logout",
-    "credits": "Credits"
+    "credits": "Credits",
+    "login": "Login",
+    "register": "Register"
   },
   "workspace": {
     "title": "Video Generation Workspace",
@@ -151,7 +153,18 @@
     "noTasks": "No tasks yet",
     "quotaUsed": "Used",
     "quotaRemaining": "Remaining",
-    "quotaExhausted": "Quota exhausted, please upgrade"
+    "quotaExhausted": "Quota exhausted, please upgrade",
+    "subjectReference": "Subject Reference",
+    "textToVideoPlaceholder": "You can input natural language or camera movement instructions to control video cinematography.",
+    "imageToVideoPlaceholder": "You can input camera movement instructions at multiple positions in the text.",
+    "generating": "Generating...",
+    "generateWithCredits": "Generate ({{credits}} credits)",
+    "resolution720pFixed": "720P",
+    "duration6sFixed": "6s",
+    "dragClickUpload": "Drag/click to upload new image",
+    "dragClickUploadFirstFrame": "Drag/click to upload first frame image",
+    "supportFormats": "Support JPG, PNG formats, recommended size 16:9",
+    "new": "NEW"
   },
   "subscription": {
     "title": "Choose Your Plan",
@@ -334,7 +347,23 @@
     "priorityQueue": "Priority queue processing",
     "credits1000": "1000 credits/month (~33 videos)",
     "credits4500": "4500 credits/month (150 videos)",
-    "credits15000": "15000 credits/month (500 videos)"
+    "credits15000": "15000 credits/month (500 videos)",
+    "totalUsers": "Total Users",
+    "videosGenerated": "Videos Generated",
+    "customerSatisfaction": "Customer Satisfaction",
+    "serviceAvailability": "Service Availability",
+    "experienceAI": "Experience AI Video Generation",
+    "perfectForCreators": "Perfect for individual creators",
+    "recommendedForTeams": "Recommended for professional teams",
+    "enterpriseGrade": "Enterprise-grade solution",
+    "aiPowered": "AI Powered",
+    "proCinematography": "Pro Cinematography",
+    "hd1080p": "1080P",
+    "global": "Global",
+    "twoGenerations": "2 Generations",
+    "thousandCredits": "1000 Credits",
+    "fourThousandFiveHundredCredits": "4500 Credits",
+    "fifteenThousandCredits": "15000 Credits"
   },
   "taskStatus": {
     "completed": "Completed",
@@ -468,5 +497,12 @@
     "suspended": "Suspended",
     "trial": "Trial",
     "paginationTotal": "{{start}}-{{end}} of {{total}} items"
+  },
+  "footer": {
+    "description": "AI-powered professional video generation platform",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service",
+    "contactUs": "Contact Us",
+    "copyright": "© 2024 Orange.ai. All rights reserved."
   }
 }

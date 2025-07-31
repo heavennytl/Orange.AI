@@ -241,7 +241,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       ];
     }
     // 01系列模型使用720P
-    return [{ value: '720P', label: '720P (Fixed)' }];
+    return [{ value: '720P', label: t('workspace.resolution720pFixed') }];
   };
 
   // 获取可用的时长选项
@@ -252,7 +252,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         { value: 10, label: '10s' }
       ];
     }
-    return [{ value: 6, label: '6s (Fixed)' }];
+    return [{ value: 6, label: t('workspace.duration6sFixed') }];
   };
 
   // 处理模型变更
@@ -451,9 +451,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           onChange={handleTabChange} 
           size="large"
         >
-          <TabPane tab="Text to Video" key="text_to_video" />
-          <TabPane tab="Image to Video" key="image_to_video" />
-          <TabPane tab="Subject Reference" key="subject_reference" disabled />
+          <TabPane tab={t('workspace.textToVideo')} key="text_to_video" />
+          <TabPane tab={t('workspace.imageToVideo')} key="image_to_video" />
+          <TabPane tab={t('workspace.subjectReference')} key="subject_reference" disabled />
         </Tabs>
       </div>
 
@@ -501,14 +501,14 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                       }} 
                     />
                     <p style={{ marginTop: '8px', color: '#cccccc' }}>
-                      Drag/click to upload new image
+                      {t('workspace.dragClickUpload')}
                     </p>
                   </div>
                 ) : (
                   <div>
                     <p><UploadOutlined style={{ fontSize: '48px', color: '#666' }} /></p>
-                    <p style={{ color: '#cccccc', fontSize: '16px' }}>Drag/click to upload first frame image</p>
-                    <p style={{ color: '#888', fontSize: '14px' }}>Support JPG, PNG formats, recommended size 16:9</p>
+                    <p style={{ color: '#cccccc', fontSize: '16px' }}>{t('workspace.dragClickUploadFirstFrame')}</p>
+                    <p style={{ color: '#888', fontSize: '14px' }}>{t('workspace.supportFormats')}</p>
                   </div>
                 )}
               </Upload.Dragger>
@@ -526,9 +526,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             >
               <TextArea
               placeholder={
-                activeTab === 'text_to_video' 
-                  ? "You can input natural language or camera movement instructions to control video cinematography."
-                  : "You can input camera movement instructions at multiple positions in the text."
+                activeTab === 'text_to_video'
+                  ? t('workspace.textToVideoPlaceholder')
+                  : t('workspace.imageToVideoPlaceholder')
               }
                 showCount
               maxLength={2000}
@@ -574,7 +574,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                           <span>{model.name}</span>
                           {model.name.includes('02') && (
                             <Tag style={{ marginLeft: '8px', backgroundColor: '#FF8C00', color: 'white', fontSize: '12px', padding: '0 6px' }}>
-                              NEW
+                              {t('workspace.new')}
                             </Tag>
                           )}
                         </div>
@@ -591,7 +591,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 >
                   <Select 
                     size="large" 
-                    placeholder="Resolution"
+                    placeholder={t('workspace.resolution')}
                     disabled={!isHailuo02Model()}
                     onChange={handleResolutionChange}
                     style={{ height: '40px' }}
@@ -642,7 +642,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                     fontSize: '12px'
                   }}
                 >
-                  Camera Control
+                  {t('workspace.cameraControl')}
                   {selectedMovements.length > 0 && (
                     <span style={{ marginLeft: '4px' }}>({selectedMovements.length})</span>
                   )}
@@ -670,7 +670,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                      minWidth: '240px'
                    }}
                  >
-                   {loading ? 'Generating...' : `Generate (${calculatedCredits} credits)`}
+                   {loading ? t('workspace.generating') : t('workspace.generateWithCredits', { credits: calculatedCredits })}
                  </Button>
              </div>
           </div>
