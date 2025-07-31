@@ -336,9 +336,13 @@ class SubscriptionService:
                     approval_url = link.get("href")
                     break
 
-            logger.info(f"用户 {user_id} 订阅升级PayPal订单创建成功")
+            # 🔥 添加详细调试日志
+            logger.info("PayPal订阅创建详情:")
+            links = paypal_subscription.get("links", [])
+            logger.info(f"  - PayPal返回的links: {links}")
+            logger.info(f"  - 提取的approval_url: {approval_url}")
 
-            return {
+            result = {
                 "paypal_subscription_id": paypal_subscription["id"],
                 "approval_url": approval_url,
                 "payment_id": payment.id,
@@ -346,6 +350,9 @@ class SubscriptionService:
                 "amount": amount,
                 "billing_cycle": billing_cycle,
             }
+
+            logger.info(f"用户 {user_id} 订阅升级PayPal订单创建成功，返回数据: {result}")
+            return result
 
         except PayPalServiceError as e:
             logger.error(f"PayPal订阅创建失败: {e}")

@@ -57,25 +57,27 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
   // 处理PayPal支付
   const handlePayPalPayment = async () => {
     setPaymentLoading(true);
-    
+
     try {
       console.log('🚀 开始PayPal支付流程...', { tier, billing });
-      
+
       // 调用后端创建PayPal订阅
       const response = await subscriptionService.upgradeSubscription({
         new_tier: tier,
         billing_cycle: "monthly"
       });
-      
+
       console.log('✅ PayPal订阅创建成功:', response);
-      
+
+      // 🔥 修复：服务层已经正确解包数据，直接访问approval_url
       if (response.approval_url) {
         // 重定向到PayPal支付页面
         window.location.href = response.approval_url;
       } else {
+        console.error('❌ 后端返回数据结构:', response);
         throw new Error('未收到PayPal支付链接');
       }
-      
+
     } catch (error: any) {
       console.error('❌ PayPal支付创建失败:', error);
       message.error(error.response?.data?.detail || error.message || '支付创建失败，请重试');

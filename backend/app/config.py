@@ -78,6 +78,11 @@ class Settings:
         os.getenv("PAYPAL_SANDBOX", "true").lower() == "true"
     )
     PAYPAL_WEBHOOK_ID: str = os.getenv("PAYPAL_WEBHOOK_ID", "")
+    PAYPAL_WEBHOOK_URL: str = os.getenv(
+        "PAYPAL_WEBHOOK_URL",
+        f"{os.getenv('BACKEND_URL', 'https://orangeai.me')}"
+        "/api/v1/payments/webhook/paypal",
+    )
 
     # 阿里云OSS配置
     ALIYUN_OSS_ACCESS_KEY_ID: str = os.getenv(

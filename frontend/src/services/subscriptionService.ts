@@ -53,7 +53,14 @@ export const subscriptionService = {
     data: SubscriptionUpgradeRequest
   ): Promise<PayPalUpgradeResponse> => {
     const response = await api.post('/subscriptions/upgrade', data);
-    return response.data;
+
+    // 🔥 添加详细调试日志
+    console.log('🔍 API原始响应:', response);
+    console.log('🔍 response.data:', response.data);
+    console.log('🔍 response.data.data:', response.data.data);
+
+    // 🔥 修复：后端返回包装格式，需要返回response.data.data
+    return response.data.data;
   },
 
   // 取消订阅
