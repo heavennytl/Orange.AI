@@ -36,7 +36,13 @@ const PaymentSuccessPage: React.FC = () => {
     const processPaymentSuccess = async () => {
       try {
         console.log('🎉 处理支付成功回调...', { subscriptionId, token });
-        
+
+        // 🔥 修复：等待认证状态加载完成，避免页面刷新时误判
+        if (authState.loading) {
+          // 认证状态还在加载中，等待完成
+          return;
+        }
+
         // 检查用户是否已登录
         if (!authState.isAuthenticated) {
           throw new Error('用户未登录');
@@ -71,7 +77,7 @@ const PaymentSuccessPage: React.FC = () => {
     };
 
     processPaymentSuccess();
-  }, [authState.isAuthenticated, subscriptionId, token]);
+  }, [authState.isAuthenticated, authState.loading, subscriptionId, token]);
 
   const handleGoToWorkspace = () => {
     navigate('/workspace');

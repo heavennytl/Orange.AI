@@ -37,6 +37,12 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
   const planConfig = SUBSCRIPTION_TIERS.find(plan => plan.tier === tier);
 
   useEffect(() => {
+    // 🔥 修复：等待认证状态加载完成，避免页面刷新时误判
+    if (authState.loading) {
+      // 认证状态还在加载中，等待完成
+      return;
+    }
+
     // 检查用户是否已登录
     if (!authState.isAuthenticated) {
       message.warning('请先登录后再进行支付');
@@ -52,7 +58,7 @@ const PaymentPage: React.FC<PaymentPageProps> = () => {
     }
 
     setSelectedPlan(planConfig);
-  }, [authState.isAuthenticated, tier, planConfig, navigate]);
+  }, [authState.isAuthenticated, authState.loading, tier, planConfig, navigate]);
 
   // 处理PayPal支付
   const handlePayPalPayment = async () => {
