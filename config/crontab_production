@@ -22,3 +22,9 @@
 
 # 每月1号凌晨5点执行日志轮转
 0 5 1 * * /usr/sbin/logrotate /etc/logrotate.d/orangeai >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每15分钟检查WebSocket连接状态
+*/15 * * * * /var/www/OrangeAI/scripts/websocket_monitor.sh monitor >> /var/www/OrangeAI/logs/cron.log 2>&1
+
+# 每天凌晨4点清理WebSocket监控日志
+0 4 * * * /var/www/OrangeAI/scripts/websocket_monitor.sh cleanup >> /var/www/OrangeAI/logs/cron.log 2>&1

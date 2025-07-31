@@ -78,7 +78,7 @@ class ConnectionManager:
         self.active_connections: Dict[int, Set[WebSocket]] = {}
         self.connection_timestamps: Dict[WebSocket, datetime] = {}
         self.heartbeat_interval = 30  # 30秒心跳间隔
-        self.connection_timeout = 90  # 90秒连接超时
+        self.connection_timeout = 120  # 120秒连接超时（比前端90秒更长）
 
     async def connect(self, websocket: WebSocket, user_id: int):
         """建立WebSocket连接"""
@@ -192,7 +192,7 @@ async def start_cleanup_task():
     """启动连接清理后台任务"""
     while True:
         try:
-            await asyncio.sleep(60)  # 每60秒清理一次
+            await asyncio.sleep(150)  # 每150秒清理一次（比连接超时时间更长）
             await manager.cleanup_stale_connections()
         except Exception as e:
             logger.error(f"连接清理任务异常: {e}")
