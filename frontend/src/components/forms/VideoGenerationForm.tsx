@@ -453,7 +453,6 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         >
           <TabPane tab={t('workspace.textToVideo')} key="text_to_video" />
           <TabPane tab={t('workspace.imageToVideo')} key="image_to_video" />
-          <TabPane tab={t('workspace.subjectReference')} key="subject_reference" disabled />
         </Tabs>
       </div>
 

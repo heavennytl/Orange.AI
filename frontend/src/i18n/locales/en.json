@@ -154,7 +154,6 @@
     "quotaUsed": "Used",
     "quotaRemaining": "Remaining",
     "quotaExhausted": "Quota exhausted, please upgrade",
-    "subjectReference": "Subject Reference",
     "textToVideoPlaceholder": "You can input natural language or camera movement instructions to control video cinematography.",
     "imageToVideoPlaceholder": "You can input camera movement instructions at multiple positions in the text.",
     "generating": "Generating...",

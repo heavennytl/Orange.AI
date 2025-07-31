@@ -155,7 +155,6 @@
     "quotaUsed": "已使用",
     "quotaRemaining": "剩余",
     "quotaExhausted": "额度已用完，请升级套餐",
-    "subjectReference": "主体参考",
     "textToVideoPlaceholder": "您可以输入自然语言或运镜指令来控制视频摄影效果。",
     "imageToVideoPlaceholder": "您可以在文本的多个位置输入运镜指令。",
     "generating": "生成中...",
