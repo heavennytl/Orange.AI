@@ -53,25 +53,25 @@ const PrivacyPolicyPage: React.FC = () => {
       
       if (line.startsWith('# ')) {
         elements.push(
-          <Title key={key++} level={1} style={{ color: '#FF8C00', marginTop: i > 0 ? 40 : 0 }}>
+          <Title key={key++} level={1} style={{ color: '#FF8C00', marginTop: i > 0 ? 40 : 0, textAlign: 'left' }}>
             {line.substring(2)}
           </Title>
         );
       } else if (line.startsWith('## ')) {
         elements.push(
-          <Title key={key++} level={2} style={{ color: '#FFA500', marginTop: 32 }}>
+          <Title key={key++} level={2} style={{ color: '#FFA500', marginTop: 32, textAlign: 'left' }}>
             {line.substring(3)}
           </Title>
         );
       } else if (line.startsWith('### ')) {
         elements.push(
-          <Title key={key++} level={3} style={{ color: '#FFB84D', marginTop: 24 }}>
+          <Title key={key++} level={3} style={{ color: '#FFB84D', marginTop: 24, textAlign: 'left' }}>
             {line.substring(4)}
           </Title>
         );
       } else if (line.startsWith('#### ')) {
         elements.push(
-          <Title key={key++} level={4} style={{ color: '#FFC266', marginTop: 20 }}>
+          <Title key={key++} level={4} style={{ color: '#FFC266', marginTop: 20, textAlign: 'left' }}>
             {line.substring(5)}
           </Title>
         );
@@ -84,9 +84,9 @@ const PrivacyPolicyPage: React.FC = () => {
           j++;
         }
         elements.push(
-          <ul key={key++} style={{ color: '#e0e0e0', marginBottom: 16 }}>
+          <ul key={key++} style={{ color: '#e0e0e0', marginBottom: 16, textAlign: 'left' }}>
             {listItems.map((item, idx) => (
-              <li key={idx} style={{ marginBottom: 8 }}>
+              <li key={idx} style={{ marginBottom: 8, textAlign: 'left' }}>
                 {item.substring(2)}
               </li>
             ))}
@@ -96,14 +96,14 @@ const PrivacyPolicyPage: React.FC = () => {
       } else if (line.startsWith('**') && line.endsWith('**')) {
         // 处理粗体文本（通常是日期等）
         elements.push(
-          <div key={key++} style={{ color: '#999', textAlign: 'center', marginBottom: 24 }}>
+          <div key={key++} style={{ color: '#999', textAlign: 'left', marginBottom: 24 }}>
             {line.replace(/\*\*/g, '')}
           </div>
         );
       } else if (line.trim() !== '') {
         // 普通段落
         elements.push(
-          <p key={key++} style={{ color: '#e0e0e0', lineHeight: 1.6, marginBottom: 16 }}>
+          <p key={key++} style={{ color: '#e0e0e0', lineHeight: 1.6, marginBottom: 16, textAlign: 'left' }}>
             {line}
           </p>
         );
