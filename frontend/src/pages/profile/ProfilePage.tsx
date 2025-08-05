@@ -219,12 +219,12 @@ const ProfilePage: React.FC = () => {
     try {
       message.loading(t('profile.downloadPreparing'), 0.5);
 
-      // 🔥 直接使用video_url下载，不再调用API，并处理@符号
-      const processedUrl = VideoService.processVideoUrl(work.video_url);
+      // 🔥 修复：调用后端下载API，支持水印处理
+      const downloadUrl = VideoService.getDownloadUrl(work.id);
       const link = document.createElement('a');
-      link.href = processedUrl;
+      link.href = downloadUrl;
       link.download = `orange-ai-video-${work.id}-${work.prompt?.substring(0, 20) || 'generated'}.mp4`;
-      link.target = '_blank'; // 在新窗口打开，支持跨域下载
+      link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);

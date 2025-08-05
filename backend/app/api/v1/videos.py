@@ -442,6 +442,12 @@ async def download_video(
 
     - **task_id**: 任务ID
     """
+    # 🔥 添加调试日志
+    logger.info(
+        f"🔽 下载请求开始 - 任务ID: {task_id}, "
+        f"用户ID: {current_user.id}, 用户邮箱: {current_user.email}"
+    )
+
     try:
         # 1. 验证任务权限
         task = video_service.get_task_by_id(db, task_id, current_user.id)
@@ -481,49 +487,74 @@ async def download_video(
 
         user_tier = getattr(subscription, "tier", SubscriptionTier.FREE)
 
-        if user_tier == SubscriptionTier.FREE:
-            # Free用户需要添加水印
-            try:
-                oss_key = getattr(video_file, "oss_key", None)
-                if not oss_key:
-                    raise HTTPException(
-                        status_code=status.HTTP_404_NOT_FOUND,
-                        detail="视频文件路径不存在",
-                    )
+        # 🔥 修复：正确处理订阅层级比较（字符串 vs 枚举）
+        is_free_user = (
+            user_tier == SubscriptionTier.FREE or
+            user_tier == "free" or
+            user_tier is None
+        )
 
+        # 🔥 添加调试日志
+        logger.info(
+            f"🔍 用户订阅检查 - 用户ID: {current_user.id}, "
+            f"订阅层级: {user_tier} (类型: {type(user_tier)}), "
+            f"是否免费用户: {is_free_user}"
+        )
+
+        if is_free_user:
+            # Free用户需要添加水印
+            logger.info(f"🎯 免费用户下载处理开始 - 用户ID: {current_user.id}")
+
+            oss_key = getattr(video_file, "oss_key", None)
+            if not oss_key:
+                logger.error(f"❌ 视频文件OSS键不存在 - 任务ID: {task_id}")
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="视频文件路径不存在",
+                )
+
+            logger.info(f"📁 视频文件OSS键: {oss_key}")
+
+            try:
+                logger.info(f"🔄 开始创建水印视频 - OSS键: {oss_key}")
                 # 创建带水印的下载链接
                 watermarked_url = (
                     await file_service.create_watermarked_video_url(
                         oss_key=oss_key, user_subscription_tier="FREE"
                     )
                 )
+                logger.info(f"✅ 水印视频创建成功 - URL: {watermarked_url}")
 
                 return RedirectResponse(
                     url=watermarked_url, status_code=status.HTTP_302_FOUND
                 )
 
             except Exception as e:
-                logger.error(f"生成带水印视频失败: {e}")
-                # 降级到普通URL
-                normal_url = getattr(video_file, "oss_url", None)
-                if normal_url:
-                    return RedirectResponse(
-                        url=normal_url, status_code=status.HTTP_302_FOUND
-                    )
-                else:
-                    raise HTTPException(
-                        status_code=status.HTTP_404_NOT_FOUND,
-                        detail="视频文件不可访问",
-                    )
+                logger.error(
+                    f"免费用户水印处理失败 - 任务ID: {task_id}, "
+                    f"OSS键: {oss_key}, 错误: {e}"
+                )
+                # 免费用户必须获得带水印的视频，处理失败时应该提示用户稍后重试
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="视频水印处理中，请稍后重试下载",
+                )
         else:
             # 付费用户直接下载无水印版本
+            logger.info(
+                f"💎 付费用户下载处理 - 用户ID: {current_user.id}, "
+                f"订阅层级: {user_tier}"
+            )
+
             normal_url = getattr(video_file, "oss_url", None)
             if not normal_url:
+                logger.error(f"❌ 视频文件URL不存在 - 任务ID: {task_id}")
                 raise HTTPException(
                     status_code=status.HTTP_404_NOT_FOUND,
                     detail="视频文件不可访问",
                 )
 
+            logger.info(f"✅ 返回原始视频URL: {normal_url}")
             return RedirectResponse(
                 url=normal_url, status_code=status.HTTP_302_FOUND
             )

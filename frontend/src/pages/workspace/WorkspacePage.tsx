@@ -282,17 +282,17 @@ const WorkspacePage: React.FC = () => {
 
     try {
       message.loading(t('Preparing download...'), 0.5);
-      
-      // 🔥 直接使用video_url下载，不再调用API，并处理@符号
-      const processedUrl = VideoService.processVideoUrl(task.video_url);
+
+      // 🔥 修复：调用后端下载API，支持水印处理
+      const downloadUrl = VideoService.getDownloadUrl(task.id);
       const link = document.createElement('a');
-      link.href = processedUrl;
+      link.href = downloadUrl;
       link.download = `video_${task.id}_${task.prompt?.substring(0, 20) || 'generated'}.mp4`;
-      link.target = '_blank'; // 在新窗口打开，支持跨域下载
+      link.target = '_blank';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
       message.success(t('Video download started'));
     } catch (error: any) {
       console.error('下载视频失败:', error);

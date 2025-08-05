@@ -1,0 +1,95 @@
+/* 视频播放器样式 - 禁用下载功能 */
+
+/* 隐藏视频控制栏中的下载按钮 */
+video::-webkit-media-controls-download-button {
+  display: none !important;
+}
+
+video::-webkit-media-controls-overflow-menu-button {
+  display: none !important;
+}
+
+/* Firefox 浏览器 */
+video::-moz-media-controls-download-button {
+  display: none !important;
+}
+
+/* 禁用右键菜单中的下载选项 */
+video {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+}
+
+/* 确保视频播放器只显示基本控件 */
+
+video::-webkit-media-controls-play-button,
+video::-webkit-media-controls-pause-button,
+video::-webkit-media-controls-timeline,
+video::-webkit-media-controls-current-time-display,
+video::-webkit-media-controls-time-remaining-display,
+video::-webkit-media-controls-mute-button,
+video::-webkit-media-controls-volume-slider,
+video::-webkit-media-controls-fullscreen-button {
+  display: block !important;
+}
+
+/* 隐藏不需要的控件 */
+video::-webkit-media-controls-download-button,
+video::-webkit-media-controls-overflow-menu-button,
+video::-webkit-media-controls-picture-in-picture-button,
+video::-webkit-media-controls-cast-button {
+  display: none !important;
+}
+
+/* 自定义视频容器样式 */
+.video-player-container {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.video-player-container video {
+  width: 100%;
+  height: auto;
+  outline: none;
+}
+
+/* 防止视频被拖拽保存 */
+.video-player-container video {
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-drag: none;
+  -o-user-drag: none;
+  user-drag: none;
+  pointer-events: auto;
+}
+
+/* 覆盖可能的下载相关样式 */
+video[controlsList*="nodownload"] {
+  /* 确保 nodownload 属性生效 */
+}
+
+/* 移动端适配 */
+@media (max-width: 768px) {
+  /* 在移动端隐藏更多可能的下载入口 */
+  video::-webkit-media-controls-overflow-menu-button {
+    display: none !important;
+  }
+}
+
+/* 确保在所有浏览器中都隐藏下载功能 */
+video {
+  /* 禁用右键菜单 */
+  -webkit-context-menu: none;
+  -moz-context-menu: none;
+  context-menu: none;
+}
+
+/* 额外的安全措施 - 隐藏可能的下载链接 */
+video + a[download],
+video ~ a[download],
+a[download] video {
+  display: none !important;
+}

@@ -16,6 +16,7 @@ from fastapi import UploadFile
 
 from app.config import settings
 from app.utils.logger import logger
+import asyncio
 
 # 尝试导入aiohttp，如果不可用则使用requests作为后备
 try:
@@ -30,6 +31,20 @@ except ImportError:
 
 class FileServiceError(Exception):
     """文件服务错误"""
+
+    pass
+
+
+class WatermarkError(FileServiceError):
+    """水印处理错误"""
+
+    def __init__(self, message: str, error_type: str = "UNKNOWN"):
+        super().__init__(message)
+        self.error_type = error_type
+
+
+class SystemRequirementError(FileServiceError):
+    """系统要求不满足错误"""
 
     pass
 
@@ -294,10 +309,11 @@ class VideoProcessor:
             temp_input.write(video_data)
             temp_input.flush()
 
-            # 构建ffmpeg水印命令
+            # 构建ffmpeg水印命令 - 使用橙色主题，与网站logo一致
             watermark_filter = (
-                f"drawtext=text='{watermark_text}':fontsize=30:"
-                f"fontcolor=white:x=10:y=10"
+                f"drawtext=text='{watermark_text}':fontsize=32:"
+                f"fontcolor=#FF8C00:x=w-tw-20:y=20:"
+                f"box=1:boxcolor=black@0.6:boxborderw=5"
             )
 
             command = [
@@ -348,6 +364,76 @@ class FileService:
         self.oss = OSSService()
         self.image_processor = ImageProcessor()
         self.video_processor = VideoProcessor()
+        # 水印处理锁，避免重复处理同一个视频
+        self._watermark_locks = {}
+
+    def check_system_requirements(self) -> Dict[str, Any]:
+        """检查系统要求
+
+        Returns:
+            系统检查结果
+        """
+        result = {
+            "ffmpeg_available": False,
+            "ffprobe_available": False,
+            "temp_dir_writable": False,
+            "disk_space_sufficient": False,
+            "errors": []
+        }
+
+        try:
+            # 检查FFmpeg
+            ffmpeg_result = subprocess.run(
+                ["ffmpeg", "-version"],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            result["ffmpeg_available"] = ffmpeg_result.returncode == 0
+            if not result["ffmpeg_available"]:
+                result["errors"].append("FFmpeg不可用或版本不兼容")
+        except Exception as e:
+            result["errors"].append(f"FFmpeg检查失败: {e}")
+
+        try:
+            # 检查FFprobe
+            ffprobe_result = subprocess.run(
+                ["ffprobe", "-version"],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            result["ffprobe_available"] = ffprobe_result.returncode == 0
+            if not result["ffprobe_available"]:
+                result["errors"].append("FFprobe不可用")
+        except Exception as e:
+            result["errors"].append(f"FFprobe检查失败: {e}")
+
+        try:
+            # 检查临时目录可写性
+            temp_dir = tempfile.gettempdir()
+            test_file = os.path.join(temp_dir, f"test_{uuid.uuid4()}.tmp")
+            with open(test_file, "w") as f:
+                f.write("test")
+            os.unlink(test_file)
+            result["temp_dir_writable"] = True
+        except Exception as e:
+            result["errors"].append(f"临时目录不可写: {e}")
+
+        try:
+            # 检查磁盘空间（至少需要1GB）
+            temp_dir = tempfile.gettempdir()
+            stat = os.statvfs(temp_dir)
+            free_space = stat.f_bavail * stat.f_frsize
+            result["disk_space_sufficient"] = free_space > 1024 * 1024 * 1024
+            if not result["disk_space_sufficient"]:
+                result["errors"].append(
+                    f"磁盘空间不足: {free_space / 1024 / 1024:.1f}MB"
+                )
+        except Exception as e:
+            result["errors"].append(f"磁盘空间检查失败: {e}")
+
+        return result
 
     def generate_file_key(
         self,
@@ -667,11 +753,25 @@ class FileService:
             输出文件路径
         """
         try:
-            # 构建ffmpeg命令
+            # 检查输入文件是否存在
+            if not os.path.exists(input_path):
+                raise FileServiceError(f"输入视频文件不存在: {input_path}")
+
+            # 检查输入文件大小
+            file_size = os.path.getsize(input_path)
+            if file_size == 0:
+                raise FileServiceError(f"输入视频文件为空: {input_path}")
+
+            logger.info(
+                f"开始添加水印: {input_path} -> {output_path}, "
+                f"文件大小: {file_size / 1024 / 1024:.1f}MB"
+            )
+
+            # 构建ffmpeg命令 - 使用橙色主题，与网站logo一致，优化性能
             watermark_filter = (
-                f"drawtext=text='{watermark_text}':fontsize=24:"
-                f"fontcolor=white@0.8:x=w-tw-10:y=h-th-10:"
-                f"box=1:boxcolor=black@0.5"
+                f"drawtext=text='{watermark_text}':fontsize=28:"
+                f"fontcolor=#FF8C00:x=w-tw-20:y=h-th-20:"
+                f"box=1:boxcolor=black@0.7:boxborderw=5"
             )
 
             command = [
@@ -680,28 +780,58 @@ class FileService:
                 input_path,
                 "-vf",
                 watermark_filter,
+                "-c:v", "libx264",       # 明确指定视频编码器
+                "-preset", "ultrafast",  # 使用最快的编码预设
+                "-crf", "23",           # 保持合理的质量
                 "-c:a",
-                "copy",
-                "-y",  # 覆盖输出文件
+                "copy",                 # 音频直接复制，不重新编码
+                "-y",                   # 覆盖输出文件
                 output_path,
             ]
+
+            logger.info(f"执行FFmpeg命令: {' '.join(command)}")
 
             result = subprocess.run(
                 command, capture_output=True, text=True, timeout=600
             )
 
             if result.returncode != 0:
-                raise Exception(f"ffmpeg水印错误: {result.stderr}")
+                error_msg = (
+                    f"FFmpeg执行失败 (返回码: {result.returncode}): "
+                    f"stderr={result.stderr}, stdout={result.stdout}"
+                )
+                logger.error(error_msg)
+                raise WatermarkError(error_msg, error_type="FFMPEG_ERROR")
 
             if not os.path.exists(output_path):
-                raise Exception("水印视频文件未生成")
+                raise WatermarkError(
+                    "水印视频文件未生成，FFmpeg执行成功但输出文件不存在",
+                    error_type="FFMPEG_ERROR"
+                )
 
-            logger.info(f"视频水印添加成功: {output_path}")
+            # 检查输出文件大小
+            output_size = os.path.getsize(output_path)
+            if output_size == 0:
+                raise WatermarkError(
+                    "生成的水印视频文件为空",
+                    error_type="FFMPEG_ERROR"
+                )
+
+            logger.info(
+                f"视频水印添加成功: {output_path}, "
+                f"输出文件大小: {output_size / 1024 / 1024:.1f}MB"
+            )
             return output_path
 
+        except subprocess.TimeoutExpired:
+            error_msg = f"FFmpeg执行超时 (600秒): {input_path}"
+            logger.error(error_msg)
+            raise WatermarkError(error_msg, error_type="TIMEOUT_ERROR")
+        except (WatermarkError, FileServiceError):
+            raise
         except Exception as e:
             logger.error(f"视频水印添加失败: {e}")
-            raise FileServiceError(f"水印添加失败: {str(e)}")
+            raise WatermarkError(f"水印添加失败: {str(e)}")
 
     def cleanup_temp_files(self, *file_paths: str) -> None:
         """清理临时文件
@@ -808,24 +938,121 @@ class FileService:
         Returns:
             处理后的视频下载链接
         """
+        if user_subscription_tier != "FREE":
+            # 付费用户直接返回普通URL
+            return (
+                f"https://{settings.ALIYUN_OSS_BUCKET}."
+                f"{settings.ALIYUN_OSS_ENDPOINT}/"
+                f"{oss_key}"
+            )
+
+        # Free用户需要添加水印
+        logger.info(f"开始为免费用户处理水印: {oss_key}")
+
+        # 1. 系统预检查
+        system_check = self.check_system_requirements()
+        if not all([
+            system_check["ffmpeg_available"],
+            system_check["temp_dir_writable"],
+            system_check["disk_space_sufficient"]
+        ]):
+            error_msg = f"系统要求不满足: {', '.join(system_check['errors'])}"
+            logger.error(error_msg)
+            raise SystemRequirementError(error_msg)
+
+        # 2. 检查是否已存在水印版本
+        watermarked_key = oss_key.replace("video/", "video/watermarked/")
+        watermarked_url = (
+            f"https://{settings.ALIYUN_OSS_BUCKET}."
+            f"{settings.ALIYUN_OSS_ENDPOINT}/"
+            f"{watermarked_key}"
+        )
+
+        # 3. 检查是否正在处理中（避免重复处理）
+        if oss_key in self._watermark_locks:
+            logger.info(f"水印正在处理中，等待完成: {oss_key}")
+            # 等待其他请求完成处理
+            await self._watermark_locks[oss_key]
+            # 处理完成后，检查文件是否存在
+            try:
+                if AIOHTTP_AVAILABLE:
+                    import aiohttp
+                    async with aiohttp.ClientSession() as session:
+                        async with session.head(watermarked_url) as response:
+                            if response.status == 200:
+                                logger.info(
+                                    f"使用其他请求创建的水印视频: {watermarked_key}"
+                                )
+                                return watermarked_url
+            except Exception:
+                pass
+
+        # 4. 检查是否已存在水印版本
         try:
-            if user_subscription_tier == "FREE":
-                # Free用户需要添加水印
-                logger.info(f"为Free用户添加水印: {oss_key}")
+            if AIOHTTP_AVAILABLE:
+                import aiohttp
+                async with aiohttp.ClientSession() as session:
+                    async with session.head(watermarked_url) as response:
+                        if response.status == 200:
+                            logger.info(f"使用已存在的水印视频: {watermarked_key}")
+                            return watermarked_url
+        except Exception:
+            # 如果检查失败，继续创建新的水印视频
+            pass
+
+        # 5. 创建新的水印视频（带重试机制和锁）
+        # 创建异步锁
+        lock = asyncio.Event()
+        self._watermark_locks[oss_key] = lock
+
+        try:
+            result = await self._create_watermarked_video_with_retry(
+                oss_key, watermarked_key, max_retries=2
+            )
+            return result
+        finally:
+            # 处理完成，释放锁
+            lock.set()
+            if oss_key in self._watermark_locks:
+                del self._watermark_locks[oss_key]
+
+    async def _create_watermarked_video_with_retry(
+        self, oss_key: str, watermarked_key: str, max_retries: int = 2
+    ) -> str:
+        """带重试机制的水印视频创建
+
+        Args:
+            oss_key: 原始OSS键
+            watermarked_key: 水印版本OSS键
+            max_retries: 最大重试次数
+
+        Returns:
+            水印视频下载链接
+        """
+        last_error = None
+
+        for attempt in range(max_retries + 1):
+            original_video_path = None
+            watermarked_path = None
+
+            try:
+                if attempt > 0:
+                    logger.info(f"水印处理重试 {attempt}/{max_retries}: {oss_key}")
+                    # 重试前等待一段时间
+                    import asyncio
+                    await asyncio.sleep(2 ** attempt)  # 指数退避
 
                 # 1. 从OSS下载原始视频
                 original_video_path = await self._download_from_oss(oss_key)
+                logger.info(f"原始视频下载成功: {original_video_path}")
 
-                # 2. 添加水印
+                # 2. 添加水印并上传
                 watermarked_path = await self._add_watermark_and_upload(
                     original_video_path, oss_key
                 )
+                logger.info(f"水印视频处理成功: {watermarked_path}")
 
                 # 3. 生成下载链接
-                watermarked_key = oss_key.replace(
-                    "video/", "video/watermarked/"
-                )
-                # 🔥 使用普通URL，统一简化实现
                 download_url = (
                     f"https://{settings.ALIYUN_OSS_BUCKET}."
                     f"{settings.ALIYUN_OSS_ENDPOINT}/"
@@ -835,18 +1062,74 @@ class FileService:
                 # 4. 清理临时文件
                 self.cleanup_temp_files(original_video_path, watermarked_path)
 
+                logger.info(f"水印视频创建成功: {download_url}")
                 return download_url
-            else:
-                # 🔥 付费用户直接返回普通URL
-                return (
-                    f"https://{settings.ALIYUN_OSS_BUCKET}."
-                    f"{settings.ALIYUN_OSS_ENDPOINT}/"
-                    f"{oss_key}"
+
+            except Exception as e:
+                last_error = e
+                error_type = self._classify_watermark_error(e)
+                logger.error(
+                    f"水印处理失败 (尝试 {attempt + 1}/{max_retries + 1}): "
+                    f"类型={error_type}, 错误={e}"
                 )
 
-        except Exception as e:
-            logger.error(f"创建视频下载链接失败: {e}")
-            raise FileServiceError(f"创建下载链接失败: {str(e)}")
+                # 清理临时文件
+                temp_files = []
+                if original_video_path:
+                    temp_files.append(original_video_path)
+                if watermarked_path:
+                    temp_files.append(watermarked_path)
+                if temp_files:
+                    self.cleanup_temp_files(*temp_files)
+
+                # 如果是系统性错误，不重试
+                if error_type in ["SYSTEM_ERROR", "FFMPEG_ERROR"]:
+                    break
+
+                # 如果是最后一次尝试，不再重试
+                if attempt == max_retries:
+                    break
+
+        # 所有重试都失败了
+        if last_error:
+            error_type = self._classify_watermark_error(last_error)
+            raise WatermarkError(
+                f"水印处理失败，已重试{max_retries}次: {last_error}",
+                error_type=error_type
+            )
+        else:
+            raise WatermarkError(
+                f"水印处理失败，已重试{max_retries}次: 未知错误",
+                error_type="UNKNOWN_ERROR"
+            )
+
+    def _classify_watermark_error(self, error: Exception) -> str:
+        """分类水印处理错误
+
+        Args:
+            error: 异常对象
+
+        Returns:
+            错误类型字符串
+        """
+        error_str = str(error).lower()
+
+        if "ffmpeg" in error_str:
+            return "FFMPEG_ERROR"
+        elif "oss" in error_str or "upload" in error_str:
+            return "OSS_ERROR"
+        elif "download" in error_str or "network" in error_str:
+            return "NETWORK_ERROR"
+        elif "permission" in error_str or "access" in error_str:
+            return "PERMISSION_ERROR"
+        elif "space" in error_str or "disk" in error_str:
+            return "DISK_ERROR"
+        elif "timeout" in error_str:
+            return "TIMEOUT_ERROR"
+        elif isinstance(error, SystemRequirementError):
+            return "SYSTEM_ERROR"
+        else:
+            return "UNKNOWN_ERROR"
 
     async def _download_from_oss(self, oss_key: str) -> str:
         """从OSS下载文件到本地临时目录
@@ -896,7 +1179,7 @@ class FileService:
             # 生成输出文件路径
             output_path = input_video_path.replace(".mp4", "_watermarked.mp4")
 
-            # 添加水印
+            # 添加水印 - 使用品牌logo一致的水印
             self.add_watermark_to_video(
                 input_video_path, output_path, "Orange.ai"
             )

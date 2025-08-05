@@ -1,5 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import { Typography } from 'antd';
+import './VideoPlayer.css';
 
 const { Text } = Typography;
 
@@ -48,13 +49,13 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }
 
   return (
-    <div style={{ textAlign: 'center' }}>
+    <div className="video-player-container" style={{ textAlign: 'center' }}>
       {title && (
         <div style={{ marginBottom: '16px' }}>
           <Text strong>{title}</Text>
         </div>
       )}
-      
+
       <video
         ref={videoRef}
         src={src}
@@ -63,6 +64,8 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         height={height}
         controls={controls}
         loop={loop}
+        controlsList="nodownload noremoteplayback"
+        disablePictureInPicture
         style={{
           maxWidth: '100%',
           borderRadius: '8px',
@@ -71,6 +74,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         onError={(e) => {
           console.error('Video loading failed:', e);
         }}
+        onContextMenu={(e) => e.preventDefault()}
       >
         Your browser does not support video playback
       </video>
