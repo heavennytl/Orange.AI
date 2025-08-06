@@ -487,8 +487,8 @@ const ProfilePage: React.FC = () => {
                     </div>
 
                     <div className="subscription-actions">
-                      <Button 
-                        type="primary" 
+                      <Button
+                        type="primary"
                         icon={<UpOutlined />}
                         block
                         onClick={() => navigate('/#pricing-section')}
@@ -496,14 +496,17 @@ const ProfilePage: React.FC = () => {
                       >
                         {t('profile.upgradePlan')}
                       </Button>
-                      <Button
-                        icon={<SettingOutlined />}
-                        block
-                        onClick={() => setCancelModalVisible(true)}
-                        danger={subscriptionInfo?.status === 'Active'}
-                      >
-                        {subscriptionInfo?.status === 'Active' ? t('profile.cancelSubscription') : t('profile.managePlan')}
-                      </Button>
+                      {/* 只有付费用户才显示取消订阅按钮 */}
+                      {subscriptionInfo?.plan_name !== 'Free' && (
+                        <Button
+                          icon={<SettingOutlined />}
+                          block
+                          onClick={() => setCancelModalVisible(true)}
+                          danger={subscriptionInfo?.status === 'Active'}
+                        >
+                          {subscriptionInfo?.status === 'Active' ? t('profile.cancelSubscription') : t('profile.managePlan')}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </Card>
@@ -763,8 +766,8 @@ const ProfilePage: React.FC = () => {
             open={cancelModalVisible}
             onCancel={() => setCancelModalVisible(false)}
             onOk={handleCancelSubscription}
-            okText="Confirm Cancellation"
-            cancelText="Keep Subscription"
+            okText={t('profile.confirmCancellation')}
+            cancelText={t('profile.keepSubscription')}
             okType="danger"
             className="cancel-modal"
           >
@@ -772,13 +775,13 @@ const ProfilePage: React.FC = () => {
               <ExclamationCircleOutlined className="warning-icon" />
               <div>
                 <Paragraph>
-                  <strong>The following changes will occur after cancelling your subscription:</strong>
+                  <strong>{t('profile.cancelWarningTitle')}</strong>
                 </Paragraph>
                 <ul>
-                  <li>You will lose access to premium features after the current billing cycle ends</li>
-                  <li>Credit balance will be cleared and cannot be refunded</li>
-                  <li>Downloaded videos will contain watermarks</li>
-                  <li>You will lose priority queue processing privileges</li>
+                  <li>{t('profile.cancelWarningLoseAccess')}</li>
+                  <li>{t('profile.cancelWarningCreditCleared')}</li>
+                  <li>{t('profile.cancelWarningWatermark')}</li>
+                  <li>{t('profile.cancelWarningPriorityQueue')}</li>
                 </ul>
                 <Paragraph style={{ marginTop: 16 }}>
                   {t('profile.cancelConfirmContent')}
