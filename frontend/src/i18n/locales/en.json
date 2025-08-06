@@ -375,75 +375,19 @@
   },
 
   "payment": {
-    "title": "Complete Payment",
-    "selectPlan": "Selected Plan",
-    "planDetails": "Plan Details",
-    "monthlyCredits": "Monthly Credits",
-    "paymentMethod": "Payment Method",
-    "paypalPayment": "PayPal Payment",
-    "paypalDescription": "Secure payment via PayPal",
-    "payButton": "Pay ${{price}}",
     "creating": "Creating payment...",
-    "backToPricing": "Back to Pricing",
-    "agreementText": "By clicking pay, you agree to our",
-    "termsOfService": "Terms of Service",
-    "and": "and",
-    "privacyPolicy": "Privacy Policy",
-    "subscriptionNotes": "Subscription Notes",
-    "autoRenewal": "Subscription will auto-renew, you can cancel anytime",
-    "creditsReset": "Credits reset monthly and cannot be accumulated",
-    "cancelAnytime": "After cancellation, you can continue using until the end of current billing cycle",
     "loginRequired": "Please login before making payment",
     "paymentFailed": "Payment creation failed, please try again",
-    "noPaymentLink": "No PayPal payment link received",
-    "features": "Features",
-    "paypalSupportText": "Support credit cards, debit cards and PayPal balance",
-    "perMonth": "/ month"
+    "noPaymentLink": "No PayPal payment link received"
   },
 
   "paymentSuccess": {
     "title": "🎉 Payment Successful!",
     "subtitle": "Congratulations! Your subscription has been successfully activated.",
     "startCreating": "Start Creating Videos",
-    "viewSubscription": "View Subscription Details",
-    "goHome": "Go Home",
-    "planActivated": "{{planName}} Plan Activated",
-    "monthlyCredits": "Monthly Credits",
-    "nextBilling": "Next Billing",
-    "subscriptionActive": "Subscription Active",
     "processingSuccess": "🎉 Payment successful! Your subscription is now active",
     "processingError": "Error processing payment information, please contact support",
-    "experiencePremiumFeatures": "Experience Premium Features Now",
-    "higherPriority": "Higher video generation priority",
-    "moreCredits": "More monthly credit allowance",
-    "watermarkFree": "Watermark-free HD video downloads",
-    "fasterProcessing": "Faster processing speed",
-    "makeTheMost": "Make the Most of Your Subscription",
-    "createVideos": "Create Videos",
-    "createVideosDesc": "Go to workspace now and start creating your first professional video",
-    "manageSubscription": "Manage Subscription",
-    "manageSubscriptionDesc": "View subscription details and usage statistics in your profile",
-    "exploreMore": "Explore More",
-    "exploreMoreDesc": "Learn about all Orange.ai features and latest updates"
-  },
-
-  "paymentCancel": {
-    "title": "Payment Cancelled",
-    "subtitle": "You have cancelled this payment. You can retry later or choose another method.",
-    "retryPayment": "Retry Payment",
-    "goHome": "Go Home",
-    "contactSupport": "Contact Support",
-    "whyCancel": "Why was payment cancelled?",
-    "reasons": {
-      "changed": "Changed mind about subscription",
-      "technical": "Technical issues during payment",
-      "price": "Want to consider pricing options",
-      "later": "Prefer to pay later"
-    },
-    "helpTitle": "Need Help?",
-    "helpText": "If you encountered any issues during payment, our support team is here to help.",
-    "emailSupport": "Email Support",
-    "faqLink": "View FAQ"
+    "autoRedirect": "Redirecting to workspace in 3 seconds..."
   },
 
   "profile": {

@@ -1,5 +1,5 @@
-import React from 'react';
-import { Button, Row, Col, Typography, Card, Statistic } from 'antd';
+import React, { useState } from 'react';
+import { Button, Row, Col, Typography, Card, Statistic, message } from 'antd';
 import {
   PlayCircleOutlined,
   RocketOutlined,
@@ -8,12 +8,16 @@ import {
   ThunderboltOutlined,
   CheckCircleOutlined,
   GlobalOutlined,
+  LoadingOutlined,
+  CreditCardOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import PageLayout from '../../components/layout/PageLayout';
+import { subscriptionService } from '../../services/subscriptionService';
+import { SubscriptionTier } from '../../types/subscription';
 import './LandingPage.css';
 
 const { Title, Paragraph, Text } = Typography;
@@ -23,6 +27,10 @@ interface LandingPageProps {}
 export const LandingPage: React.FC<LandingPageProps> = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const authState = useSelector((state: RootState) => state.auth);
+
+  // 支付加载状态
+  const [paymentLoading, setPaymentLoading] = useState<string | null>(null);
 
   // 处理URL参数，自动滚动到指定区域
   React.useEffect(() => {
@@ -168,19 +176,61 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
     }
   };
 
-  const handleSubscribe = (planName: string) => {
+  const handleSubscribe = async (planName: string) => {
     if (planName === 'Free') {
       navigate('/auth/register');
-    } else {
-      // 🔥 跳转到支付页面，传递套餐信息
-      const tierMap = {
-        'Standard': 'standard',
-        'Pro': 'pro',
-        'Ultimate': 'ultimate'
-      };
-      
-      const tier = tierMap[planName as keyof typeof tierMap] || 'standard';
-      navigate(`/payment?tier=${tier}&billing=monthly`);
+      return;
+    }
+
+    // 检查用户是否已登录
+    if (!authState.isAuthenticated) {
+      message.warning(t('payment.loginRequired'));
+      navigate('/auth/login');
+      return;
+    }
+
+    // 套餐映射
+    const tierMap = {
+      'Standard': SubscriptionTier.STANDARD,
+      'Pro': SubscriptionTier.PRO,
+      'Ultimate': SubscriptionTier.ULTIMATE
+    };
+
+    const tier = tierMap[planName as keyof typeof tierMap];
+    if (!tier) {
+      message.error('无效的套餐选择');
+      return;
+    }
+
+    // 开始支付流程
+    setPaymentLoading(planName);
+
+    try {
+      console.log('🚀 开始PayPal支付流程...', { tier });
+
+      // 调用后端创建PayPal订阅
+      const response = await subscriptionService.upgradeSubscription({
+        new_tier: tier,
+        billing_cycle: "monthly"
+      });
+
+      console.log('✅ PayPal订阅创建成功:', response);
+
+      if (response.approval_url) {
+        // 重定向到PayPal支付页面
+        // PayPal成功回调: /payment/success
+        // PayPal取消回调: /#pricing-section (直接回到定价区域)
+        window.location.href = response.approval_url;
+      } else {
+        console.error('❌ 后端返回数据结构:', response);
+        throw new Error(t('payment.noPaymentLink'));
+      }
+
+    } catch (error: any) {
+      console.error('❌ PayPal支付创建失败:', error);
+      message.error(error.response?.data?.detail || error.message || t('payment.paymentFailed'));
+    } finally {
+      setPaymentLoading(null);
     }
   };
 
@@ -340,12 +390,14 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                       ))}
                     </div>
                     
-                    <Button 
+                    <Button
                       type={plan.buttonType}
                       size="large"
                       block
+                      loading={paymentLoading === plan.name}
                       onClick={() => handleSubscribe(plan.name)}
                       className="plan-cta-btn"
+                      icon={paymentLoading === plan.name ? <LoadingOutlined /> : (plan.name !== 'Free' ? <CreditCardOutlined /> : undefined)}
                       style={{
                         ...(plan.popular ? {
                           background: `linear-gradient(135deg, ${plan.color}, #ff7a00)`,
@@ -353,7 +405,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                         } : {})
                       }}
                     >
-                      {plan.buttonText}
+                      {paymentLoading === plan.name ? t('payment.creating') : plan.buttonText}
                     </Button>
                   </Card>
                 </Col>

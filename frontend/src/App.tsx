@@ -14,9 +14,7 @@ import EmailVerificationPendingPage from './pages/auth/EmailVerificationPendingP
 import WorkspacePage from './pages/workspace/WorkspacePage';
 import { LandingPage } from './pages/home/LandingPage';
 import ProfilePage from './pages/profile/ProfilePage';
-import PaymentPage from './pages/subscription/PaymentPage';
 import PaymentSuccessPage from './pages/subscription/PaymentSuccessPage';
-import PaymentCancelPage from './pages/subscription/PaymentCancelPage';
 import PrivacyPolicyPage from './pages/legal/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/legal/TermsOfServicePage';
 import AnalyticsLogin from './pages/admin/AnalyticsLogin';
@@ -138,10 +136,10 @@ function App() {
             <Route path="/auth/forgot-password" element={<ResetPasswordPage />} />
             <Route path="/workspace" element={<WorkspacePage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            {/* 🔥 PayPal支付流程路由 */}
-            <Route path="/payment" element={<PaymentPage />} />
+            {/* 🔥 简化后的支付流程路由 */}
             <Route path="/payment/success" element={<PaymentSuccessPage />} />
-            <Route path="/payment/cancel" element={<PaymentCancelPage />} />
+            {/* PayPal取消支付直接重定向到定价页面，无需专门页面 */}
+            <Route path="/payment/cancel" element={<Navigate to="/#pricing-section" replace />} />
             {/* 🔥 法律文档页面路由 */}
             <Route path="/privacy" element={<PrivacyPolicyPage />} />
             <Route path="/terms" element={<TermsOfServicePage />} />
@@ -155,7 +153,7 @@ function App() {
             <Route path="/pricing" element={<Navigate to="/#pricing-section" replace />} />
             {/* 🔥 兼容PayPal返回URL */}
             <Route path="/subscription/success" element={<PaymentSuccessPage />} />
-            <Route path="/subscription/cancel" element={<PaymentCancelPage />} />
+            <Route path="/subscription/cancel" element={<Navigate to="/#pricing-section" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </div>
