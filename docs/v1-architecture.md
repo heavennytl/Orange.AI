@@ -210,7 +210,8 @@ class SubscriptionService:
     TIER_CONFIGS = {
         SubscriptionTier.FREE: {
             "price": 0,
-            "lifetime_quota": 2,  # 生命周期2次
+            "trial_credits": 60,  # 1个月体验期60积分
+            "trial_period_days": 30,  # 体验期30天
             "watermark": True,
             "max_queue": 1,
             "concurrent_tasks": 1,
