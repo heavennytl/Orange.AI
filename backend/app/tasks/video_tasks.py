@@ -1111,6 +1111,21 @@ celery_app.conf.beat_schedule = {
         "task": "app.tasks.video_tasks.cleanup_expired_images",
         "schedule": crontab(minute="30"),  # 每小时30分执行
     },
+    # 每天凌晨2点检查需要重置积分的用户
+    "reset-monthly-credits": {
+        "task": "subscription_tasks.reset_monthly_credits",
+        "schedule": crontab(hour=2, minute=0),  # 每天凌晨2点执行
+    },
+    # 每天凌晨3点检查过期订阅
+    "check-expired-subscriptions": {
+        "task": "subscription_tasks.check_expired_subscriptions",
+        "schedule": crontab(hour=3, minute=0),  # 每天凌晨3点执行
+    },
+    # 每天凌晨4点检查免费用户体验期过期
+    "check-free-trial-expiry": {
+        "task": "subscription_tasks.check_free_trial_expiry",
+        "schedule": crontab(hour=4, minute=0),  # 每天凌晨4点执行
+    },
 }
 
 # 时区设置已在上面第40行的 conf.update() 中配置了 timezone="UTC"

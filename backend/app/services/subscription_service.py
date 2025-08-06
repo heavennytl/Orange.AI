@@ -1,6 +1,7 @@
 
 from typing import Optional, Dict, Any, List
 from sqlalchemy.orm import Session
+from datetime import timedelta
 
 from decimal import Decimal
 
@@ -36,7 +37,12 @@ class SubscriptionService:
         self.db = db
 
     def create_free_subscription(self, user_id: int) -> Subscription:
-        """为新用户创建免费订阅"""
+        """
+        为新用户创建免费订阅
+
+        注意：只有新用户注册时才给予60积分的30天体验期
+        付费用户降级到免费套餐时不会调用此方法
+        """
         try:
             # 检查用户是否已有订阅
             existing_subscription = (
@@ -49,14 +55,14 @@ class SubscriptionService:
                 logger.warning(f"用户 {user_id} 已有订阅，跳过创建")
                 return existing_subscription
 
-            # 创建免费订阅 - Free用户无周期、无自动续费
+            # 创建免费订阅 - Free用户1个月体验期
             subscription = Subscription(
                 user_id=user_id,
                 tier=SubscriptionTier.FREE,
                 status=SubscriptionStatus.ACTIVE,
                 billing_cycle=None,  # Free用户无计费周期
-                current_period_start=None,  # Free用户无周期开始时间
-                current_period_end=None,  # Free用户无周期结束时间
+                current_period_start=utc_now(),  # 体验期开始时间
+                current_period_end=utc_now() + timedelta(days=30),  # 30天体验期
                 paypal_subscription_id=None,  # Free用户无PayPal订阅
                 paypal_plan_id=None,  # Free用户无PayPal计划
             )
@@ -65,16 +71,16 @@ class SubscriptionService:
 
             # 创建对应的配额
             config = SUBSCRIPTION_TIERS_CONFIG[SubscriptionTier.FREE]
-            # 🔥 FREE用户使用 lifetime_quota 而不是 credits_monthly
+            # 🔥 FREE用户1个月体验期60积分
             free_credits = config["lifetime_quota"]  # 60积分
             quota = UserQuota(
                 user_id=user_id,
                 subscription_id=subscription.id,
-                total_credits=free_credits,  # Free用户生命周期60积分
+                total_credits=free_credits,  # Free用户体验期60积分
                 used_credits=0,
                 remaining_credits=free_credits,  # 初始剩余60积分
-                credits_reset_date=None,  # Free用户积分永不重置
-                last_reset_date=None,  # Free用户无重置历史
+                credits_reset_date=utc_now() + timedelta(days=30),  # 30天后过期
+                last_reset_date=utc_now(),  # 记录创建时间
                 lifetime_video_count=0,
                 lifetime_max_videos=None,  # 不再使用次数限制
             )
@@ -116,6 +122,15 @@ class SubscriptionService:
         subscription = self.get_user_subscription(user_id)
         if not subscription:
             return False, "未找到用户订阅信息"
+
+        # 🔥 检查免费用户体验期是否过期
+        subscription_tier = getattr(subscription, "tier", None)
+        if subscription_tier == SubscriptionTier.FREE:
+            credits_reset_date = getattr(quota, "credits_reset_date", None)
+            if credits_reset_date and utc_now() >= credits_reset_date:
+                # 体验期已过期，立即清零积分
+                self.check_free_user_expiry(user_id)
+                return False, "免费体验期已过期，请升级到付费套餐继续使用"
 
         # 所有用户统一检查积分余额
         remaining_credits = getattr(quota, "remaining_credits", 0)
@@ -231,21 +246,26 @@ class SubscriptionService:
         remaining = getattr(quota, "remaining_credits", 0)
         usage_percentage = (used / total * 100) if total > 0 else 0
 
-        # 计算距离重置的天数 - 仅适用于付费用户
+        # 🔥 计算距离重置的天数 - 统一30天周期管理
         days_until_reset = None
         current_period_end = None
         subscription_tier = getattr(
             subscription, "tier", SubscriptionTier.FREE
         )
 
-        if subscription_tier != SubscriptionTier.FREE:
-            # 付费用户才有重置周期
+        # 所有用户都有30天周期（免费用户为体验期，付费用户为重置周期）
+        if subscription_tier == SubscriptionTier.FREE:
+            # 免费用户使用credits_reset_date作为体验期结束时间
+            current_period_end = getattr(quota, "credits_reset_date", None)
+        else:
+            # 付费用户使用subscription的current_period_end
             current_period_end = getattr(
                 subscription, "current_period_end", None
             )
-            if current_period_end is not None:
-                delta = current_period_end - utc_now()
-                days_until_reset = max(0, delta.days)
+
+        if current_period_end is not None:
+            delta = current_period_end - utc_now()
+            days_until_reset = max(0, delta.days)
 
         return {
             "user_id": user_id,
@@ -273,7 +293,8 @@ class SubscriptionService:
         self,
         user_id: int,
         new_tier: SubscriptionTier,
-        billing_cycle: str = "monthly"  # 固定为月度订阅,
+        billing_cycle: str = "monthly",  # 固定为月度订阅
+        is_manual: bool = True  # 是否为手动升级
     ) -> Dict[str, Any]:
         """升级用户订阅 - 返回PayPal订阅信息"""
         try:
@@ -285,9 +306,26 @@ class SubscriptionService:
             if not subscription:
                 subscription = self.create_free_subscription(user_id)
 
-            # 检查是否为有效升级
-            if new_tier == SubscriptionTier.FREE:
-                raise SubscriptionServiceError("不能降级到免费套餐")
+            # 🔥 修复降级限制逻辑：区分手动升级vs自动降级
+            if is_manual and new_tier == SubscriptionTier.FREE:
+                raise SubscriptionServiceError("手动升级不能选择免费套餐")
+            # 自动降级时允许降级到免费套餐（续费失败、主动取消等场景）
+
+            # 🔥 检查是否有进行中的支付，防止重复订阅
+            pending_payment = (
+                self.db.query(Payment)
+                .filter(
+                    Payment.user_id == user_id,
+                    Payment.status == PaymentStatus.PENDING,
+                    Payment.payment_type == PaymentType.SUBSCRIPTION
+                )
+                .first()
+            )
+
+            if pending_payment:
+                raise SubscriptionServiceError(
+                    "您有一个正在处理中的订阅升级，请完成当前支付或等待其过期后再试"
+                )
 
             config = SUBSCRIPTION_TIERS_CONFIG[new_tier]
 
@@ -397,6 +435,150 @@ class SubscriptionService:
             self.db.rollback()
             logger.error(f"订阅取消失败: {e}")
             raise SubscriptionServiceError(f"订阅取消失败: {str(e)}")
+
+    def downgrade_to_free(
+        self, user_id: int, reason: str = "订阅过期"
+    ) -> bool:
+        """
+        将用户降级到免费套餐
+
+        用于以下场景：
+        - 订阅过期
+        - 续费失败
+        - 用户主动取消订阅后的处理
+
+        注意：降级到免费套餐时不给予体验期积分，积分清零
+        只有新用户注册时才给予60积分的体验期
+
+        Args:
+            user_id: 用户ID
+            reason: 降级原因
+
+        Returns:
+            bool: 降级是否成功
+        """
+        try:
+            subscription = self.get_user_subscription(user_id)
+            if not subscription:
+                raise SubscriptionServiceError("未找到用户订阅")
+
+            current_tier = getattr(subscription, "tier", None)
+            if current_tier == SubscriptionTier.FREE:
+                logger.info(f"用户 {user_id} 已经是免费套餐，无需降级")
+                return True
+
+            # 更新订阅信息为免费套餐
+            now = utc_now()
+            self.db.query(Subscription).filter(
+                Subscription.id == subscription.id
+            ).update({
+                "tier": SubscriptionTier.FREE.value,
+                "status": SubscriptionStatus.ACTIVE.value,
+                "billing_cycle": None,
+                "current_period_start": now,
+                "current_period_end": now + timedelta(days=30),
+                "paypal_subscription_id": None,
+                "paypal_plan_id": None,
+            })
+
+            # 获取用户配额
+            quota = self.get_user_quota(user_id)
+            if quota:
+                old_remaining = quota.remaining_credits
+
+                # 🔥 降级到免费套餐：积分清零，无体验期
+                # 只有新用户注册时才给予60积分体验期
+                self.db.query(UserQuota).filter(
+                    UserQuota.id == quota.id
+                ).update({
+                    "total_credits": 0,
+                    "remaining_credits": 0,
+                    "used_credits": 0,
+                    "credits_reset_date": None,  # 无重置日期
+                    "last_reset_date": utc_now(),
+                })
+
+                # 记录降级交易
+                from app.models.payment import CreditTransaction
+                transaction = CreditTransaction(
+                    user_id=user_id,
+                    amount=-old_remaining,  # 负数表示扣除
+                    transaction_type="DOWNGRADE_TO_FREE",
+                    description=f"{reason}：降级到免费套餐，积分清零",
+                    balance_before=old_remaining,
+                    balance_after=0,
+                )
+                self.db.add(transaction)
+
+            self.db.commit()
+            logger.info(
+                f"用户 {user_id} 成功降级到免费套餐，原因：{reason}，"
+                f"积分从 {old_remaining} 清零到 0"
+            )
+            return True
+
+        except Exception as e:
+            self.db.rollback()
+            logger.error(f"用户 {user_id} 降级到免费套餐失败: {e}")
+            raise SubscriptionServiceError(f"降级到免费套餐失败: {str(e)}")
+
+    def check_free_user_expiry(self, user_id: int) -> bool:
+        """
+        检查免费用户体验期是否过期
+
+        Args:
+            user_id: 用户ID
+
+        Returns:
+            bool: 是否已过期
+        """
+        try:
+            subscription = self.get_user_subscription(user_id)
+            quota = self.get_user_quota(user_id)
+
+            if not subscription or not quota:
+                return False
+
+            # 只检查免费用户
+            subscription_tier = getattr(subscription, "tier", None)
+            if subscription_tier != SubscriptionTier.FREE:
+                return False
+
+            # 检查体验期是否过期
+            credits_reset_date = getattr(quota, "credits_reset_date", None)
+            if credits_reset_date and utc_now() >= credits_reset_date:
+                # 体验期已过期，清零积分
+                old_remaining = getattr(quota, "remaining_credits", 0)
+                self.db.query(UserQuota).filter(
+                    UserQuota.id == quota.id
+                ).update({
+                    "total_credits": 0,
+                    "remaining_credits": 0,
+                    "used_credits": 0,
+                })
+
+                # 记录过期交易
+                from app.models.payment import CreditTransaction
+                transaction = CreditTransaction(
+                    user_id=user_id,
+                    amount=-old_remaining,
+                    transaction_type="FREE_TRIAL_EXPIRED",
+                    description="免费体验期过期，积分清零",
+                    balance_before=old_remaining,
+                    balance_after=0,
+                )
+                self.db.add(transaction)
+                self.db.commit()
+
+                logger.info(f"用户 {user_id} 免费体验期已过期，积分已清零")
+                return True
+
+            return False
+
+        except Exception as e:
+            self.db.rollback()
+            logger.error(f"检查用户 {user_id} 体验期过期失败: {e}")
+            return False
 
 
 # 创建订阅服务实例的辅助函数

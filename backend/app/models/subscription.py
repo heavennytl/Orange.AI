@@ -202,16 +202,16 @@ SUBSCRIPTION_TIERS_CONFIG = {
         "name": "Free",
         "name_zh": "免费版",
         "price_monthly": 0,
-        "credits_monthly": 0,  # 🔥 FREE用户月度积分为0
-        "lifetime_quota": 60,  # 🔥 FREE用户有60个生命周期积分
+        "credits_monthly": 60,  # 🔥 FREE用户月度体验积分60
+        "lifetime_quota": 60,  # 🔥 保持兼容性，实际使用credits_monthly
         "features": [
-            "60 lifetime credits",
+            "60 trial credits (1 month)",
             "1 task in queue max",
             "1 concurrent processing",
             "Watermarked downloads",
         ],
         "features_zh": [
-            "生命周期60积分",
+            "60积分体验期（1个月）",
             "队列最多1个任务",
             "同时处理1个任务",
             "下载带水印",
