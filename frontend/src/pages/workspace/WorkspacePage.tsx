@@ -497,6 +497,7 @@ const WorkspacePage: React.FC = () => {
               src={VideoService.processVideoUrl(currentVideo.video_url)}
               poster={VideoService.processThumbnailUrl(currentVideo.thumbnail_url || '')}
               title={currentVideo.prompt || ''}
+              autoPlay={true}
             />
           )}
         </Modal>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Typography, Avatar, Space, Divider, Row, Col, Button, Progress, Tag, Empty, Spin, Image, Modal, message, Dropdown, Pagination, Tabs, Statistic, Alert } from 'antd';
-import { UserOutlined, CrownOutlined, PlayCircleOutlined, DownloadOutlined, VideoCameraOutlined, CalendarOutlined, TrophyOutlined, EyeOutlined, DeleteOutlined, MoreOutlined, ThunderboltOutlined, StarOutlined, ExclamationCircleOutlined, ClockCircleOutlined, UpOutlined, SettingOutlined, CreditCardOutlined, CheckCircleOutlined, EditOutlined, MailOutlined } from '@ant-design/icons';
+import { Card, Typography, Avatar, Space, Divider, Row, Col, Button, Progress, Tag, Empty, Spin, Image, Modal, message, Pagination } from 'antd';
+import { UserOutlined, CrownOutlined, PlayCircleOutlined, DownloadOutlined, VideoCameraOutlined, TrophyOutlined, EyeOutlined, DeleteOutlined, ThunderboltOutlined, CheckCircleOutlined, ExclamationCircleOutlined, ClockCircleOutlined, StarOutlined, UpOutlined, SettingOutlined } from '@ant-design/icons';
 import { useSelector, useDispatch } from 'react-redux';
 import { useTranslation } from 'react-i18next';
 import { RootState } from '../../store';
@@ -305,32 +305,7 @@ const ProfilePage: React.FC = () => {
     return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
-  const getActionMenu = (work: VideoTask) => ({
-    items: [
-      {
-        key: 'preview',
-        icon: <EyeOutlined />,
-        label: 'Preview',
-        onClick: () => handlePreview(work),
-      },
-      {
-        key: 'download',
-        icon: <DownloadOutlined />,
-        label: 'Download',
-        onClick: () => handleDownload(work),
-      },
-      {
-        type: 'divider' as const,
-      },
-      {
-        key: 'delete',
-        icon: <DeleteOutlined />,
-        label: 'Delete',
-        danger: true,
-        onClick: () => handleDelete(work),
-      },
-    ],
-  });
+
 
   const getPlanTheme = (planName: string) => {
     const themes: Record<string, { color: string; bgColor: string; borderColor: string; name: string }> = {
@@ -343,18 +318,56 @@ const ProfilePage: React.FC = () => {
   };
 
   const getStatusTag = (status: string) => {
-    const statusMap: Record<string, { color: string; text: string; icon: any }> = {
-      'Active': { color: 'success', text: t('profile.active'), icon: <CheckCircleOutlined /> },
-      'Cancelled': { color: 'warning', text: t('profile.cancelled'), icon: <ExclamationCircleOutlined /> },
-      'Expired': { color: 'error', text: t('profile.expired'), icon: <ClockCircleOutlined /> },
-      'Suspended': { color: 'default', text: t('profile.suspended'), icon: <ExclamationCircleOutlined /> },
-      'Trial': { color: 'processing', text: t('profile.trial'), icon: <StarOutlined /> }
+    const statusMap: Record<string, { color: string; text: string; icon: any; bgColor: string; borderColor: string }> = {
+      'Active': {
+        color: '#52c41a',
+        text: t('profile.active'),
+        icon: <CheckCircleOutlined />,
+        bgColor: 'rgba(82, 196, 26, 0.15)',
+        borderColor: '#52c41a'
+      },
+      'Cancelled': {
+        color: '#faad14',
+        text: t('profile.cancelled'),
+        icon: <ExclamationCircleOutlined />,
+        bgColor: 'rgba(250, 173, 20, 0.15)',
+        borderColor: '#faad14'
+      },
+      'Expired': {
+        color: '#ff4d4f',
+        text: t('profile.expired'),
+        icon: <ClockCircleOutlined />,
+        bgColor: 'rgba(255, 77, 79, 0.15)',
+        borderColor: '#ff4d4f'
+      },
+      'Suspended': {
+        color: '#8c8c8c',
+        text: t('profile.suspended'),
+        icon: <ExclamationCircleOutlined />,
+        bgColor: 'rgba(140, 140, 140, 0.15)',
+        borderColor: '#8c8c8c'
+      },
+      'Trial': {
+        color: '#1890ff',
+        text: t('profile.trial'),
+        icon: <StarOutlined />,
+        bgColor: 'rgba(24, 144, 255, 0.15)',
+        borderColor: '#1890ff'
+      }
     };
     const statusInfo = statusMap[status] || statusMap['Active'];
     return (
-      <Tag color={statusInfo.color} icon={statusInfo.icon}>
-        {statusInfo.text}
-      </Tag>
+      <div
+        className="plan-badge-compact"
+        style={{
+          backgroundColor: statusInfo.bgColor,
+          borderColor: statusInfo.borderColor,
+          color: statusInfo.color
+        }}
+      >
+        {statusInfo.icon}
+        <span style={{ marginLeft: 4 }}>{statusInfo.text}</span>
+      </div>
     );
   };
 
@@ -426,9 +439,9 @@ const ProfilePage: React.FC = () => {
                           <div className="stat-item">
                             <Text style={{ color: '#8c8c8c', fontSize: 12 }}>{t('profile.memberSince')}</Text>
                             <Text style={{ color: 'white', fontSize: 13, fontWeight: 'bold' }}>
-                              {(authState.user as any)?.createdAt ?
-                                new Date((authState.user as any).createdAt).toISOString().split('T')[0] :
-                                new Date().toISOString().split('T')[0]
+                              {authState.user?.created_at ?
+                                new Date(authState.user.created_at).toISOString().split('T')[0] :
+                                '2024-01-01'
                               }
                             </Text>
               </div>
@@ -602,15 +615,6 @@ const ProfilePage: React.FC = () => {
                             }
                             actions={[
                               <Button
-                                key="preview"
-                                type="text"
-                                icon={<EyeOutlined />}
-                                onClick={() => handlePreview(work)}
-                                style={{ color: '#FF8C00' }}
-                              >
-                                Preview
-                              </Button>,
-                              <Button
                                 key="download"
                                 type="text"
                                 icon={<DownloadOutlined />}
@@ -619,19 +623,16 @@ const ProfilePage: React.FC = () => {
                               >
                                 Download
                               </Button>,
-                              <Dropdown
-                                key="more"
-                                menu={getActionMenu(work)}
-                                trigger={['click']}
-                                placement="bottomRight"
+                              <Button
+                                key="delete"
+                                type="text"
+                                icon={<DeleteOutlined />}
+                                onClick={() => handleDelete(work)}
+                                style={{ color: '#ff4d4f' }}
+                                loading={deletingId === work.id}
                               >
-                                <Button
-                                  type="text"
-                                  icon={<MoreOutlined />}
-                                  style={{ color: '#8c8c8c' }}
-                                  loading={deletingId === work.id}
-                                />
-                              </Dropdown>
+                                Delete
+                              </Button>
                             ]}
                           >
                             <Card.Meta
@@ -728,7 +729,7 @@ const ProfilePage: React.FC = () => {
                 <VideoPlayer
                   src={VideoService.processVideoUrl(selectedWork.video_url)}
                   poster={VideoService.processThumbnailUrl(selectedWork.thumbnail_url)}
-                  autoPlay={false}
+                  autoPlay={true}
                 />
                 <div style={{ marginTop: 16, padding: '16px 0', borderTop: '1px solid #404040' }}>
                   <Text strong style={{ color: 'white', fontSize: 16 }}>

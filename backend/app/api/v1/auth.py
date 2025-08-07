@@ -43,6 +43,9 @@ class UserResponse(BaseModel):
     email: str
     username: Optional[str] = None
     is_active: bool = True
+    created_at: Optional[datetime] = None
+    full_name: Optional[str] = None
+    language: Optional[str] = None
 
     class Config:
         from_attributes = True

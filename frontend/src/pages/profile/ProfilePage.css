@@ -517,17 +517,24 @@
 
 .stat-item {
   text-align: center;
+  min-height: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .stat-item div:first-child {
   display: block;
-  margin-bottom: 2px;
+  margin-bottom: 4px;
   font-size: 11px;
+  line-height: 1.2;
 }
 
 .stat-item div:last-child {
   display: block;
   font-size: 12px;
+  line-height: 1.2;
+  font-weight: bold;
 }
 
 /* 订阅信息紧凑样式 */
@@ -544,14 +551,16 @@
 }
 
 .plan-badge-compact {
-  padding: 6px 12px;
+  padding: 8px 14px;
   border-radius: 12px;
   border: 1px solid;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: bold;
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 32px;
+  min-width: 80px;
 }
 
 .usage-overview-compact {

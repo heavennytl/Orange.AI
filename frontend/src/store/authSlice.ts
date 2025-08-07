@@ -5,6 +5,7 @@ interface User {
   email: string;
   fullName: string;
   language: string;
+  created_at?: string;
 }
 
 interface AuthState {

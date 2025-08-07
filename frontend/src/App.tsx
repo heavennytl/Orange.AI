@@ -97,7 +97,8 @@ function App() {
             id: userInfo.id,
             email: userInfo.email,
             fullName: userInfo.username || userInfo.full_name || userInfo.email.split('@')[0],
-            language: userInfo.language || 'en'
+            language: userInfo.language || 'en',
+            created_at: userInfo.created_at
           }));
           
           // 根据用户语言设置界面语言
