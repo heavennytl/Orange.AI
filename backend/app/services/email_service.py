@@ -211,7 +211,7 @@ class EmailService:
 
         <div class="footer">
             <p class="footer-text">
-                © 2024 Orange.ai. All rights reserved.<br>
+                © 2025 Orange.ai. All rights reserved.<br>
                 Create stunning AI videos with ease.
             </p>
         </div>
@@ -388,7 +388,7 @@ class EmailService:
 
         <div class="footer">
             <p class="footer-text">
-                © 2024 Orange.ai. All rights reserved.<br>
+                © 2025 Orange.ai. All rights reserved.<br>
                 Create stunning AI videos with ease.
             </p>
         </div>

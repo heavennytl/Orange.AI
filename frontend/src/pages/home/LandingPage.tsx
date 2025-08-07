@@ -18,6 +18,8 @@ import { RootState } from '../../store';
 import PageLayout from '../../components/layout/PageLayout';
 import { subscriptionService } from '../../services/subscriptionService';
 import { SubscriptionTier } from '../../types/subscription';
+import { usePageSEO } from '../../hooks/useSEO';
+import StructuredData from '../../components/seo/StructuredData';
 import './LandingPage.css';
 
 const { Title, Paragraph, Text } = Typography;
@@ -28,6 +30,9 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const authState = useSelector((state: RootState) => state.auth);
+
+  // SEO设置
+  usePageSEO('home');
 
   // 支付加载状态
   const [paymentLoading, setPaymentLoading] = useState<string | null>(null);
@@ -235,6 +240,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
 
   return (
     <PageLayout showFooter={true}>
+      {/* SEO结构化数据 */}
+      <StructuredData type="website" />
+      <StructuredData type="organization" />
+      <StructuredData type="product" />
+
       <div className="landing-page">
         {/* Hero Section */}
         <section className="hero-section">

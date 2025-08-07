@@ -1,0 +1,29 @@
+User-agent: *
+Allow: /
+
+# 允许搜索引擎访问主要页面
+Allow: /workspace
+Allow: /auth/login
+Allow: /auth/register
+Allow: /profile
+Allow: /privacy
+Allow: /terms
+
+# 禁止访问私有和管理页面
+Disallow: /admin/
+Disallow: /api/
+Disallow: /payment/
+Disallow: /auth/reset-password
+Disallow: /auth/email-verification-pending
+Disallow: /verify-email
+
+# 禁止访问静态资源目录（除非需要）
+Disallow: /static/js/
+Disallow: /static/css/
+Allow: /static/media/
+
+# 网站地图位置
+Sitemap: https://orangeai.me/sitemap.xml
+
+# 爬取延迟（可选）
+Crawl-delay: 1

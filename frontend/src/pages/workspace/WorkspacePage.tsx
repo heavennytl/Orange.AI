@@ -14,13 +14,17 @@ import './WorkspacePage.css';
 import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
+import { usePageSEO } from '../../hooks/useSEO';
 
 const { Title, Text, Paragraph } = Typography;
 
 const WorkspacePage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  
+
+  // SEO设置
+  usePageSEO('workspace');
+
   // 从Redux获取认证状态
   const { isAuthenticated, loading: authLoading } = useSelector((state: RootState) => state.auth);
   
