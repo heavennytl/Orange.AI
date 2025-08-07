@@ -275,17 +275,6 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                 ))}
               </div>
             </div>
-            
-            <div className="hero-visual">
-              <div className="visual-container">
-                <div className="video-preview">
-                  <PlayCircleOutlined className="play-icon" />
-                  <div className="preview-overlay">
-                    <span>{t('home.experienceAI')}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
           </div>
         </section>
 
