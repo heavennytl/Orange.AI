@@ -1,11 +1,11 @@
-# OrangeAI User Agreement
+# Orange.ai User Agreement
 
-**Effective Date**: January 20, 2025  
+**Effective Date**: January 20, 2025
 **Last Updated**: January 20, 2025
 
 ## 1. Agreement Overview
 
-This User Agreement ("Agreement") is a legal agreement between you and OrangeAI ("we," "platform") regarding the use of OrangeAI platform services. This Agreement, together with the "OrangeAI Terms of Service" and "OrangeAI Privacy Policy," constitutes the complete legal documentation.
+This User Agreement ("Agreement") is a legal agreement between you and Orange.ai ("we," "platform") regarding the use of Orange.ai platform services. This Agreement, together with the "Orange.ai Terms of Service" and "Orange.ai Privacy Policy," constitutes the complete legal documentation.
 
 By registering an account or using our services, you confirm that you have carefully read and fully understand all terms of this Agreement and agree to be bound by them.
 
@@ -264,4 +264,4 @@ This Agreement takes effect from January 20, 2025. Your registration of an accou
 
 ---
 
-*Thank you for trusting and choosing OrangeAI. We will wholeheartedly provide you with high-quality AI video generation services and create wonderful digital content experiences together.*
+*Thank you for trusting and choosing Orange.ai. We will wholeheartedly provide you with high-quality AI video generation services and create wonderful digital content experiences together.*

@@ -1,4 +1,4 @@
-# 🍊 OrangeAI - AI视频生成平台
+# 🍊 Orange.ai - AI视频生成平台
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.11+-green.svg)](https://python.org)
@@ -9,7 +9,7 @@
 
 ## 🎯 产品概述
 
-OrangeAI 是一个现代化的AI视频生成平台，让全球用户都能轻松创作出专业级的AI视频内容。平台支持文本转视频和图片转视频两种生成方式，集成了15种运镜方式，提供4层订阅套餐，面向国际市场提供中英文双语服务。
+Orange.ai 是一个现代化的AI视频生成平台，让全球用户都能轻松创作出专业级的AI视频内容。平台支持文本转视频和图片转视频两种生成方式，集成了15种运镜方式，提供4层订阅套餐，面向国际市场提供中英文双语服务。
 
 ### ✨ 核心特色
 
@@ -278,20 +278,17 @@ OrangeAI/
 
 ### 获取帮助
 - 📧 邮件: support@deepeyes.cc
-- 💬 Discord: [OrangeAI Community](https://discord.gg/orangeai)
-- 📖 文档: [docs.orangeai.me](https://docs.orangeai.me)
 - 🐛 Bug报告: [GitHub Issues](https://github.com/yourusername/OrangeAI/issues)
 
 ### 商务合作
 - 📧 商务邮箱: support@deepeyes.cc
-- 📞 商务电话: +1-xxx-xxx-xxxx
 
 ---
 
 <div align="center">
 
-**🍊 OrangeAI - 让AI视频创作更简单**
+**🍊 Orange.ai - 让AI视频创作更简单**
 
-[官网](https://orangeai.me) • [文档](https://docs.orangeai.me) • [社区](https://discord.gg/orangeai) • [博客](https://blog.orangeai.me)
+[官网](https://orangeai.me)
 
 </div> 

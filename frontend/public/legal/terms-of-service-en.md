@@ -1,18 +1,18 @@
-# OrangeAI Terms of Service
+# Orange.ai Terms of Service
 
-**Effective Date**: January 20, 2025  
+**Effective Date**: January 20, 2025
 **Last Updated**: January 20, 2025
 
 ## 1. Acceptance of Terms
 
-Welcome to OrangeAI ("we," "our," "platform," or "service"). These Terms of Service ("Terms") constitute a legally binding agreement between you and OrangeAI.
+Welcome to Orange.ai ("we," "our," "platform," or "service"). These Terms of Service ("Terms") constitute a legally binding agreement between you and Orange.ai.
 
 By accessing or using our service, you acknowledge that you have read, understood, and agree to be bound by these Terms. If you do not agree to these Terms, please do not use our service.
 
 ## 2. Service Description
 
 ### 2.1 Platform Features
-OrangeAI is an artificial intelligence-powered video generation platform that provides the following core services:
+Orange.ai is an artificial intelligence-powered video generation platform that provides the following core services:
 - **Text-to-Video**: Generate AI videos based on text descriptions
 - **Image-to-Video**: Generate dynamic videos based on uploaded images
 - **Camera Movement Control**: Provide 15 professional camera movement options
@@ -96,7 +96,7 @@ The following types of content are prohibited:
 ## 6. Intellectual Property
 
 ### 6.1 Platform Intellectual Property
-OrangeAI platform, software, trademarks, copyrights, and other intellectual property belong to us. You receive a limited, non-exclusive license to use.
+Orange.ai platform, software, trademarks, copyrights, and other intellectual property belong to us. You receive a limited, non-exclusive license to use.
 
 ### 6.2 User-Generated Content
 - You retain ownership of uploaded content
@@ -236,4 +236,4 @@ These Terms take effect from January 20, 2025.
 
 ---
 
-*Thank you for choosing OrangeAI. We are committed to providing you with high-quality AI video generation services.*
+*Thank you for choosing Orange.ai. We are committed to providing you with high-quality AI video generation services.*

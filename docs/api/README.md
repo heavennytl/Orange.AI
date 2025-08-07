@@ -1,8 +1,8 @@
-# OrangeAI API 文档
+# Orange.ai API 文档
 
 ## 📋 API 概览
 
-OrangeAI 是一个基于人工智能的视频生成平台，提供完整的 RESTful API 和 WebSocket 实时通信接口。
+Orange.ai 是一个基于人工智能的视频生成平台，提供完整的 RESTful API 和 WebSocket 实时通信接口。
 
 ### 🌐 基础信息
 
@@ -14,7 +14,7 @@ OrangeAI 是一个基于人工智能的视频生成平台，提供完整的 REST
 
 ### 🔐 认证方式
 
-OrangeAI API 使用基于 JWT 的认证机制，支持两种认证方式：
+Orange.ai API 使用基于 JWT 的认证机制，支持两种认证方式：
 
 1. **HttpOnly Cookie** (推荐)：安全的 cookie 认证
 2. **Bearer Token**：传统的 Authorization 头认证

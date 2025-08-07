@@ -23,7 +23,7 @@ scrape_configs:
     static_configs:
       - targets: ['localhost:9090']
 
-  # OrangeAI 后端应用监控
+  # Orange.ai 后端应用监控
   - job_name: 'orangeai-backend'
     static_configs:
       - targets: ['localhost:8000']

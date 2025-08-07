@@ -11,7 +11,7 @@ load_dotenv(env_path)
 
 class Settings:
     # 应用基础配置
-    APP_NAME: str = "OrangeAI"
+    APP_NAME: str = "Orange.ai"
     VERSION: str = "1.0.0"
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
 
