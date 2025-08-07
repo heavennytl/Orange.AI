@@ -134,17 +134,17 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
         >
           <Button
             type={isSelected ? "primary" : "default"}
-            size="large"
+            size="small"
             block
             disabled={disabled || !modelSupported}
             onClick={() => handleMovementToggle(movement)}
             style={{
-              height: '80px',
+              height: '60px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              marginBottom: '8px',
+              marginBottom: '6px',
               position: 'relative',
               borderColor: isSelected ? '#ff6b35' : willReplace ? '#faad14' : undefined,
               backgroundColor: isSelected ? '#ff6b35' : willReplace ? 'rgba(250, 173, 20, 0.1)' : undefined,
@@ -165,17 +165,17 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
             }}
           >
             {/* 运镜图标 */}
-            <span style={{ fontSize: '24px', marginBottom: '4px' }}>
+            <span style={{ fontSize: '18px', marginBottom: '2px' }}>
               {icon}
             </span>
-            
+
             {/* 运镜名称 */}
-            <Text 
-              style={{ 
-                fontSize: '12px', 
+            <Text
+              style={{
+                fontSize: '10px',
                 color: isSelected ? 'white' : willReplace ? '#faad14' : undefined,
                 textAlign: 'center',
-                lineHeight: '14px'
+                lineHeight: '12px'
               }}
             >
               {displayName}
@@ -230,38 +230,67 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
   };
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
       {/* 头部 */}
-      <div style={{ 
-        display: 'flex', 
-        alignItems: 'center', 
-        justifyContent: 'space-between',
+      <div style={{
         marginBottom: '20px',
         paddingBottom: '16px',
         borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Title level={4} style={{ margin: 0, color: 'white' }}>
-            {t('workspace.cameraControl')}
-          </Title>
-          <Tooltip title={t('You can select up to 3 camera movements, which will affect the camera motion effects of the video')}>
-            <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
-          </Tooltip>
+        {/* 标题行 */}
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: '12px'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Title level={4} style={{ margin: 0, color: 'white' }}>
+              {t('workspace.cameraControl')}
+            </Title>
+            <Tooltip title={t('You can select up to 3 camera movements, which will affect the camera motion effects of the video')}>
+              <InfoCircleOutlined style={{ color: '#8c8c8c' }} />
+            </Tooltip>
+          </div>
         </div>
-        
-        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-          <Text style={{ color: '#8c8c8c', fontSize: '14px' }}>
-            Selected {selectedMovements.length}/3
-          </Text>
+
+        {/* 操作行 */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+            <Text style={{ color: '#8c8c8c', fontSize: '14px', whiteSpace: 'nowrap' }}>
+              Selected {selectedMovements.length}/3
+            </Text>
+            {/* 选中的运镜方式标签 */}
+            {selectedMovements.length > 0 && (
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                {selectedMovements.map((movement, index) => (
+                  <Tag
+                    key={movement}
+                    style={{
+                      margin: '0',
+                      fontSize: '11px',
+                      backgroundColor: '#FF8C00',
+                      color: 'white',
+                      border: 'none',
+                      padding: '2px 6px'
+                    }}
+                  >
+                    {index + 1}. {getMovementDisplayName(movement)}
+                  </Tag>
+                ))}
+              </div>
+            )}
+          </div>
           {selectedMovements.length > 0 && (
-            <Button 
-              size="small" 
+            <Button
+              size="small"
               onClick={handleClearAll}
               disabled={disabled}
-              style={{ 
+              style={{
                 background: 'rgba(255, 140, 0, 0.1)',
                 borderColor: '#FF8C00',
-                color: '#FF8C00'
+                color: '#FF8C00',
+                flexShrink: 0
               }}
             >
               Clear All
@@ -281,55 +310,23 @@ const CameraMovementSelector: React.FC<CameraMovementSelectorProps> = ({
       )}
 
       {/* 运镜选择网格 */}
-      <div style={{ 
+      <div style={{
         flex: 1,
         opacity: disabled || !modelSupported ? 0.5 : 1,
         overflowY: 'auto',
-        paddingRight: '8px'
+        paddingRight: '8px',
+        minHeight: 0 // 确保flex子元素可以收缩
       }}>
         {CAMERA_MOVEMENT_GRID.map((row, rowIndex) => (
-          <Row gutter={[12, 12]} key={rowIndex} style={{ marginBottom: '12px' }}>
-            {row.map((movement, colIndex) => 
+          <Row gutter={[8, 8]} key={rowIndex} style={{ marginBottom: '8px' }}>
+            {row.map((movement, colIndex) =>
               renderMovementButton(movement, rowIndex * 3 + colIndex)
             )}
           </Row>
         ))}
       </div>
 
-      {/* 选择预览 */}
-      {selectedMovements.length > 0 && (
-        <div style={{ 
-          marginTop: '20px',
-          padding: '16px', 
-          backgroundColor: 'rgba(255, 140, 0, 0.05)', 
-          borderRadius: '8px',
-          border: '1px solid rgba(255, 140, 0, 0.2)'
-        }}>
-          <Text strong style={{ fontSize: '14px', marginBottom: '8px', display: 'block', color: 'white' }}>
-            Camera Sequence:
-          </Text>
-          <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
-            {selectedMovements.map((movement, index) => (
-              <Tag 
-                key={movement}
-                style={{ 
-                  margin: '2px',
-                  fontSize: '12px',
-                  backgroundColor: '#FF8C00',
-                  color: 'white',
-                  border: 'none'
-                }}
-              >
-                {index + 1}. {getMovementDisplayName(movement)}
-              </Tag>
-            ))}
-          </div>
-          
-          <Text style={{ fontSize: '12px', color: '#cccccc' }}>
-            {t('workspace.prompt')}: {formatCameraMovementsForPrompt(selectedMovements)}
-            </Text>
-        </div>
-      )}
+
 
       {/* 错误和警告信息 */}
       {errors.length > 0 && (

@@ -109,17 +109,24 @@ export const isModelSupportCameraMovement = (model: string): boolean => {
 
 /**
  * 将选中的运镜方式格式化为提示词
+ * @param movements 选中的运镜方式数组
+ * @param language 当前语言 ('en' | 'zh')
  */
-export const formatCameraMovementsForPrompt = (movements: CameraMovement[]): string => {
+export const formatCameraMovementsForPrompt = (movements: CameraMovement[], language: string = 'zh'): string => {
   if (!movements || movements.length === 0) {
     return ""
   }
-  
+
   // 限制最多3个运镜方式
   const limitedMovements = movements.slice(0, 3)
-  
+
+  // 根据语言选择对应的运镜方式名称
+  const movementNames = limitedMovements.map(movement => {
+    return language === 'en' ? CAMERA_MOVEMENT_EN[movement] : movement
+  })
+
   // 格式化为 [运镜1,运镜2,运镜3] 的形式
-  return `[${limitedMovements.join(',')}]`
+  return `[${movementNames.join(',')}]`
 }
 
 /**

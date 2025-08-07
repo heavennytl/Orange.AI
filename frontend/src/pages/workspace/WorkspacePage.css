@@ -572,6 +572,80 @@
   opacity: 1 !important;
 }
 
+/* 工作台页面 Select 组件样式优化 */
+.workspace-page .ant-select-selector {
+  background-color: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 140, 0, 0.3) !important;
+  color: #ffffff !important;
+  height: 40px !important;
+  border-radius: 8px !important;
+}
+
+.workspace-page .ant-select-selector:hover {
+  border-color: rgba(255, 140, 0, 0.5) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.workspace-page .ant-select-focused .ant-select-selector {
+  border-color: #FF8C00 !important;
+  box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2) !important;
+  background-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+.workspace-page .ant-select-selection-item {
+  color: #ffffff !important;
+  font-weight: 500 !important;
+  line-height: 38px !important;
+}
+
+.workspace-page .ant-select-selection-placeholder {
+  color: #cccccc !important;
+  opacity: 0.8 !important;
+  line-height: 38px !important;
+}
+
+.workspace-page .ant-select-arrow {
+  color: #ffffff !important;
+  opacity: 0.8 !important;
+}
+
+.workspace-page .ant-select-arrow:hover {
+  opacity: 1 !important;
+}
+
+/* 工作台页面下拉选项样式 */
+.workspace-page .ant-select-dropdown {
+  background-color: rgba(42, 42, 42, 0.95) !important;
+  border: 1px solid rgba(255, 140, 0, 0.3) !important;
+  border-radius: 8px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+.workspace-page .ant-select-item {
+  color: #ffffff !important;
+  background-color: transparent !important;
+  padding: 8px 12px !important;
+  border-radius: 4px !important;
+  margin: 2px 4px !important;
+}
+
+.workspace-page .ant-select-item:hover {
+  background-color: rgba(255, 140, 0, 0.15) !important;
+  color: #ffffff !important;
+}
+
+.workspace-page .ant-select-item-option-selected {
+  background-color: rgba(255, 140, 0, 0.25) !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+.workspace-page .ant-select-item-option-active {
+  background-color: rgba(255, 140, 0, 0.15) !important;
+  color: #ffffff !important;
+}
+
 /* 浏览器兼容性 */
 .workspace-page .input-card .ant-form-item .custom-textarea::-webkit-input-placeholder,
 .workspace-page .input-card .ant-form-item .flexible-textarea::-webkit-input-placeholder,

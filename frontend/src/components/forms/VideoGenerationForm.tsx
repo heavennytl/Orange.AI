@@ -54,7 +54,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   creditCost = 30,
   className
 }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [form] = Form.useForm();
   const [activeTab, setActiveTab] = useState<'text_to_video' | 'image_to_video'>('text_to_video');
   const [selectedModel, setSelectedModel] = useState<string>('');
@@ -206,10 +206,10 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     // 导入运镜方式到提示词
     if (selectedMovements.length > 0) {
       const currentPrompt = form.getFieldValue('prompt') || '';
-      const movementPrompt = formatCameraMovementsForPrompt(selectedMovements);
+      const movementPrompt = formatCameraMovementsForPrompt(selectedMovements, i18n.language);
       
-      // 移除之前的运镜描述（匹配[运镜]格式）
-      let newPrompt = currentPrompt.replace(/\[[^\]]*[左右推拉上下变焦晃动跟随固定][^\]]*\]/g, '');
+      // 移除之前的运镜描述（匹配[运镜]格式，支持中英文）
+      let newPrompt = currentPrompt.replace(/\[[^\]]*(?:[左右推拉上下变焦晃动跟随固定]|Move|Pan|Push|Pull|Tilt|Zoom|Shake|Follow|Fixed)[^\]]*\]/g, '');
       newPrompt = newPrompt.replace(/，+/g, '，'); // 清理多余逗号
       newPrompt = newPrompt.replace(/^，|，$/g, ''); // 清理首尾逗号
       
@@ -576,16 +576,17 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
 
           {/* 底部参数区域 */}
           <div style={{ marginTop: 'auto' }}>
-            {/* 模型和参数设置 */}
-            <Row gutter={16} style={{ marginBottom: '16px', alignItems: 'center' }}>
-              <Col span={9}>
+            {/* 2x2 网格布局 */}
+            {/* 第一行：模型选择 + 分辨率 */}
+            <Row gutter={16} style={{ marginBottom: '16px' }}>
+              <Col span={12}>
                 <Form.Item
                   name="model"
                   rules={[{ required: true, message: t('Please select model') }]}
                   style={{ marginBottom: 0 }}
                 >
-                  <Select 
-                    value={selectedModel} 
+                  <Select
+                    value={selectedModel}
                     onChange={handleModelChange}
                     size="large"
                     placeholder="Select Model"
@@ -610,13 +611,13 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 </Form.Item>
               </Col>
 
-              <Col span={5}>
-                <Form.Item 
-                  name="resolution" 
+              <Col span={12}>
+                <Form.Item
+                  name="resolution"
                   style={{ marginBottom: 0 }}
                 >
-                  <Select 
-                    size="large" 
+                  <Select
+                    size="large"
                     placeholder={t('workspace.resolution')}
                     disabled={!isHailuo02Model()}
                     onChange={handleResolutionChange}
@@ -630,14 +631,17 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   </Select>
                 </Form.Item>
               </Col>
+            </Row>
 
-              <Col span={5}>
-                <Form.Item 
-                  name="duration" 
+            {/* 第二行：时长选择 + 运镜控制 */}
+            <Row gutter={16} style={{ marginBottom: '16px', alignItems: 'center' }}>
+              <Col span={12}>
+                <Form.Item
+                  name="duration"
                   style={{ marginBottom: 0 }}
                 >
-                  <Select 
-                    size="large" 
+                  <Select
+                    size="large"
                     placeholder="Duration"
                     disabled={!isHailuo02Model()}
                     onChange={handleDurationChange}
@@ -651,10 +655,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                   </Select>
                 </Form.Item>
               </Col>
-              
-              <Col span={5}>
+
+              <Col span={12}>
                 <Button
-                  type="text"
                   icon={<SettingOutlined />}
                   size="large"
                   onClick={handleOpenCameraPanel}
@@ -724,11 +727,13 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             style={{
               width: '80%',
               maxWidth: '800px',
-              height: '70%',
+              height: '75%',
               background: '#1B1D22',
               borderRadius: '16px',
               padding: '24px',
-              position: 'relative'
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column'
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -744,28 +749,41 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 fontSize: '18px',
                 width: 'auto',
                 height: 'auto',
-                padding: '4px 8px'
+                padding: '4px 8px',
+                zIndex: 10
               }}
             >
               ✕
             </Button>
-            
-            <CameraMovementSelector
-              selectedMovements={selectedMovements}
-              onSelectionChange={handleCameraMovementChange}
-              disabled={loading}
-              modelSupported={isModelSupportCameraMovement()}
-            />
-            
+
+            {/* 运镜选择器容器 */}
+            <div style={{
+              flex: 1,
+              overflow: 'hidden',
+              paddingBottom: '80px' // 为底部按钮留出空间
+            }}>
+              <CameraMovementSelector
+                selectedMovements={selectedMovements}
+                onSelectionChange={handleCameraMovementChange}
+                disabled={loading}
+                modelSupported={isModelSupportCameraMovement()}
+              />
+            </div>
+
             {/* 底部操作按钮 */}
-            <div style={{ 
-              position: 'absolute', 
-              bottom: '24px', 
+            <div style={{
+              position: 'absolute',
+              bottom: '24px',
+              left: '24px',
               right: '24px',
               display: 'flex',
-              gap: '12px'
+              justifyContent: 'flex-end',
+              gap: '12px',
+              background: '#1B1D22',
+              paddingTop: '16px',
+              borderTop: '1px solid rgba(255, 255, 255, 0.1)'
             }}>
-              <Button 
+              <Button
                 onClick={handleCancelCameraPanel}
                 style={{
                   background: 'rgba(255, 255, 255, 0.1)',
@@ -775,7 +793,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
               >
                 Cancel
               </Button>
-              <Button 
+              <Button
                 type="primary"
                 onClick={handleCloseCameraPanel}
                 style={{
