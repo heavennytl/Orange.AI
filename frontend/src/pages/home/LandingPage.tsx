@@ -322,9 +322,6 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
               <Title level={2} className="section-title">
                 {t('home.pricingTitle')}
               </Title>
-              <Paragraph className="section-description">
-                {t('home.pricingSubtitle')}
-              </Paragraph>
             </div>
             
             <Row gutter={[24, 24]} justify="center" className="pricing-grid">
