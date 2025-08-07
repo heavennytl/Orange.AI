@@ -56,55 +56,58 @@ const Footer: React.FC = () => {
           borderRadius: 6,
           cursor: 'pointer'
         }}
-        onClick={() => window.open('mailto:support@orangeai.me', '_blank')}
+        onClick={() => window.open('mailto:support@deepeyes.cc', '_blank')}
         >
           <MailOutlined style={{ fontSize: 18, color: '#FF8C00' }} />
           <div>
             <div style={{ fontWeight: 600, color: '#333' }}>邮件支持</div>
-            <div style={{ fontSize: 12, color: '#666' }}>support@orangeai.me</div>
+            <div style={{ fontSize: 12, color: '#666' }}>support@deepeyes.cc</div>
           </div>
         </div>
       </div>
 
-      <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
-        <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: '#333' }}>
-          社交媒体
-        </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-          {socialLinks.map((social, index) => (
-            <div
-              key={index}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '6px 8px',
-                borderRadius: 4,
-                cursor: 'pointer',
-                transition: 'background-color 0.2s',
-                backgroundColor: '#fafafa'
-              }}
-              onClick={() => window.open(social.url, '_blank')}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = '#f0f0f0';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = '#fafafa';
-              }}
-            >
-              {social.icon}
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 500, color: '#333' }}>
-                  {social.name}
-                </div>
-                <div style={{ fontSize: 10, color: '#666' }}>
-                  {social.description}
+      {/* 社交媒体链接暂时隐藏，保留代码以便未来配置 */}
+      {false && (
+        <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 12 }}>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 8, color: '#333' }}>
+            社交媒体
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            {socialLinks.map((social, index) => (
+              <div
+                key={index}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '6px 8px',
+                  borderRadius: 4,
+                  cursor: 'pointer',
+                  transition: 'background-color 0.2s',
+                  backgroundColor: '#fafafa'
+                }}
+                onClick={() => window.open(social.url, '_blank')}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = '#f0f0f0';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = '#fafafa';
+                }}
+              >
+                {social.icon}
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 500, color: '#333' }}>
+                    {social.name}
+                  </div>
+                  <div style={{ fontSize: 10, color: '#666' }}>
+                    {social.description}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 

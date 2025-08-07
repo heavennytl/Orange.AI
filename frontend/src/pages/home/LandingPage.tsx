@@ -167,12 +167,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   ];
 
   const handleGetStarted = () => {
-    // 🔥 使用Redux状态检查认证，而不是localStorage
-    const authState = useSelector((state: RootState) => state.auth);
+    // 检查用户是否已登录，如果已登录跳转到工作台，否则跳转到登录页面
     if (authState.isAuthenticated) {
       navigate('/workspace');
     } else {
-      navigate('/auth/register');
+      navigate('/auth/login');
     }
   };
 
