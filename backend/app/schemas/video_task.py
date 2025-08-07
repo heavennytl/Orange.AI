@@ -60,7 +60,7 @@ class VideoTaskCreate(BaseModel):
     )
     duration: Optional[int] = Field(6, description="视频时长(秒)，6或10")
     resolution: Optional[str] = Field(
-        "768P", description="分辨率：720P/768P/1080P"
+        "512P", description="分辨率：512P/720P/768P/1080P"
     )
     camera_movements: Optional[List[CameraMovement]] = Field(
         None, description="运镜方式，最多3种"

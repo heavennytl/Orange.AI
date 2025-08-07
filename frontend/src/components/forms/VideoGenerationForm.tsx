@@ -73,7 +73,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
       try {
         const formValues = form.getFieldsValue();
         const duration = formValues.duration || 6;
-        const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
+        const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '512P' : '720P');
         
         const calculation = CreditCalculator.calculateCredits(
           selectedModel,
@@ -98,7 +98,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         try {
           const formValues = form.getFieldsValue();
           const duration = formValues.duration || 6;
-          const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P');
+          const resolution = formValues.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '512P' : '720P');
           
           const calculation = CreditCalculator.calculateCredits(
             selectedModel,
@@ -235,9 +235,24 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   // 获取可用的分辨率选项
   const getAvailableResolutions = () => {
     if (isHailuo02Model()) {
+      const currentDuration = form.getFieldValue('duration') || 6;
+      if (currentDuration === 6) {
+        return [
+          { value: '512P', label: '512P (经济 10积分)' },
+          { value: '768P', label: '768P (标准 30积分)' },
+          { value: '1080P', label: '1080P (高清 60积分)' }
+        ];
+      } else if (currentDuration === 10) {
+        return [
+          { value: '512P', label: '512P (轻量 15积分)' },
+          { value: '768P', label: '768P (高级 60积分)' }
+        ];
+      }
+      // 默认返回所有选项
       return [
-        { value: '768P', label: '768P' },
-        { value: '1080P', label: '1080P' }
+        { value: '512P', label: '512P (经济 10积分)' },
+        { value: '768P', label: '768P (标准 30积分)' },
+        { value: '1080P', label: '1080P (高清 60积分)' }
       ];
     }
     // 01系列模型使用720P
@@ -271,11 +286,11 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         duration: 6
       });
     } else {
-      // 如果是Hailuo-02模型，设置为默认的768P
+      // 如果是Hailuo-02模型，设置为默认的512P（经济选项）
       const currentResolution = form.getFieldValue('resolution');
       if (!currentResolution || currentResolution === '720P') {
         form.setFieldsValue({
-          resolution: '768P'
+          resolution: '512P'
         });
       }
     }
@@ -290,9 +305,21 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
     // 表单值变化会通过useEffect监听触发重新计算
   };
 
-  // 🔥 处理时长变更 - 触发积分重新计算  
+  // 🔥 处理时长变更 - 触发积分重新计算
   const handleDurationChange = (duration: number) => {
     form.setFieldsValue({ duration });
+
+    // 如果是Hailuo-02模型，检查分辨率兼容性
+    if (isHailuo02Model()) {
+      const currentResolution = form.getFieldValue('resolution');
+
+      // 如果选择10秒时长，但当前分辨率是1080P，则重置为768P
+      if (duration === 10 && currentResolution === '1080P') {
+        form.setFieldsValue({ resolution: '768P' });
+        message.info('10秒时长不支持1080P分辨率，已自动调整为768P');
+      }
+    }
+
     // 表单值变化会通过useEffect监听触发重新计算
   };
 
@@ -389,7 +416,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         model: selectedModel,
         prompt: values.prompt,
         duration: values.duration || 6,
-        resolution: values.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '768P' : '720P'),
+        resolution: values.resolution || (selectedModel === 'MiniMax-Hailuo-02' ? '512P' : '720P'),
         camera_movements: selectedMovements,
         prompt_optimizer: values.prompt_optimizer !== false,
         first_frame_image_url: firstFrameImageUrl,

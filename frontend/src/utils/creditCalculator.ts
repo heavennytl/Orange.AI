@@ -18,7 +18,7 @@ interface CreditRule {
 
 interface CreditCalculationResult {
   credits: number;
-  tier: 'standard' | 'premium';
+  tier: 'economy' | 'light' | 'standard' | 'premium';
   config: {
     model: string;
     duration: number;
@@ -30,7 +30,23 @@ interface CreditCalculationResult {
 
 class CreditCalculator {
   // 积分计算规则 - 与后端保持一致
-  private static readonly CREDIT_RULES: Record<'standard' | 'premium', CreditRule> = {
+  private static readonly CREDIT_RULES: Record<'economy' | 'light' | 'standard' | 'premium', CreditRule> = {
+    // 经济配置 - 10积分 (512P 6秒)
+    economy: {
+      credits: 10,
+      configurations: [
+        // MiniMax-Hailuo-02 经济配置 - 512P 6秒
+        { model: 'MiniMax-Hailuo-02', duration: 6, resolution: '512P' },
+      ],
+    },
+    // 轻量配置 - 15积分 (512P 10秒)
+    light: {
+      credits: 15,
+      configurations: [
+        // MiniMax-Hailuo-02 轻量配置 - 512P 10秒
+        { model: 'MiniMax-Hailuo-02', duration: 10, resolution: '512P' },
+      ],
+    },
     // 标准配置 - 30积分
     standard: {
       credits: 30,
@@ -38,7 +54,7 @@ class CreditCalculator {
         // T2V-01-Director 所有配置
         { model: 'T2V-01-Director', duration: 6, resolution: '720p' },
         { model: 'T2V-01-Director', duration: 10, resolution: '720p' },
-        // I2V-01-Director 所有配置  
+        // I2V-01-Director 所有配置
         { model: 'I2V-01-Director', duration: 6, resolution: '720p' },
         { model: 'I2V-01-Director', duration: 10, resolution: '720p' },
         // I2V-01-live 所有配置
@@ -65,11 +81,14 @@ class CreditCalculator {
     const normalized = resolution.trim().toLowerCase();
     
     const resolutionMap: Record<string, string> = {
+      '512p': '512P',
+      '512': '512P',
+      '910x512': '512P',
       '720p': '720p',
       '720': '720p',
       '1280x720': '720p',
       '768p': '768P',
-      '768': '768P', 
+      '768': '768P',
       '1360x768': '768P',
       '1080p': '1080P',
       '1080': '1080P',
@@ -91,43 +110,32 @@ class CreditCalculator {
     // 标准化分辨率格式
     const normalizedResolution = this.normalizeResolution(resolution);
 
-    // 检查高级配置
-    for (const config of this.CREDIT_RULES.premium.configurations) {
-      if (
-        config.model === model &&
-        config.duration === duration &&
-        config.resolution === normalizedResolution
-      ) {
-        return {
-          credits: this.CREDIT_RULES.premium.credits,
-          tier: 'premium',
-          config: {
-            model,
-            duration,
-            resolution: normalizedResolution,
-          },
-          description: `高级配置: ${model} ${duration}秒 ${normalizedResolution}`,
-        };
-      }
-    }
-
-    // 检查标准配置
-    for (const config of this.CREDIT_RULES.standard.configurations) {
-      if (
-        config.model === model &&
-        config.duration === duration &&
-        config.resolution === normalizedResolution
-      ) {
-        return {
-          credits: this.CREDIT_RULES.standard.credits,
-          tier: 'standard',
-          config: {
-            model,
-            duration,
-            resolution: normalizedResolution,
-          },
-          description: `标准配置: ${model} ${duration}秒 ${normalizedResolution}`,
-        };
+    // 按优先级检查配置：经济 -> 轻量 -> 标准 -> 高级
+    for (const tierName of ['economy', 'light', 'standard', 'premium'] as const) {
+      const tierConfig = this.CREDIT_RULES[tierName];
+      for (const config of tierConfig.configurations) {
+        if (
+          config.model === model &&
+          config.duration === duration &&
+          config.resolution === normalizedResolution
+        ) {
+          const tierNames = {
+            economy: '经济',
+            light: '轻量',
+            standard: '标准',
+            premium: '高级'
+          };
+          return {
+            credits: tierConfig.credits,
+            tier: tierName,
+            config: {
+              model,
+              duration,
+              resolution: normalizedResolution,
+            },
+            description: `${tierNames[tierName]}配置: ${model} ${duration}秒 ${normalizedResolution}`,
+          };
+        }
       }
     }
 
@@ -180,7 +188,7 @@ class CreditCalculator {
     }
 
     // 分辨率验证
-    const supportedResolutions = ['720p', '768P', '1080P'];
+    const supportedResolutions = ['512P', '720p', '768P', '1080P'];
     if (!supportedResolutions.includes(normalizedResolution)) {
       return {
         valid: false,
@@ -190,16 +198,16 @@ class CreditCalculator {
 
     // 模型特定验证
     if (model === 'MiniMax-Hailuo-02') {
-      if (duration === 6 && !['768P', '1080P'].includes(normalizedResolution)) {
+      if (duration === 6 && !['512P', '768P', '1080P'].includes(normalizedResolution)) {
         return {
           valid: false,
-          error: 'MiniMax-Hailuo-02 6秒时长仅支持768P或1080P分辨率',
+          error: 'MiniMax-Hailuo-02 6秒时长支持512P、768P或1080P分辨率',
         };
       }
-      if (duration === 10 && normalizedResolution !== '768P') {
+      if (duration === 10 && !['512P', '768P'].includes(normalizedResolution)) {
         return {
           valid: false,
-          error: 'MiniMax-Hailuo-02 10秒时长仅支持768P分辨率',
+          error: 'MiniMax-Hailuo-02 10秒时长支持512P或768P分辨率',
         };
       }
     } else if (['T2V-01-Director', 'I2V-01-Director', 'I2V-01-live'].includes(model)) {

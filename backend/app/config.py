@@ -122,7 +122,7 @@ class Settings:
     ALLOWED_IMAGE_EXTENSIONS: List[str] = ["jpg", "jpeg", "png"]
 
     # 业务配置
-    VIDEO_GENERATION_CREDIT_COST: int = 30
+    VIDEO_GENERATION_CREDIT_COST: int = 10  # 默认经济配置(512P)
     FREE_TIER_LIFETIME_QUOTA: int = 60
 
     # 日志配置

@@ -45,21 +45,40 @@ class MiniMaxService:
                 "supports_camera_movement": True,
                 "max_duration": 10,
                 "default_duration": 6,
+                "supported_resolutions": {
+                    6: ["512P", "768P", "1080P"],  # 6秒支持的分辨率
+                    10: ["512P", "768P"],          # 10秒支持的分辨率
+                },
+                "default_resolution": "768P",
             },
             "T2V-01-Director": {
                 "supports_camera_movement": True,
                 "max_duration": 10,
                 "default_duration": 6,
+                "supported_resolutions": {
+                    6: ["720p"],
+                    10: ["720p"],
+                },
+                "default_resolution": "720p",
             },
             "I2V-01-Director": {
                 "supports_camera_movement": True,
                 "max_duration": 10,
                 "default_duration": 6,
+                "supported_resolutions": {
+                    6: ["720p"],
+                    10: ["720p"],
+                },
+                "default_resolution": "720p",
             },
             "I2V-01-live": {
                 "supports_camera_movement": False,
                 "max_duration": 6,
                 "default_duration": 6,
+                "supported_resolutions": {
+                    6: ["720p"],
+                },
+                "default_resolution": "720p",
             },
         }
 

@@ -12,6 +12,30 @@ class CreditCalculator:
 
     # 积分计算规则
     CREDIT_RULES = {
+        # 经济配置 - 10积分 (512P 6秒)
+        "economy": {
+            "credits": 10,
+            "configurations": [
+                # MiniMax-Hailuo-02 经济配置 - 512P 6秒
+                {
+                    "model": "MiniMax-Hailuo-02",
+                    "duration": 6,
+                    "resolution": "512P",
+                },
+            ],
+        },
+        # 轻量配置 - 15积分 (512P 10秒)
+        "light": {
+            "credits": 15,
+            "configurations": [
+                # MiniMax-Hailuo-02 轻量配置 - 512P 10秒
+                {
+                    "model": "MiniMax-Hailuo-02",
+                    "duration": 10,
+                    "resolution": "512P",
+                },
+            ],
+        },
         # 标准配置 - 30积分
         "standard": {
             "credits": 30,
@@ -94,39 +118,30 @@ class CreditCalculator:
         # 标准化分辨率格式
         normalized_resolution = cls._normalize_resolution(resolution)
 
-        # 检查高级配置
-        for config in cls.CREDIT_RULES["premium"]["configurations"]:
-            if (
-                config["model"] == model
-                and config["duration"] == duration
-                and config["resolution"] == normalized_resolution
-            ):
-                return {
-                    "credits": cls.CREDIT_RULES["premium"]["credits"],
-                    "tier": "premium",
-                    "config": config,
-                    "description": (
-                        f"高级配置: {model} {duration}秒 "
-                        f"{normalized_resolution}"
-                    ),
-                }
-
-        # 检查标准配置
-        for config in cls.CREDIT_RULES["standard"]["configurations"]:
-            if (
-                config["model"] == model
-                and config["duration"] == duration
-                and config["resolution"] == normalized_resolution
-            ):
-                return {
-                    "credits": cls.CREDIT_RULES["standard"]["credits"],
-                    "tier": "standard",
-                    "config": config,
-                    "description": (
-                        f"标准配置: {model} {duration}秒 "
-                        f"{normalized_resolution}"
-                    ),
-                }
+        # 按优先级检查配置：经济 -> 轻量 -> 标准 -> 高级
+        for tier_name in ["economy", "light", "standard", "premium"]:
+            tier_config = cls.CREDIT_RULES[tier_name]
+            for config in tier_config["configurations"]:
+                if (
+                    config["model"] == model
+                    and config["duration"] == duration
+                    and config["resolution"] == normalized_resolution
+                ):
+                    tier_names = {
+                        "economy": "经济",
+                        "light": "轻量",
+                        "standard": "标准",
+                        "premium": "高级"
+                    }
+                    return {
+                        "credits": tier_config["credits"],
+                        "tier": tier_name,
+                        "config": config,
+                        "description": (
+                            f"{tier_names[tier_name]}配置: {model} {duration}秒 "
+                            f"{normalized_resolution}"
+                        ),
+                    }
 
         # 如果没有找到匹配配置，使用标准积分
         return {
@@ -162,6 +177,9 @@ class CreditCalculator:
 
         # 分辨率映射表
         resolution_map = {
+            "512p": "512P",
+            "512": "512P",
+            "910x512": "512P",
             "720p": "720p",
             "720": "720p",
             "1280x720": "720p",
@@ -215,7 +233,7 @@ class CreditCalculator:
             }
 
         # 分辨率验证
-        supported_resolutions = ["720p", "768P", "1080P"]
+        supported_resolutions = ["512P", "720p", "768P", "1080P"]
         if normalized_resolution not in supported_resolutions:
             return {
                 "valid": False,
@@ -226,17 +244,20 @@ class CreditCalculator:
         # 模型特定验证
         if model == "MiniMax-Hailuo-02":
             if duration == 6 and normalized_resolution not in [
+                "512P",
                 "768P",
                 "1080P",
             ]:
                 return {
                     "valid": False,
-                    "error": "MiniMax-Hailuo-02 6秒时长仅支持768P或1080P分辨率",
+                    "error": "MiniMax-Hailuo-02 6秒时长支持512P、768P或1080P分辨率",
                 }
-            elif duration == 10 and normalized_resolution != "768P":
+            elif duration == 10 and normalized_resolution not in [
+                "512P", "768P"
+            ]:
                 return {
                     "valid": False,
-                    "error": "MiniMax-Hailuo-02 10秒时长仅支持768P分辨率",
+                    "error": "MiniMax-Hailuo-02 10秒时长支持512P或768P分辨率",
                 }
         elif model in ["T2V-01-Director", "I2V-01-Director", "I2V-01-live"]:
             # 01系列模型限制

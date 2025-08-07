@@ -49,7 +49,7 @@
 | **prompt** | string | 否 | 生成视频的描述（最大支持2000字符） |
 | **prompt_optimizer** | boolean | 否 | 默认为True，模型会自动优化传入的prompt以提升生成质量 |
 | **duration** | int | 否 | 生成视频时长，单位秒。枚举值：6，10，默认值为6 |
-| **resolution** | string | 否 | 生成视频的分辨率，枚举值：768P，1080P，默认值为768P |
+| **resolution** | string | 否 | 生成视频的分辨率，枚举值：512P，768P，1080P，默认值为768P |
 | **first_frame_image** | string | 条件必填 | 当model选择为I2V系列时必填。支持Base64编码或公网URL |
 
 | **callback_url** | string | 否 | 回调地址 |
@@ -81,8 +81,8 @@
 - **分辨率**: 720P（不支持设置resolution参数）
 
 ##### 02系列模型（MiniMax-Hailuo-02）
-- **6s时长**: 默认768P，可选值：768P、1080P
-- **10s时长**: 默认768P，仅支持768P
+- **6s时长**: 默认768P，可选值：512P、768P、1080P
+- **10s时长**: 默认768P，可选值：512P、768P
 
 #### 图片要求
 传入的图片需要满足以下条件：
@@ -102,10 +102,10 @@ url = "https://api.minimaxi.com/v1/video_generation"
 api_key = "请填写您的api_key"
 
 payload = json.dumps({
-    "model": "MiniMax-Hailuo-02", 
+    "model": "MiniMax-Hailuo-02",
     "prompt": "男子拿起一本书[上升]，然后阅读[固定]。",
     "duration": 6,
-    "resolution": "1080P"
+    "resolution": "512P"  # 可选值：512P、768P、1080P
 })
 headers = {
     'authorization': f'Bearer {api_key}',
@@ -134,8 +134,8 @@ payload = json.dumps({
     "model": "MiniMax-Hailuo-02",
     "prompt": "男孩子跑向镜头前，微笑着眨了眨眼睛。",
     "first_frame_image": f"data:image/jpeg;base64,{data}",
-    "duration": 6,
-    "resolution": "1080P"
+    "duration": 10,
+    "resolution": "512P"  # 10秒时长可选值：512P、768P
 })
 headers = {
     'authorization': f'Bearer {api_key}',
@@ -325,7 +325,7 @@ def invoke_video_generation() -> str:
         "prompt": prompt,
         "model": model,
         "duration": 6,
-        "resolution": "1080P"
+        "resolution": "512P"  # 可选值：512P、768P、1080P
     })
     headers = {
         'authorization': 'Bearer ' + api_key,
