@@ -55,7 +55,7 @@ class EmailService:
     @staticmethod
     def send_email_verification(email: str, token: str) -> bool:
         """发送邮箱验证邮件"""
-        subject = "Verify Your Email Address - Orange.ai"
+        subject = "Verify Your Email Address - OrangeAI"
         verification_link = (
             f"{settings.FRONTEND_URL}/verify-email?token={token}"
         )
@@ -66,7 +66,7 @@ class EmailService:
     @staticmethod
     def send_password_reset(email: str, token: str) -> bool:
         """发送密码重置邮件"""
-        subject = "Reset Your Password - Orange.ai"
+        subject = "Reset Your Password - OrangeAI"
         reset_link = f"{settings.FRONTEND_URL}/reset-password?token={token}"
         body = EmailService._get_password_reset_template(reset_link)
 
@@ -80,7 +80,7 @@ class EmailService:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verify Your Email - Orange.ai</title>
+    <title>Verify Your Email - OrangeAI</title>
     <style>
         body {{
             margin: 0;
@@ -184,11 +184,11 @@ class EmailService:
 <body>
     <div class="container">
         <div class="header">
-            <h1 class="logo">Orange.ai</h1>
+            <h1 class="logo">OrangeAI</h1>
         </div>
 
         <div class="content">
-            <h2 class="title">Welcome to Orange.ai!</h2>
+            <h2 class="title">Welcome to OrangeAI!</h2>
             <p class="text">
                 Thank you for signing up. To complete your registration and
                 start creating amazing AI-generated videos, please verify your
@@ -204,14 +204,14 @@ class EmailService:
             <div class="divider"></div>
 
             <p class="text" style="font-size: 14px; color: #888;">
-                If you didn't create an account with Orange.ai, you can
+                If you didn't create an account with OrangeAI, you can
                 safely ignore this email.
             </p>
         </div>
 
         <div class="footer">
             <p class="footer-text">
-                © 2024 Orange.ai. All rights reserved.<br>
+                © 2024 OrangeAI. All rights reserved.<br>
                 Create stunning AI videos with ease.
             </p>
         </div>
@@ -227,7 +227,7 @@ class EmailService:
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Reset Your Password - Orange.ai</title>
+    <title>Reset Your Password - OrangeAI</title>
     <style>
         body {{
             margin: 0;
@@ -349,14 +349,14 @@ class EmailService:
 <body>
     <div class="container">
         <div class="header">
-            <h1 class="logo">Orange.ai</h1>
+            <h1 class="logo">OrangeAI</h1>
         </div>
 
         <div class="content">
             <h2 class="title">Password Reset Request</h2>
             <p class="text">
                 We received a request to reset your password for your
-                Orange.ai account. If this was you, click the button below
+                OrangeAI account. If this was you, click the button below
                 to create a new password.
             </p>
 
@@ -388,7 +388,7 @@ class EmailService:
 
         <div class="footer">
             <p class="footer-text">
-                © 2024 Orange.ai. All rights reserved.<br>
+                © 2024 OrangeAI. All rights reserved.<br>
                 Create stunning AI videos with ease.
             </p>
         </div>

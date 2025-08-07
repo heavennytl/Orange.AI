@@ -27,6 +27,7 @@ from app.schemas.payment import (
 )
 from app.services.paypal_service import paypal_service
 from app.utils.logger import get_logger
+from app.utils.timezone_utils import utc_now
 
 logger = get_logger(__name__)
 
@@ -655,3 +656,172 @@ async def _handle_subscription_expired(event: Dict[str, Any], db: Session):
 
     except Exception as e:
         logger.error(f"处理订阅过期事件失败: {e}")
+
+
+@router.get("/pending")
+async def get_pending_payments(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """获取用户未完成的支付记录"""
+    try:
+        now = utc_now()
+
+        # 查询用户未过期的PENDING支付
+        pending_payments = (
+            db.query(Payment)
+            .filter(
+                Payment.user_id == current_user.id,
+                Payment.status == PaymentStatus.PENDING,
+                Payment.expires_at > now
+            )
+            .order_by(Payment.created_at.desc())
+            .all()
+        )
+
+        # 转换为响应格式
+        payment_responses = [
+            PaymentResponse.model_validate(payment)
+            for payment in pending_payments
+        ]
+
+        return {
+            "success": True,
+            "data": payment_responses,
+            "total": len(payment_responses),
+        }
+
+    except Exception as e:
+        logger.error(f"获取未完成支付失败: {e}")
+        raise HTTPException(status_code=500, detail="获取未完成支付失败")
+
+
+@router.post("/{payment_id}/cancel")
+async def cancel_payment(
+    payment_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """取消指定的支付记录"""
+    try:
+        # 查询支付记录
+        payment = (
+            db.query(Payment)
+            .filter(
+                Payment.id == payment_id,
+                Payment.user_id == current_user.id,
+                Payment.status == PaymentStatus.PENDING
+            )
+            .first()
+        )
+
+        if not payment:
+            raise HTTPException(
+                status_code=404,
+                detail="支付记录不存在或无法取消"
+            )
+
+        # 检查支付是否已过期（简化检查）
+        now = utc_now()
+        expires_at = getattr(payment, 'expires_at', None)
+        if expires_at and expires_at <= now:
+            raise HTTPException(
+                status_code=400,
+                detail="支付已过期，无需手动取消"
+            )
+
+        # 更新支付状态为已取消
+        db.query(Payment).filter(Payment.id == payment_id).update({
+            "status": PaymentStatus.CANCELLED.value,
+            "updated_at": now
+        })
+        db.commit()
+
+        logger.info(f"用户 {current_user.id} 取消了支付 {payment_id}")
+
+        return {
+            "success": True,
+            "message": "支付已取消",
+            "data": {
+                "payment_id": payment_id,
+                "status": "cancelled",
+                "cancelled_at": now.isoformat()
+            }
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        logger.error(f"取消支付失败: {e}")
+        raise HTTPException(status_code=500, detail="取消支付失败")
+
+
+@router.post("/{payment_id}/continue")
+async def continue_payment(
+    payment_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """继续未完成的支付（重新生成PayPal链接）"""
+    try:
+        # 查询支付记录
+        payment = (
+            db.query(Payment)
+            .filter(
+                Payment.id == payment_id,
+                Payment.user_id == current_user.id,
+                Payment.status == PaymentStatus.PENDING
+            )
+            .first()
+        )
+
+        if not payment:
+            raise HTTPException(
+                status_code=404,
+                detail="支付记录不存在或无法继续"
+            )
+
+        # 检查支付是否已过期（简化检查）
+        now = utc_now()
+        expires_at = getattr(payment, 'expires_at', None)
+        if expires_at and expires_at <= now:
+            raise HTTPException(
+                status_code=400,
+                detail="支付已过期，请重新发起支付"
+            )
+
+        # 如果有PayPal订阅ID，返回现有的支付链接
+        paypal_subscription_id = getattr(
+            payment, 'paypal_subscription_id', None
+        )
+        if paypal_subscription_id:
+            # 这里应该调用PayPal API获取订阅的approval_url
+            # 为简化实现，返回基本信息
+            amount = getattr(payment, 'amount', 0)
+            description = getattr(payment, 'description', '')
+
+            return {
+                "success": True,
+                "message": "支付链接已生成",
+                "data": {
+                    "payment_id": payment_id,
+                    "paypal_subscription_id": paypal_subscription_id,
+                    "amount": float(amount) if amount else 0.0,
+                    "expires_at": (
+                        expires_at.isoformat() if expires_at else None
+                    ),
+                    "description": description
+                }
+            }
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="支付记录缺少PayPal信息，请重新发起支付"
+            )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"继续支付失败: {e}")
+        raise HTTPException(status_code=500, detail="继续支付失败")

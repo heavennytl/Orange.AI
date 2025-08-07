@@ -96,6 +96,7 @@ class Payment(Base):
         nullable=False,
     )
     completed_at = Column(DateTime(timezone=True), nullable=True)
+    expires_at = Column(DateTime(timezone=True), nullable=True)  # 支付过期时间
 
     # 关联关系
     user = relationship("User", back_populates="payments")

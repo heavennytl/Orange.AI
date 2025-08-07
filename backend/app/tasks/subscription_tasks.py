@@ -42,7 +42,11 @@ from app.models.subscription import (  # noqa: E402
     SubscriptionStatus,
     SUBSCRIPTION_TIERS_CONFIG,
 )
-from app.models.payment import CreditTransaction  # noqa: E402
+from app.models.payment import (  # noqa: E402
+    CreditTransaction,
+    Payment,
+    PaymentStatus,
+)
 from app.services.subscription_service import SubscriptionService  # noqa: E402
 from app.utils.logger import logger  # noqa: E402
 from app.utils.timezone_utils import utc_now  # noqa: E402
@@ -401,3 +405,90 @@ def check_free_trial_expiry(self):
 
 
 # 降级逻辑已移至 SubscriptionService.downgrade_to_free() 方法
+
+
+@celery_app.task(bind=True, name="subscription_tasks.cleanup_expired_payments")
+def cleanup_expired_payments(self):
+    """
+    清理过期的支付记录
+
+    该任务会：
+    1. 查询所有过期的PENDING支付
+    2. 将状态更新为EXPIRED
+    3. 记录清理统计信息
+
+    执行频率：每10分钟执行一次
+    """
+    logger.info("开始清理过期支付记录")
+
+    try:
+        # 获取数据库会话
+        db: Session = next(get_db())
+
+        # 获取当前时间
+        now = utc_now()
+
+        # 🔥 查询所有过期的PENDING支付
+        expired_payments = (
+            db.query(Payment)
+            .filter(
+                Payment.status == PaymentStatus.PENDING,
+                Payment.expires_at.isnot(None),
+                Payment.expires_at <= now
+            )
+            .all()
+        )
+
+        logger.info(f"找到 {len(expired_payments)} 个过期支付记录")
+
+        expired_count = 0
+        error_count = 0
+
+        for payment in expired_payments:
+            try:
+                # 更新支付状态为过期
+                db.query(Payment).filter(
+                    Payment.id == payment.id
+                ).update({
+                    "status": PaymentStatus.CANCELLED,  # 使用CANCELLED而不是EXPIRED
+                    "updated_at": now
+                })
+
+                expired_count += 1
+                logger.info(
+                    f"支付记录 {payment.id} 已过期，"
+                    f"用户: {payment.user_id}, "
+                    f"金额: ${payment.amount}"
+                )
+
+            except Exception as e:
+                payment_id = getattr(payment, "id", "unknown")
+                logger.error(f"处理过期支付 {payment_id} 失败: {e}")
+                error_count += 1
+                continue
+
+        # 提交所有更改
+        db.commit()
+
+        logger.info(
+            f"过期支付清理完成: 清理 {expired_count} 个过期支付，"
+            f"失败 {error_count} 个"
+        )
+
+        return {
+            "success": True,
+            "expired_count": expired_count,
+            "error_count": error_count,
+            "message": f"清理 {expired_count} 个过期支付"
+        }
+
+    except Exception as e:
+        logger.error(f"清理过期支付任务失败: {e}")
+        return {
+            "success": False,
+            "error": str(e),
+            "message": "清理过期支付任务失败"
+        }
+    finally:
+        if 'db' in locals():
+            db.close()

@@ -1126,6 +1126,11 @@ celery_app.conf.beat_schedule = {
         "task": "subscription_tasks.check_free_trial_expiry",
         "schedule": crontab(hour=4, minute=0),  # 每天凌晨4点执行
     },
+    # 🔥 每10分钟清理过期支付记录
+    "cleanup-expired-payments": {
+        "task": "subscription_tasks.cleanup_expired_payments",
+        "schedule": crontab(minute="*/10"),  # 每10分钟执行一次
+    },
 }
 
 # 时区设置已在上面第40行的 conf.update() 中配置了 timezone="UTC"

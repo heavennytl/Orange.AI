@@ -1,11 +1,11 @@
-# Orange.ai User Agreement
+# OrangeAI User Agreement
 
 **Effective Date**: January 20, 2025  
 **Last Updated**: January 20, 2025
 
 ## 1. Agreement Overview
 
-This User Agreement ("Agreement") is a legal agreement between you and Orange.ai ("we," "platform") regarding the use of Orange.ai platform services. This Agreement, together with the "Orange.ai Terms of Service" and "Orange.ai Privacy Policy," constitutes the complete legal documentation.
+This User Agreement ("Agreement") is a legal agreement between you and OrangeAI ("we," "platform") regarding the use of OrangeAI platform services. This Agreement, together with the "OrangeAI Terms of Service" and "OrangeAI Privacy Policy," constitutes the complete legal documentation.
 
 By registering an account or using our services, you confirm that you have carefully read and fully understand all terms of this Agreement and agree to be bound by them.
 
@@ -189,7 +189,7 @@ The following types of content are strictly prohibited:
 - **Payment Issues**: Assist in resolving payment and subscription problems
 
 ### 8.2 Support Methods
-- **Email Support**: support@orange.ai
+- **Email Support**: support@deepeyes.cc
 - **Online Documentation**: Provide detailed help documentation
 - **FAQ**: Frequently asked questions and answers
 - **User Community**: User communication and mutual assistance platform
@@ -254,9 +254,8 @@ The signing, performance, interpretation, and dispute resolution of this Agreeme
 
 If you have any questions about this User Agreement or need assistance, please contact us through the following methods:
 
-**Customer Service Email**: support@orange.ai  
-**Legal Email**: legal@orange.ai  
-**Official Website**: https://orangeai.me  
+**Customer Service Email**: support@deepeyes.cc
+**Official Website**: https://orangeai.me
 **Service Hours**: Weekdays 9:00-18:00 (UTC+8)
 
 ## 13. Agreement Effectiveness
@@ -265,4 +264,4 @@ This Agreement takes effect from January 20, 2025. Your registration of an accou
 
 ---
 
-*Thank you for trusting and choosing Orange.ai. We will wholeheartedly provide you with high-quality AI video generation services and create wonderful digital content experiences together.*
+*Thank you for trusting and choosing OrangeAI. We will wholeheartedly provide you with high-quality AI video generation services and create wonderful digital content experiences together.*

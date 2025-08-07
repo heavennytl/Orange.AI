@@ -1,13 +1,13 @@
-# Orange.ai Privacy Policy
+# OrangeAI Privacy Policy
 
 **Effective Date**: January 20, 2025  
 **Last Updated**: January 20, 2025
 
 ## 1. Policy Overview
 
-Orange.ai ("we," "platform") is committed to protecting your privacy and personal information security. This Privacy Policy details how we collect, use, store, and protect your personal information, as well as your rights regarding this information.
+OrangeAI ("we," "platform") is committed to protecting your privacy and personal information security. This Privacy Policy details how we collect, use, store, and protect your personal information, as well as your rights regarding this information.
 
-This policy applies to all Orange.ai platform services, including websites, API interfaces, and related functions. By using our services, you agree to the terms of this Privacy Policy.
+This policy applies to all OrangeAI platform services, including websites, API interfaces, and related functions. By using our services, you agree to the terms of this Privacy Policy.
 
 ## 2. Information Collection
 
@@ -257,7 +257,7 @@ Updated policies will take effect 30 days after publication. Continued use of ou
 
 If you have any questions, comments, or complaints about this Privacy Policy, please contact us through:
 
-- **Email**: privacy@orangeai.me
+- **Email**: support@deepeyes.cc
 - **Address**: [Company Registration Address]
 - **Online Customer Service**: Through the website customer service system
 

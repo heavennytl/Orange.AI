@@ -11,7 +11,7 @@ load_dotenv(env_path)
 
 class Settings:
     # 应用基础配置
-    APP_NAME: str = "Orange.ai"
+    APP_NAME: str = "OrangeAI"
     VERSION: str = "1.0.0"
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
 
@@ -115,7 +115,7 @@ class Settings:
     SMTP_PORT: int = int(os.getenv("SMTP_PORT", "465"))
     SMTP_USER: str = os.getenv("SMTP_USER", "")
     SMTP_PASSWORD: str = os.getenv("SMTP_PASSWORD", "")
-    FROM_EMAIL: str = os.getenv("FROM_EMAIL", "noreply@orange.ai")
+    FROM_EMAIL: str = os.getenv("FROM_EMAIL", "noreply@orangeai.me")
 
     # 文件上传配置
     MAX_FILE_SIZE: int = 20 * 1024 * 1024  # 20MB

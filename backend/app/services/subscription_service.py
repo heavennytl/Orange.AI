@@ -311,20 +311,30 @@ class SubscriptionService:
                 raise SubscriptionServiceError("手动升级不能选择免费套餐")
             # 自动降级时允许降级到免费套餐（续费失败、主动取消等场景）
 
-            # 🔥 检查是否有进行中的支付，防止重复订阅
+            # 🔥 检查是否有进行中的支付，防止重复订阅（忽略过期支付）
+            from app.utils.timezone_utils import utc_now
+            now = utc_now()
+
             pending_payment = (
                 self.db.query(Payment)
                 .filter(
                     Payment.user_id == user_id,
                     Payment.status == PaymentStatus.PENDING,
-                    Payment.payment_type == PaymentType.SUBSCRIPTION
+                    Payment.payment_type == PaymentType.SUBSCRIPTION,
+                    # 🔥 只检查未过期的支付，过期支付将被自动清理
+                    Payment.expires_at > now
                 )
                 .first()
             )
 
             if pending_payment:
+                # 🔥 提供更友好的错误信息，包含过期时间
+                expires_in_minutes = int(
+                    (pending_payment.expires_at - now).total_seconds() / 60
+                )
                 raise SubscriptionServiceError(
-                    "您有一个正在处理中的订阅升级，请完成当前支付或等待其过期后再试"
+                    f"您有一个正在处理中的订阅升级，请完成当前支付或等待 "
+                    f"{expires_in_minutes} 分钟后重试"
                 )
 
             config = SUBSCRIPTION_TIERS_CONFIG[new_tier]
@@ -352,6 +362,12 @@ class SubscriptionService:
             current_price = current_config["price_monthly"]
             new_price = config["price_monthly"]
             amount = new_price - current_price
+
+            # 🔥 设置支付过期时间（30分钟后）
+            from app.utils.timezone_utils import utc_now
+            from datetime import timedelta
+            expires_at = utc_now() + timedelta(minutes=30)
+
             payment = Payment(
                 user_id=user_id,
                 subscription_id=subscription.id,
@@ -363,6 +379,7 @@ class SubscriptionService:
                 billing_cycle=billing_cycle,
                 paypal_subscription_id=paypal_subscription["id"],
                 description=f"升级到 {config['name']} 套餐 ({billing_cycle})",
+                expires_at=expires_at,  # 🔥 设置过期时间
             )
             self.db.add(payment)
             self.db.commit()
