@@ -10,7 +10,7 @@
 .hero-section {
   background: linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #000000 100%);
   position: relative;
-  height: 100vh;
+  height: calc(100vh - 80px);
   min-height: 600px;
   display: flex;
   align-items: center;
@@ -75,7 +75,7 @@
   text-align: center;
   position: relative;
   z-index: 1;
-  height: calc(100vh - 80px);
+  height: 100%;
 }
 
 .hero-content {
@@ -289,7 +289,6 @@
   padding: 20px 0;
   background: linear-gradient(180deg, #000000 0%, #1a1a1a 50%, #000000 100%);
   position: relative;
-  height: calc(100vh - 80px);
   min-height: 600px;
   display: flex;
   align-items: center;
@@ -299,6 +298,13 @@
   max-width: 1400px;
   margin: 0 auto;
   padding: 0 32px;
+}
+
+.features-section .section-container {
+  height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .section-header {
@@ -439,7 +445,7 @@
   padding: 40px 0;
   background: linear-gradient(180deg, #1a1a1a 0%, #000000 50%, #1a1a1a 100%);
   position: relative;
-  min-height: calc(100vh - 80px);
+  height: calc(100vh - 80px);
   display: flex;
   align-items: center;
 }
