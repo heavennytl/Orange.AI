@@ -21,28 +21,27 @@
 **[画面：展示文本转视频和图片转视频的操作流程]**
 
 ### 功能亮点 (45-75秒)
+**[画面：展示不同模型的生成效果对比]**
+
+**台词：**
+"多种AI模型任您选择：最新模型支持超清1080P和复杂动作控制，导演版模型专注运镜控制，live模型完美呈现卡通风格。"
+
 **[画面：运镜方式选择界面，展示推拉、移动、变焦等效果]**
 
 **台词：**
-"15种专业运镜方式，从推拉镜头到左右移动，从变焦特写到环绕拍摄，每一种都能为您的视频增添电影级的视觉效果。最多可组合3种运镜，让您的创意无限延伸。"
-
-**[画面：展示不同模型的生成效果对比]**
-
-"多种AI模型任您选择：最新模型支持超清1080P和复杂动作控制，导演版模型专注运镜控制，live模型完美呈现卡通风格。"
+"15种专业运镜方式，每一种都能为您的视频增添电影级的视觉效果，让您的创意无限延伸。"
 
 ### 套餐介绍 (75-105秒)
 **[画面：四个套餐卡片展示，突出Pro套餐的"Most Popular"标签]**
 
 **台词：**
-"我们提供四种灵活的订阅套餐：免费版让您体验AI视频的魅力，标准版满足日常需求，专业版助力内容创作，旗舰版支持商业应用。
-
-所有付费用户都享受优先处理服务、多并发和无水印下载。"
+"我们提供3种会员订阅套餐：标准版满足日常需求，专业版助力内容创作，旗舰版支持商业应用。"
 
 ### 国际化特色 (105-120秒)
 **[画面：界面语言切换演示，中英文界面对比]**
 
 **台词：**
-"Orange.ai面向全球用户，完整支持中英文双语界面，PayPal国际支付，让世界各地的创作者都能享受AI视频生成的便利。"
+"Orange.ai面向全球用户，完整支持中英文双语界面，PayPal支付，让世界各地的创作者都能享受AI视频生成的便利。"
 
 **[画面：展示不同国家用户使用Orange.ai的场景]**
 
@@ -50,7 +49,7 @@
 **[画面：回到Orange.ai主界面，突出"免费开始"按钮]**
 
 **台词：**
-"我们致力于让AI视频创作更简单。立即注册，免费体验60积分，开启您的AI视频创作之旅！"
+"我们致力于让视频创作更简单。立即注册，免费体验，开启您的AI视频创作之旅！"
 
 **[画面：Logo放大，网址显示：orangeai.me]**
 
@@ -62,7 +61,7 @@
 **[Visual: Black background, Orange.ai logo animation appears]**
 
 **Script:**
-"Struggling with video creation? Imagine making professional videos with just one simple description."
+"Struggling with video creation? Imagine making professional videos with just one prompt."
 
 **[Visual: Quick showcase of stunning AI-generated video clips]**
 
@@ -70,35 +69,34 @@
 **[Visual: Orange.ai interface showcase, highlighting black-orange design]**
 
 **Script:**
-"Welcome to Orange.ai — a world‑leading AI video generation platform. Powered by leading AI video models, we make creation incredibly simple.
+"Welcome to Orange.ai — a world‑leading AI video generation platform. Powered by advanced video AI, we make creation simple.
 
-Enter a text description or upload an image, and Orange.ai generates stunning videos in a few minutes. Ultra‑HD output and flexible camera moves turn your ideas into reality."
+Enter a text description or upload an image, and Orange.ai generates stunning videos. Ultra‑HD output and flexible camera moves turn ideas into reality."
 
 **[Visual: Demonstration of text-to-video and image-to-video workflows]**
 
 ### Feature Highlights (45-75 seconds)
+**[Visual: Comparison of different AI model outputs]**
+
+**Script:**
+"Multiple AI models: the latest model supports 1080P and complex motion; the Director model focuses on camera control; the Live model delivers clean, cartoon‑style looks."
+
 **[Visual: Camera movement selection interface, showing push-pull, pan, zoom effects]**
 
 **Script:**
-"15 pro camera moves — push/pull, pan, zoom, orbit — each adds cinematic impact. Combine up to 3 movements per clip to extend your creativity."
-
-**[Visual: Comparison of different AI model outputs]**
-
-"Multiple AI models: the latest model supports 1080P and complex motion control; the Director model focuses on camera control; the Live model delivers clean, cartoon‑style looks."
+"15 pro camera moves — push/pull, pan, zoom, orbit — each adds cinematic impact and extends your creativity."
 
 ### Pricing Plans (75-105 seconds)
-**[Visual: Four pricing plan cards, highlighting Pro plan's "Most Popular" badge]**
+**[Visual: Three pricing plan cards, highlighting Pro plan's "Most Popular" badge]**
 
 **Script:**
-"Four flexible plans: Free to experience AI video, Standard for daily use, Pro for creators, and Ultimate for business applications.
-
-Paid users get priority processing, concurrent tasks, and watermark‑free downloads."
+"Three membership plans: Standard for daily needs, Pro for creators, and Ultimate for business applications."
 
 ### Global Features (105-120 seconds)
 **[Visual: Language switching demonstration, Chinese-English interface comparison]**
 
 **Script:**
-"We serves global users with full English/Chinese UI and PayPal support make AI video creation convenient worldwide."
+"Built for global users: full Chinese/English UI and PayPal support make AI video creation convenient worldwide."
 
 **[Visual: Scenes of users from different countries using Orange.ai]**
 
@@ -106,7 +104,7 @@ Paid users get priority processing, concurrent tasks, and watermark‑free downl
 **[Visual: Return to Orange.ai main interface, highlighting "Start Free" button]**
 
 **Script:**
-"We’re committed to making AI video creation simple. Sign up now, get 60 free credits, and start your AI video journey today!"
+"We’re committed to making video creation simpler. Sign up now for a free trial and start your AI video journey!"
 
 **[Visual: Logo zoom, website display: orangeai.me]**
 
