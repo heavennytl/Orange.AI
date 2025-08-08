@@ -28,7 +28,7 @@
 
 **[画面：展示不同模型的生成效果对比]**
 
-"多种AI模型任您选择：最新一代模型hailuo-02支持超清1080P，导演版模型专注运镜控制，live模型完美呈现卡通风格。"
+"多种AI模型任您选择：最新模型支持超清1080P和复杂动作控制，导演版模型专注运镜控制，live模型完美呈现卡通风格。"
 
 ### 套餐介绍 (75-105秒)
 **[画面：四个套餐卡片展示，突出Pro套餐的"Most Popular"标签]**
@@ -62,7 +62,7 @@
 **[Visual: Black background, Orange.ai logo animation appears]**
 
 **Script:**
-"Tired of struggling with video creation? Imagine turning a simple text description into professional-quality video content in minutes."
+"Struggling with video creation? Imagine making professional videos with just one simple description."
 
 **[Visual: Quick showcase of stunning AI-generated video clips]**
 
@@ -70,9 +70,9 @@
 **[Visual: Orange.ai interface showcase, highlighting black-orange design]**
 
 **Script:**
-"Welcome to Orange.ai - the world's leading AI video generation platform. Powered by cutting-edge AI technology, we make video creation incredibly simple.
+"Welcome to Orange.ai — a world‑leading AI video generation platform. Powered by leading AI video models, we make creation incredibly simple.
 
-Whether it's a text description or a single image, Orange.ai transforms your ideas into stunning video content. With support for ultra-HD quality and flexible camera movements, your creativity becomes reality instantly."
+Enter a text description or upload an image, and Orange.ai generates stunning videos in a few minutes. Ultra‑HD output and flexible camera moves turn your ideas into reality."
 
 **[Visual: Demonstration of text-to-video and image-to-video workflows]**
 
@@ -80,25 +80,25 @@ Whether it's a text description or a single image, Orange.ai transforms your ide
 **[Visual: Camera movement selection interface, showing push-pull, pan, zoom effects]**
 
 **Script:**
-"15 professional camera movements at your fingertips - from push-pull shots to lateral pans, from zoom close-ups to orbital movements. Each adds cinematic quality to your videos. Combine up to 3 movements for unlimited creative possibilities."
+"15 pro camera moves — push/pull, pan, zoom, orbit — each adds cinematic impact. Combine up to 3 movements per clip to extend your creativity."
 
 **[Visual: Comparison of different AI model outputs]**
 
-"Choose from multiple AI models: our latest generation model hailuo-02 for ultra-HD 1080P, director model for camera control, and live model for perfect cartoon styles."
+"Multiple AI models: the latest model supports 1080P and complex motion control; the Director model focuses on camera control; the Live model delivers clean, cartoon‑style looks."
 
 ### Pricing Plans (75-105 seconds)
 **[Visual: Four pricing plan cards, highlighting Pro plan's "Most Popular" badge]**
 
 **Script:**
-"We offer four flexible subscription plans: Free tier to experience AI video magic, Standard with 1000 credits monthly for regular use, Pro with 4500 credits for content creators, and Ultimate with 15000 credits for business applications.
+"Four flexible plans: Free to experience AI video, Standard for daily use, Pro for creators, and Ultimate for business applications.
 
-All paid users enjoy priority processing, multiple concurrent tasks, and watermark-free downloads."
+Paid users get priority processing, concurrent tasks, and watermark‑free downloads."
 
 ### Global Features (105-120 seconds)
 **[Visual: Language switching demonstration, Chinese-English interface comparison]**
 
 **Script:**
-"Orange.ai serves global users with complete bilingual support in Chinese and English, PayPal international payments, making AI video generation accessible to creators worldwide."
+"We serves global users with full English/Chinese UI and PayPal support make AI video creation convenient worldwide."
 
 **[Visual: Scenes of users from different countries using Orange.ai]**
 
@@ -106,7 +106,7 @@ All paid users enjoy priority processing, multiple concurrent tasks, and waterma
 **[Visual: Return to Orange.ai main interface, highlighting "Start Free" button]**
 
 **Script:**
-"We're committed to making AI video creation simple. Sign up now, get 60 free credits, and start your AI video creation journey today!"
+"We’re committed to making AI video creation simple. Sign up now, get 60 free credits, and start your AI video journey today!"
 
 **[Visual: Logo zoom, website display: orangeai.me]**
 
