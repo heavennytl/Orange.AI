@@ -16,7 +16,7 @@ class AnalyticsService:
 
     @staticmethod
     async def get_daily_stats(date: Optional[str] = None) -> Dict[str, Any]:
-        """获取指定日期的统计数据"""
+        """获取指定日期的统计数据（页面访问统计）"""
         if not date:
             date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -29,17 +29,17 @@ class AnalyticsService:
                     "page_ranking": []
                 }
 
-            # 获取PV数据
-            pv_key = f"analytics:pv:{date}"
+            # 获取页面PV数据（使用新的键名）
+            pv_key = f"page:pv:{date}"
             pv_count = redis_client.get(pv_key)
             pv_count = int(pv_count) if pv_count else 0
 
-            # 获取UV数据（独立IP数量）
-            uv_key = f"analytics:ips:{date}"
+            # 获取页面UV数据（独立用户/IP数量）
+            uv_key = f"page:uv:{date}"
             uv_count = redis_client.scard(uv_key)
 
             # 获取页面访问排行
-            page_key = f"analytics:pages:{date}"
+            page_key = f"page:paths:{date}"
             page_stats = redis_client.hgetall(page_key)
 
             # 转换页面统计数据
@@ -81,7 +81,7 @@ class AnalyticsService:
 
     @staticmethod
     async def get_hourly_stats(date: Optional[str] = None) -> Dict[str, Any]:
-        """获取指定日期的小时访问分布"""
+        """获取指定日期的小时页面访问分布"""
         if not date:
             date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
@@ -96,7 +96,7 @@ class AnalyticsService:
 
             hourly_data = []
             for hour in range(24):
-                hour_key = f"analytics:hourly:{date}:{hour:02d}"
+                hour_key = f"page:hourly:{date}:{hour:02d}"
                 count = redis_client.get(hour_key)
                 count = int(count) if count else 0
                 hourly_data.append({
@@ -153,13 +153,13 @@ class AnalyticsService:
 
     @staticmethod
     async def get_recent_visits(limit: int = 50) -> List[Dict[str, Any]]:
-        """获取最近的访问记录"""
+        """获取最近的页面访问记录"""
         try:
             if not redis_client:
                 return []
 
             today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-            recent_key = f"analytics:recent:{today}"
+            recent_key = f"page:recent:{today}"
 
             # 获取最近的访问记录
             recent_data = redis_client.lrange(recent_key, 0, limit - 1)

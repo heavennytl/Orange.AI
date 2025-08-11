@@ -15,7 +15,7 @@ logger = get_logger(__name__)
 
 
 class AnalyticsMiddleware(BaseHTTPMiddleware):
-    """访问统计中间件"""
+    """API访问统计中间件 - 专注于API调用统计"""
 
     def __init__(self, app, exclude_paths: Optional[List[str]] = None):
         super().__init__(app)
@@ -28,18 +28,24 @@ class AnalyticsMiddleware(BaseHTTPMiddleware):
             "/openapi.json",
             "/favicon.ico",
             "/static/",
-            # API接口路径（只统计页面访问，不统计API调用）
-            "/api/",  # 排除所有API接口
-            # 统计系统相关路径（避免自我统计）
-            "/admin/",  # 排除所有管理后台页面
+            # 排除所有非API路径（页面访问由前端统计）
+            "/",
+            "/home",
+            "/workspace",
+            "/profile",
+            "/admin/",
+            "/auth/",
+            "/pricing",
+            "/privacy",
+            "/terms",
             # 常见的恶意扫描路径
-            "/vendor/",  # PHP vendor目录扫描
-            "/wp-",      # WordPress相关扫描
-            "/.env",     # 环境文件扫描
-            "/config/",  # 配置文件扫描
-            "/.git/",    # Git目录扫描
-            "/admin.php",  # 常见后台扫描
-            "/phpmyadmin/",  # 数据库管理工具扫描
+            "/vendor/",
+            "/wp-",
+            "/.env",
+            "/config/",
+            "/.git/",
+            "/admin.php",
+            "/phpmyadmin/",
         ]
 
     async def dispatch(
@@ -135,61 +141,63 @@ class AnalyticsMiddleware(BaseHTTPMiddleware):
         status_code: int,
         process_time: float
     ):
-        """记录访问统计数据到Redis"""
+        """记录API访问统计数据到Redis"""
         if not redis_client:
-            logger.warning("Redis未连接，跳过访问统计记录")
+            logger.warning("Redis未连接，跳过API访问统计记录")
             return
 
         now = datetime.now(timezone.utc)
         today = now.strftime("%Y-%m-%d")
         hour = now.strftime("%Y-%m-%d:%H")
 
-        # 构建Redis键名
-        pv_key = f"analytics:pv:{today}"
-        page_key = f"analytics:pages:{today}"
-        hour_key = f"analytics:hourly:{hour}"
-        ip_set_key = f"analytics:ips:{today}"
+        # 构建Redis键名（使用api:前缀）
+        calls_key = f"api:calls:{today}"
+        errors_key = f"api:errors:{today}"
+        paths_key = f"api:paths:{today}"
+        hourly_key = f"api:hourly:{hour}"
 
         # 使用Redis管道提高性能
         pipe = redis_client.pipeline()
 
-        # 记录PV（页面访问量）
-        pipe.incr(pv_key)
-        pipe.expire(pv_key, 90 * 24 * 3600)  # 90天过期
+        # 记录API调用总数
+        pipe.incr(calls_key)
+        pipe.expire(calls_key, 90 * 24 * 3600)  # 90天过期
 
-        # 记录UV（独立访客）- 使用IP地址去重
-        pipe.sadd(ip_set_key, ip_address)
-        pipe.expire(ip_set_key, 90 * 24 * 3600)
+        # 记录API错误数（4xx, 5xx）
+        if status_code >= 400:
+            pipe.incr(errors_key)
+            pipe.expire(errors_key, 90 * 24 * 3600)
 
-        # 记录页面访问次数
-        pipe.hincrby(page_key, path, 1)
-        pipe.expire(page_key, 90 * 24 * 3600)
+        # 记录各API路径调用量
+        pipe.hincrby(paths_key, path, 1)
+        pipe.expire(paths_key, 90 * 24 * 3600)
 
-        # 记录小时访问量
-        pipe.incr(hour_key)
-        pipe.expire(hour_key, 90 * 24 * 3600)
+        # 记录小时API调用量
+        pipe.incr(hourly_key)
+        pipe.expire(hourly_key, 90 * 24 * 3600)
 
-        # 记录详细访问信息（用于分析）
-        access_data = {
+        # 记录API性能数据（只保留最近的记录）
+        performance_data = {
             "timestamp": now.isoformat(),
             "path": path,
             "method": method,
-            "ip": ip_address,
-            "user_agent": user_agent,
             "status_code": status_code,
-            "process_time": round(process_time * 1000, 2)  # 转换为毫秒
+            "response_time": round(process_time * 1000, 2),  # 转换为毫秒
+            "ip": ip_address
         }
 
-        # 存储最近的访问记录（保留最近1000条）
-        recent_key = f"analytics:recent:{today}"
-        pipe.lpush(recent_key, json.dumps(access_data))
-        pipe.ltrim(recent_key, 0, 999)  # 只保留最近1000条
+        # 存储最近的API调用记录（保留最近500条，7天过期）
+        recent_key = f"api:recent:{today}"
+        pipe.lpush(recent_key, json.dumps(performance_data))
+        pipe.ltrim(recent_key, 0, 499)  # 只保留最近500条
         pipe.expire(recent_key, 7 * 24 * 3600)  # 7天过期
 
         # 执行所有Redis操作
         pipe.execute()
 
-        logger.debug(f"记录访问统计: {path} - IP: {ip_address}")
+        logger.debug(
+            f"记录API统计: {method} {path} - {status_code} - {process_time:.3f}s"
+        )
 
 
 def setup_analytics_middleware(app):

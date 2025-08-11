@@ -1,10 +1,33 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ConfigProvider } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useDispatch, useSelector } from 'react-redux';
 import { RootState } from './store';
 import { setLoading, setAuthenticatedUser } from './store/authSlice';
+import { pageAnalytics, setAnalyticsUserId } from './services/pageAnalyticsService';
+
+// 路由监听组件，用于页面访问统计
+const RouteTracker: React.FC = () => {
+  const location = useLocation();
+  const user = useSelector((state: RootState) => state.auth.user);
+
+  useEffect(() => {
+    // 设置用户ID用于统计
+    if (user?.id) {
+      setAnalyticsUserId(user.id.toString());
+    } else {
+      setAnalyticsUserId(null);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    // 页面路由变化时记录访问统计
+    pageAnalytics.trackPageView(location.pathname);
+  }, [location.pathname]);
+
+  return null;
+};
 
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
@@ -125,6 +148,7 @@ function App() {
     <ConfigProvider theme={orangeTheme}>
       <Router>
         <div className="App">
+          <RouteTracker />
           <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/home" element={<LandingPage />} />

@@ -4,7 +4,7 @@
 """
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any
-from fastapi import APIRouter, HTTPException, Depends, Cookie
+from fastapi import APIRouter, HTTPException, Depends, Cookie, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
@@ -34,6 +34,15 @@ class StatsResponse(BaseModel):
     success: bool
     data: Dict[str, Any]
     message: str = "获取成功"
+
+
+class PageViewRequest(BaseModel):
+    path: str
+    referrer: Optional[str] = None
+    user_agent: Optional[str] = None
+    timestamp: Optional[str] = None
+    user_id: Optional[str] = None
+    session_id: Optional[str] = None
 
 
 # 依赖函数：验证管理员权限
@@ -324,3 +333,184 @@ async def get_recent_page_visits(
     except Exception as e:
         logger.error(f"获取最近页面访问记录失败: {e}")
         raise HTTPException(status_code=500, detail="获取数据失败")
+
+
+# 前端页面访问统计API端点
+@router.post("/analytics/page-view")
+async def record_page_view(
+    page_view: PageViewRequest,
+    request: Request
+):
+    """记录前端页面访问统计"""
+    try:
+        # 后端路径排除检查（双重保护）
+        if should_exclude_page_path(page_view.path):
+            return {"success": True, "message": "路径已排除，跳过统计"}
+
+        # 获取客户端IP地址
+        ip_address = request.headers.get("x-forwarded-for")
+        if ip_address:
+            ip_address = ip_address.split(",")[0].strip()
+        else:
+            ip_address = (
+                request.headers.get("x-real-ip") or
+                getattr(request.client, 'host', 'unknown')
+            )
+
+        # 获取用户代理
+        user_agent = (
+            page_view.user_agent or
+            request.headers.get("user-agent", "")
+        )
+
+        # 记录页面访问统计
+        await record_page_analytics(
+            path=page_view.path,
+            ip_address=ip_address,
+            user_agent=user_agent,
+            user_id=page_view.user_id,
+            session_id=page_view.session_id,
+            referrer=page_view.referrer
+        )
+
+        return {"success": True, "message": "页面访问统计记录成功"}
+    except Exception as e:
+        logger.error(f"记录页面访问统计失败: {e}")
+        # 不抛出异常，避免影响前端用户体验
+        return {"success": False, "message": "统计记录失败"}
+
+
+async def record_page_analytics(
+    path: str,
+    ip_address: str,
+    user_agent: str,
+    user_id: Optional[str] = None,
+    session_id: Optional[str] = None,
+    referrer: Optional[str] = None
+):
+    """记录页面访问统计数据到Redis"""
+    from app.utils.cache import redis_client
+    import json
+
+    if not redis_client:
+        logger.warning("Redis未连接，跳过页面访问统计记录")
+        return
+
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
+    hour = now.strftime("%Y-%m-%d:%H")
+
+    # 构建Redis键名（使用page:前缀）
+    pv_key = f"page:pv:{today}"
+    uv_key = f"page:uv:{today}"
+    paths_key = f"page:paths:{today}"
+    hourly_key = f"page:hourly:{hour}"
+
+    # 使用Redis管道提高性能
+    pipe = redis_client.pipeline()
+
+    # 记录页面PV（页面访问量）
+    pipe.incr(pv_key)
+    pipe.expire(pv_key, 90 * 24 * 3600)  # 90天过期
+
+    # 记录页面UV（独立访客）- 优先使用用户ID，否则使用IP
+    uv_identifier = user_id or ip_address
+    pipe.sadd(uv_key, uv_identifier)
+    pipe.expire(uv_key, 90 * 24 * 3600)
+
+    # 记录各页面路径访问量
+    pipe.hincrby(paths_key, path, 1)
+    pipe.expire(paths_key, 90 * 24 * 3600)
+
+    # 记录小时页面访问量
+    pipe.incr(hourly_key)
+    pipe.expire(hourly_key, 90 * 24 * 3600)
+
+    # 提取浏览器信息
+    browser_info = extract_browser_info(user_agent)
+
+    # 记录页面访问详情（保留最近200条，24小时过期）
+    page_visit_data = {
+        "timestamp": now.isoformat(),
+        "path": path,
+        "user_id": user_id,
+        "session_id": session_id,
+        "referrer": referrer,
+        "browser": browser_info["browser"],
+        "os": browser_info["os"],
+        "ip": ip_address
+    }
+
+    recent_key = f"page:recent:{today}"
+    pipe.lpush(recent_key, json.dumps(page_visit_data))
+    pipe.ltrim(recent_key, 0, 199)  # 只保留最近200条
+    pipe.expire(recent_key, 24 * 3600)  # 24小时过期
+
+    # 执行所有Redis操作
+    pipe.execute()
+
+    logger.debug(f"记录页面访问统计: {path} - {uv_identifier}")
+
+
+def extract_browser_info(user_agent: str) -> dict:
+    """从User-Agent中提取浏览器和操作系统信息"""
+    if not user_agent:
+        return {"browser": "unknown", "os": "unknown"}
+
+    try:
+        # 提取浏览器类型
+        if "Chrome" in user_agent and "Edg" not in user_agent:
+            browser = "Chrome"
+        elif "Firefox" in user_agent:
+            browser = "Firefox"
+        elif "Safari" in user_agent and "Chrome" not in user_agent:
+            browser = "Safari"
+        elif "Edg" in user_agent:
+            browser = "Edge"
+        else:
+            browser = "Other"
+
+        # 提取操作系统
+        if "Windows" in user_agent:
+            os_type = "Windows"
+        elif "Macintosh" in user_agent or "Mac OS" in user_agent:
+            os_type = "macOS"
+        elif "Linux" in user_agent and "Android" not in user_agent:
+            os_type = "Linux"
+        elif "Android" in user_agent:
+            os_type = "Android"
+        elif "iPhone" in user_agent or "iPad" in user_agent:
+            os_type = "iOS"
+        else:
+            os_type = "Other"
+
+        return {"browser": browser, "os": os_type}
+    except Exception:
+        return {"browser": "unknown", "os": "unknown"}
+
+
+def should_exclude_page_path(path: str) -> bool:
+    """检查页面路径是否应该被排除（后端双重保护）"""
+    exclude_paths = [
+        "/admin/",           # 管理后台
+        "/api/",            # API接口
+        "/docs",            # API文档
+        "/redoc",           # API文档
+        "/health",          # 健康检查
+        "/favicon.ico",     # 图标文件
+        "/robots.txt",      # 爬虫文件
+        "/sitemap.xml",     # 站点地图
+        "/static/",         # 静态文件
+    ]
+
+    for exclude_path in exclude_paths:
+        if exclude_path.endswith("/"):
+            # 目录路径：检查是否以该路径开头
+            if path.startswith(exclude_path):
+                return True
+        else:
+            # 文件路径：精确匹配
+            if path == exclude_path:
+                return True
+
+    return False
