@@ -7,6 +7,11 @@ import { RootState } from './store';
 import { setLoading, setAuthenticatedUser } from './store/authSlice';
 import { pageAnalytics, setAnalyticsUserId } from './services/pageAnalyticsService';
 
+// 🔧 开发环境下引入认证测试工具
+if (process.env.NODE_ENV === 'development') {
+  import('./utils/authTestUtils');
+}
+
 // 路由监听组件，用于页面访问统计
 const RouteTracker: React.FC = () => {
   const location = useLocation();
@@ -89,7 +94,7 @@ function App() {
   const dispatch = useDispatch();
   const authState = useSelector((state: RootState) => state.auth);
 
-  // 🔥 应用启动时检查认证状态 - 只在应用首次加载时执行一次
+  // 🔥 应用启动时检查认证状态 - 支持自动token刷新
   useEffect(() => {
     const initializeAuth = async () => {
       // 🔥 避免重复检查 - 只有在已经认证的情况下才跳过
@@ -98,23 +103,60 @@ function App() {
         return;
       }
 
-      // 🔥 初始状态已经是loading=true，这里不需要重复设置
-      
       try {
         console.log('🔍 检查认证状态...');
-        
-        // 🔥 直接调用API，不通过authService.getCurrentUser()避免触发axios拦截器
-        const response = await fetch('/api/v1/auth/me', {
+
+        // 🔥 首次尝试检查认证状态
+        let response = await fetch('/api/v1/auth/me', {
           credentials: 'include', // 确保发送cookie
           headers: {
             'Content-Type': 'application/json',
           },
         });
-        
+
+        // 🔥 如果Access Token过期(401)，尝试刷新token
+        if (response.status === 401) {
+          console.log('🔄 Access Token可能已过期，尝试刷新...');
+
+          try {
+            // 尝试刷新token
+            const refreshResponse = await fetch('/api/v1/auth/refresh', {
+              method: 'POST',
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json',
+              },
+            });
+
+            if (refreshResponse.ok) {
+              console.log('✅ Token刷新成功，重新检查认证状态');
+
+              // 刷新成功，重新检查认证状态
+              response = await fetch('/api/v1/auth/me', {
+                credentials: 'include',
+                headers: {
+                  'Content-Type': 'application/json',
+                },
+              });
+            } else {
+              console.log('❌ Token刷新失败，状态码:', refreshResponse.status);
+              // 刷新失败，保持未认证状态
+              dispatch(setLoading(false));
+              return;
+            }
+          } catch (refreshError) {
+            console.log('❌ Token刷新请求失败:', refreshError);
+            // 刷新请求失败，保持未认证状态
+            dispatch(setLoading(false));
+            return;
+          }
+        }
+
+        // 🔥 处理最终的认证检查结果
         if (response.ok) {
           const userInfo = await response.json();
           console.log('✅ 认证有效，用户信息:', userInfo);
-          
+
           // 设置认证状态
           dispatch(setAuthenticatedUser({
             id: userInfo.id,
@@ -123,19 +165,26 @@ function App() {
             language: userInfo.language || 'en',
             created_at: userInfo.created_at
           }));
-          
+
           // 根据用户语言设置界面语言
           if (userInfo.language && userInfo.language !== i18n.language) {
             i18n.changeLanguage(userInfo.language);
           }
+
+          // 🔥 启动定时刷新机制
+          try {
+            const { authService } = await import('./services/authService');
+            authService.startTokenRefreshTimer();
+          } catch (error) {
+            console.error('❌ 启动定时刷新失败:', error);
+          }
         } else {
-          console.log('🔍 未认证，状态码:', response.status);
-          // 🔥 初始检查失败时，不调用dispatch(logout())，避免触发跳转
-          // 只是保持默认的未认证状态
+          console.log('🔍 最终认证检查失败，状态码:', response.status);
+          // 最终检查失败，保持未认证状态
         }
       } catch (error) {
-        console.log('🔍 认证检查失败:', error);
-        // 🔥 初始检查出错时，不触发logout，避免无限循环
+        console.log('🔍 认证检查过程出错:', error);
+        // 检查过程出错，保持未认证状态
       } finally {
         dispatch(setLoading(false));
       }

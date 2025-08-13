@@ -27,8 +27,25 @@ api.interceptors.request.use(
   }
 );
 
-// 🔥 防止无限刷新的标志
+// 🔥 防止无限刷新的标志和等待队列
 let isRefreshing = false;
+let failedQueue: Array<{
+  resolve: (value?: any) => void;
+  reject: (reason?: any) => void;
+}> = [];
+
+// 处理等待队列中的请求
+const processQueue = (error: any, token: string | null = null) => {
+  failedQueue.forEach(({ resolve, reject }) => {
+    if (error) {
+      reject(error);
+    } else {
+      resolve(token);
+    }
+  });
+
+  failedQueue = [];
+};
 
 // 响应拦截器
 api.interceptors.response.use(
@@ -38,61 +55,76 @@ api.interceptors.response.use(
   },
   async (error) => {
     console.error('❌ 响应错误:', error);
-    
-    if (error.response?.status === 401) {
+
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
       // 🔥 如果是认证检查请求(/auth/me)失败，不触发刷新token，直接返回错误
-      if (error.config?.url?.includes('/auth/me')) {
+      if (originalRequest?.url?.includes('/auth/me')) {
         console.log('🔍 认证检查失败，不触发token刷新');
         return Promise.reject(error);
       }
 
-      // 🔥 如果是刷新token的请求失败，或者已经在刷新中，直接登出
-      if (error.config?.url?.includes('/auth/refresh') || isRefreshing) {
-        console.log('🚫 刷新token请求失败或已在刷新中，直接登出');
+      // 🔥 如果是刷新token的请求失败，直接登出
+      if (originalRequest?.url?.includes('/auth/refresh')) {
+        console.log('🚫 刷新token请求失败，直接登出');
         isRefreshing = false;
+        processQueue(error, null);
         await logout();
         return Promise.reject(error);
       }
 
       // 🔥 工作台页面的特定API调用失败时，不立即登出，而是记录错误并返回
       const workspaceApis = ['/videos/tasks', '/videos/queue', '/videos/models', '/subscriptions/stats'];
-      const isWorkspaceApi = workspaceApis.some(api => error.config?.url?.includes(api));
+      const isWorkspaceApi = workspaceApis.some(api => originalRequest?.url?.includes(api));
 
       if (isWorkspaceApi) {
-        console.warn(`⚠️ 工作台API调用失败: ${error.config?.url}，不触发自动登出`);
+        console.warn(`⚠️ 工作台API调用失败: ${originalRequest?.url}，不触发自动登出`);
         return Promise.reject(error);
       }
 
-      // 🔥 其他API的401错误 - 尝试刷新token
-      if (!isRefreshing) {
-        isRefreshing = true;
-        try {
-          console.log('🔄 尝试刷新token...');
-          await api.post('/auth/refresh');
+      // 标记请求已重试，避免无限循环
+      originalRequest._retry = true;
 
-          // 刷新成功，重置标志并重试原请求
-          console.log('✅ Token刷新成功，重试原请求');
-          isRefreshing = false;
-          return api.request(error.config);
-        } catch (refreshError) {
-          console.error('❌ Token刷新失败:', refreshError);
+      // 🔥 如果正在刷新中，将请求加入等待队列
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        }).then(() => {
+          return api.request(originalRequest);
+        }).catch(err => {
+          return Promise.reject(err);
+        });
+      }
 
-          // 🔥 刷新失败，清除认证状态并跳转登录
-          isRefreshing = false;
-          await logout();
-          return Promise.reject(refreshError);
-        }
-      } else {
-        // 如果已经在刷新中，等待刷新完成
-        console.log('⏳ 等待token刷新完成...');
-        return Promise.reject(error);
+      // 🔥 开始刷新token
+      isRefreshing = true;
+
+      try {
+        console.log('🔄 尝试刷新token...');
+        await api.post('/auth/refresh');
+
+        // 刷新成功，处理等待队列并重试原请求
+        console.log('✅ Token刷新成功，重试原请求');
+        processQueue(null, 'refreshed');
+        isRefreshing = false;
+
+        return api.request(originalRequest);
+      } catch (refreshError) {
+        console.error('❌ Token刷新失败:', refreshError);
+
+        // 🔥 刷新失败，清除认证状态并跳转登录
+        processQueue(refreshError, null);
+        isRefreshing = false;
+        await logout();
+        return Promise.reject(refreshError);
       }
     }
 
     // 其他错误处理
     const errorMessage = error.response?.data?.detail || error.message || '请求失败';
     console.error('API错误:', errorMessage);
-    
+
     return Promise.reject(error);
   }
 );

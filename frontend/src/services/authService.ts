@@ -31,6 +31,9 @@ export interface RegisterResponse {
 }
 
 class AuthService {
+  // 🔥 私有属性：定时器引用
+  private refreshTimer: NodeJS.Timeout | null = null;
+
   /**
    * 用户登录 - 🔥 现在依赖httpOnly cookie，不再返回token
    */
@@ -39,6 +42,10 @@ class AuthService {
       email,
       password
     });
+
+    // 🔥 登录成功后启动定时刷新机制
+    this.startTokenRefreshTimer();
+
     return response.data;
   }
 
@@ -65,6 +72,10 @@ class AuthService {
    */
   async getCurrentUser(): Promise<UserResponse> {
     const response = await api.get('/auth/me');
+
+    // 🔥 成功获取用户信息时，确保定时刷新已启动
+    this.ensureRefreshTimerStarted();
+
     return response.data;
   }
 
@@ -108,6 +119,10 @@ class AuthService {
    */
   async refreshToken(): Promise<{ message: string }> {
     const response = await api.post('/auth/refresh');
+
+    // 🔥 刷新成功后，确保定时刷新已启动
+    this.ensureRefreshTimerStarted();
+
     return response.data;
   }
 
@@ -115,6 +130,9 @@ class AuthService {
    * 用户退出登录 - 🔥 调用后端API清除cookie，并清除Redux状态
    */
   async logout(): Promise<void> {
+    // 🔥 停止定时刷新机制
+    this.stopTokenRefreshTimer();
+
     try {
       await api.post('/auth/logout');
       console.log('✅ 后端登出成功');
@@ -151,6 +169,51 @@ class AuthService {
       return response.data;
     } catch (error) {
       return null;
+    }
+  }
+
+  /**
+   * 🔥 新增：启动定时刷新机制
+   */
+  startTokenRefreshTimer(): void {
+    // 清除现有定时器
+    this.stopTokenRefreshTimer();
+
+    // 设置定时器，每7小时刷新一次token（Access Token 8小时过期，提前1小时刷新）
+    const refreshInterval = 7 * 60 * 60 * 1000; // 7小时
+
+    this.refreshTimer = setInterval(async () => {
+      try {
+        console.log('🔄 定时刷新token...');
+        await this.refreshToken();
+        console.log('✅ 定时刷新token成功');
+      } catch (error) {
+        console.error('❌ 定时刷新token失败:', error);
+        // 定时刷新失败时不强制登出，让用户下次操作时再处理
+      }
+    }, refreshInterval);
+
+    console.log('⏰ Token定时刷新已启动，间隔:', refreshInterval / 1000 / 60 / 60, '小时');
+  }
+
+  /**
+   * 🔥 新增：停止定时刷新机制
+   */
+  stopTokenRefreshTimer(): void {
+    if (this.refreshTimer) {
+      clearInterval(this.refreshTimer);
+      this.refreshTimer = null;
+      console.log('⏰ Token定时刷新已停止');
+    }
+  }
+
+  /**
+   * 🔥 新增：确保定时刷新已启动（如果尚未启动）
+   */
+  ensureRefreshTimerStarted(): void {
+    if (!this.refreshTimer) {
+      console.log('🔄 检测到用户已认证，启动定时刷新机制');
+      this.startTokenRefreshTimer();
     }
   }
 
