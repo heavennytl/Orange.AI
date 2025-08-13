@@ -19,6 +19,7 @@ import PageLayout from '../../components/layout/PageLayout';
 import { subscriptionService } from '../../services/subscriptionService';
 import { SubscriptionTier } from '../../types/subscription';
 import { usePageSEO } from '../../hooks/useSEO';
+import { useResponsive } from '../../hooks/useResponsive';
 import StructuredData from '../../components/seo/StructuredData';
 import './LandingPage.css';
 
@@ -30,6 +31,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const authState = useSelector((state: RootState) => state.auth);
+  const { isMobile } = useResponsive();
 
   // SEO设置
   usePageSEO('home');
@@ -260,12 +262,20 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
               </Paragraph>
               
               <div className="hero-actions">
-                <Button 
-                  type="primary" 
-                  size="large"
+                <Button
+                  type="primary"
+                  size={isMobile ? "middle" : "large"}
                   icon={<RocketOutlined />}
                   onClick={handleGetStarted}
                   className="primary-cta-btn"
+                  style={isMobile ? {
+                    height: 48,
+                    fontSize: 16,
+                    fontWeight: 600,
+                    padding: '0 24px',
+                    width: '100%',
+                    maxWidth: 280
+                  } : {}}
                 >
                   {t('home.startCreating')}
                 </Button>
@@ -299,10 +309,11 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
               </Paragraph>
             </div>
             
-            <Row gutter={[32, 32]} className="features-grid">
+            <Row gutter={isMobile ? [16, 16] : [32, 32]} className="features-grid">
               {features.map((feature, index) => (
                 <Col key={index} xs={24} sm={12} lg={6}>
-                  <Card className="feature-card" bordered={false}>
+                  <Card className="feature-card" variant="outlined"
+                        styles={{ body: { border: 'none' } }}>
                     <div className="feature-content">
                       <div className="feature-icon-wrapper">
                         {feature.icon}
@@ -333,7 +344,7 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
               </Title>
             </div>
             
-            <Row gutter={[24, 24]} justify="center" className="pricing-grid">
+            <Row gutter={isMobile ? [16, 16] : [24, 24]} justify="center" className="pricing-grid">
               {plans.map((plan, index) => (
                 <Col key={index} xs={24} sm={12} lg={6}>
                   <Card 
@@ -387,13 +398,18 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                     
                     <Button
                       type={plan.buttonType}
-                      size="large"
+                      size={isMobile ? "middle" : "large"}
                       block
                       loading={paymentLoading === plan.name}
                       onClick={() => handleSubscribe(plan.name)}
                       className="plan-cta-btn"
                       icon={paymentLoading === plan.name ? <LoadingOutlined /> : (plan.name !== 'Free' ? <CreditCardOutlined /> : undefined)}
                       style={{
+                        ...(isMobile ? {
+                          height: 48,
+                          fontSize: 16,
+                          fontWeight: 600
+                        } : {}),
                         ...(plan.popular ? {
                           background: `linear-gradient(135deg, ${plan.color}, #ff7a00)`,
                           borderColor: plan.color
@@ -422,12 +438,20 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
               </Paragraph>
               
               <div className="cta-actions">
-                <Button 
+                <Button
                   type="primary"
-                  size="large"
+                  size={isMobile ? "middle" : "large"}
                   icon={<RocketOutlined />}
                   onClick={handleGetStarted}
                   className="cta-primary-btn"
+                  style={isMobile ? {
+                    height: 48,
+                    fontSize: 16,
+                    fontWeight: 600,
+                    padding: '0 24px',
+                    width: '100%',
+                    maxWidth: 280
+                  } : {}}
                 >
                   {t('home.startCreating')}
                 </Button>

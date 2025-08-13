@@ -1,8 +1,9 @@
 import React from 'react';
 import { Layout } from 'antd';
-import Header from './Header';
+import { ResponsiveHeader } from './ResponsiveHeader';
 import Footer from './Footer';
 import LanguageSwitcher from './LanguageSwitcher';
+import { useResponsive } from '../../hooks/useResponsive';
 
 const { Content } = Layout;
 
@@ -12,11 +13,12 @@ interface PageLayoutProps {
   showFooter?: boolean;
 }
 
-const PageLayout: React.FC<PageLayoutProps> = ({ 
+const PageLayout: React.FC<PageLayoutProps> = ({
   children,
   showHeader = true,
   showFooter = false
 }) => {
+  const { isMobile } = useResponsive();
   // Auth页面布局：只有LanguageSwitcher（无Header、Footer）
   if (!showHeader && !showFooter) {
     return (
@@ -38,15 +40,15 @@ const PageLayout: React.FC<PageLayoutProps> = ({
   // 正常页面布局：Header（含LanguageSwitcher）+ Content + Footer（可选）
   return (
     <Layout style={{ minHeight: '100vh', backgroundColor: '#000' }}>
-      {showHeader && <Header />}
-      
-      <Content style={{ 
+      {showHeader && <ResponsiveHeader />}
+
+      <Content style={{
         backgroundColor: '#000',
-        minHeight: showHeader ? 'calc(100vh - 64px)' : '100vh'
+        minHeight: showHeader ? (isMobile ? 'calc(100vh - 56px)' : 'calc(100vh - 64px)') : '100vh'
       }}>
         {children}
       </Content>
-      
+
       {showFooter && <Footer />}
     </Layout>
   );

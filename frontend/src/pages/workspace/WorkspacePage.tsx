@@ -15,12 +15,14 @@ import { useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../store';
 import { usePageSEO } from '../../hooks/useSEO';
+import { useResponsive } from '../../hooks/useResponsive';
 
 const { Title, Text, Paragraph } = Typography;
 
 const WorkspacePage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { isMobile } = useResponsive();
 
   // SEO设置
   usePageSEO('workspace');
@@ -377,22 +379,25 @@ const WorkspacePage: React.FC = () => {
       <div className="workspace-page">
         {/* 主要内容区域 */}
         <div className="workspace-content">
-          <Row gutter={24} style={{ height: '100%' }}>
-            {/* 左侧输入区 - 45% */}
-            <Col span={11} className="input-section">
-              <Card 
+          <Row gutter={isMobile ? [0, 16] : 24} style={{ height: '100%' }}>
+            {/* 左侧输入区 - 移动端全宽，桌面端45% */}
+            <Col span={isMobile ? 24 : 11} className="input-section">
+              <Card
                 className="input-area-card"
                 style={{
-                  height: '100%',
+                  height: isMobile ? 'auto' : '100%',
                   background: 'rgba(255, 255, 255, 0.03)',
                   border: '1px solid rgba(255, 140, 0, 0.2)',
-                  borderRadius: '16px'
+                  borderRadius: '16px',
+                  marginBottom: isMobile ? 16 : 0
                 }}
-                bodyStyle={{
-                  padding: '24px',
-                  height: '100%',
-                  display: 'flex',
-                  flexDirection: 'column'
+                styles={{
+                  body: {
+                    padding: isMobile ? '16px' : '24px',
+                    height: isMobile ? 'auto' : '100%',
+                    display: 'flex',
+                    flexDirection: 'column'
+                  }
                 }}
               >
                 <VideoGenerationForm
@@ -404,8 +409,8 @@ const WorkspacePage: React.FC = () => {
               </Card>
             </Col>
 
-            {/* 右侧任务队列 - 55% */}
-            <Col span={13} className="output-section">
+            {/* 右侧任务队列 - 移动端全宽，桌面端55% */}
+            <Col span={isMobile ? 24 : 13} className="output-section">
               <Card 
                 className="queue-card"
                 title={
@@ -436,10 +441,13 @@ const WorkspacePage: React.FC = () => {
                     </div>
                   </div>
                 }
-                bodyStyle={{ 
-                  height: 'calc(100% - 80px)', 
-                  overflowY: 'auto',
-                  padding: '16px'
+                styles={{
+                  body: {
+                    height: isMobile ? 'auto' : 'calc(100% - 80px)',
+                    overflowY: isMobile ? 'visible' : 'auto',
+                    padding: '16px',
+                    minHeight: isMobile ? '300px' : 'auto'
+                  }
                 }}
               >
                 {tasks.length > 0 ? (
@@ -492,9 +500,12 @@ const WorkspacePage: React.FC = () => {
           open={videoPlayerVisible}
           onCancel={() => setVideoPlayerVisible(false)}
           footer={null}
-          width={800}
+          width={isMobile ? '95vw' : 800}
           centered
           className="video-player-modal"
+          styles={isMobile ? {
+            body: { padding: '8px' }
+          } : undefined}
         >
           {currentVideo && currentVideo.video_url && (
             <VideoPlayer

@@ -23,6 +23,7 @@ import CameraMovementSelector from '../video/CameraMovementSelector';
 import { CameraMovement, formatCameraMovementsForPrompt } from '../../constants/cameraMovements';
 import CreditCalculator, { CreditCalculationResult } from '../../utils/creditCalculator';
 import { VideoService } from '../../services/videoService';
+import { useResponsive } from '../../hooks/useResponsive';
 
 const { TabPane } = Tabs;
 const { TextArea } = Input;
@@ -55,6 +56,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
   className
 }) => {
   const { t, i18n } = useTranslation();
+  const { isMobile } = useResponsive();
   const [form] = Form.useForm();
   const [activeTab, setActiveTab] = useState<'text_to_video' | 'image_to_video'>('text_to_video');
   const [selectedModel, setSelectedModel] = useState<string>('');
@@ -578,8 +580,8 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
           <div style={{ marginTop: 'auto' }}>
             {/* 2x2 网格布局 */}
             {/* 第一行：模型选择 + 分辨率 */}
-            <Row gutter={16} style={{ marginBottom: '16px' }}>
-              <Col span={12}>
+            <Row gutter={isMobile ? [0, 12] : 16} style={{ marginBottom: '16px' }}>
+              <Col span={isMobile ? 24 : 12}>
                 <Form.Item
                   name="model"
                   rules={[{ required: true, message: t('Please select model') }]}
@@ -611,7 +613,7 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 </Form.Item>
               </Col>
 
-              <Col span={12}>
+              <Col span={isMobile ? 24 : 12}>
                 <Form.Item
                   name="resolution"
                   style={{ marginBottom: 0 }}
@@ -634,8 +636,8 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             </Row>
 
             {/* 第二行：时长选择 + 运镜控制 */}
-            <Row gutter={16} style={{ marginBottom: '16px', alignItems: 'center' }}>
-              <Col span={12}>
+            <Row gutter={isMobile ? [0, 12] : 16} style={{ marginBottom: '16px', alignItems: 'center' }}>
+              <Col span={isMobile ? 24 : 12}>
                 <Form.Item
                   name="duration"
                   style={{ marginBottom: 0 }}
@@ -656,19 +658,19 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 </Form.Item>
               </Col>
 
-              <Col span={12}>
+              <Col span={isMobile ? 24 : 12}>
                 <Button
                   icon={<SettingOutlined />}
                   size="large"
                   onClick={handleOpenCameraPanel}
                   style={{
                     width: '100%',
-                    height: '40px',
+                    height: isMobile ? '48px' : '40px',
                     color: selectedMovements.length > 0 ? '#FF8C00' : '#cccccc',
                     border: '1px solid ' + (selectedMovements.length > 0 ? '#FF8C00' : 'rgba(255, 255, 255, 0.1)'),
                     background: selectedMovements.length > 0 ? 'rgba(255, 140, 0, 0.1)' : 'rgba(255, 255, 255, 0.05)',
                     borderRadius: '8px',
-                    fontSize: '12px'
+                    fontSize: isMobile ? '14px' : '12px'
                   }}
                 >
                   {t('workspace.cameraControl')}
@@ -688,15 +690,16 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                    loading={loading}
                    onClick={handleSubmit}
                    disabled={userCredits < calculatedCredits}
-                   style={{ 
-                     height: '56px',
-                     padding: '0 48px',
+                   style={{
+                     height: isMobile ? '48px' : '56px',
+                     padding: isMobile ? '0 24px' : '0 48px',
                      fontSize: '16px',
                      backgroundColor: userCredits >= calculatedCredits ? '#FF8C00' : '#666',
                      borderColor: userCredits >= calculatedCredits ? '#FF8C00' : '#666',
-                     borderRadius: '28px',
+                     borderRadius: isMobile ? '8px' : '28px',
                      fontWeight: 'bold',
-                     minWidth: '240px'
+                     minWidth: isMobile ? '100%' : '240px',
+                     width: isMobile ? '100%' : 'auto'
                    }}
                  >
                    {loading ? t('workspace.generating') : t('workspace.generateWithCredits', { credits: calculatedCredits })}
@@ -725,12 +728,12 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
         >
           <div
             style={{
-              width: '80%',
-              maxWidth: '800px',
-              height: '75%',
+              width: isMobile ? '95%' : '80%',
+              maxWidth: isMobile ? '100vw' : '800px',
+              height: isMobile ? '90%' : '75%',
               background: '#1B1D22',
               borderRadius: '16px',
-              padding: '24px',
+              padding: isMobile ? '16px' : '24px',
               position: 'relative',
               display: 'flex',
               flexDirection: 'column'
@@ -773,11 +776,11 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
             {/* 底部操作按钮 */}
             <div style={{
               position: 'absolute',
-              bottom: '24px',
-              left: '24px',
-              right: '24px',
+              bottom: isMobile ? '16px' : '24px',
+              left: isMobile ? '16px' : '24px',
+              right: isMobile ? '16px' : '24px',
               display: 'flex',
-              justifyContent: 'flex-end',
+              justifyContent: isMobile ? 'space-between' : 'flex-end',
               gap: '12px',
               background: '#1B1D22',
               paddingTop: '16px',
@@ -788,7 +791,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 style={{
                   background: 'rgba(255, 255, 255, 0.1)',
                   borderColor: 'rgba(255, 255, 255, 0.2)',
-                  color: '#cccccc'
+                  color: '#cccccc',
+                  height: isMobile ? '44px' : 'auto',
+                  flex: isMobile ? 1 : 'none'
                 }}
               >
                 Cancel
@@ -798,7 +803,9 @@ const VideoGenerationForm: React.FC<VideoGenerationFormProps> = ({
                 onClick={handleCloseCameraPanel}
                 style={{
                   background: '#FF8C00',
-                  borderColor: '#FF8C00'
+                  borderColor: '#FF8C00',
+                  height: isMobile ? '44px' : 'auto',
+                  flex: isMobile ? 1 : 'none'
                 }}
               >
                 Apply

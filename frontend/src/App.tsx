@@ -47,7 +47,9 @@ import PrivacyPolicyPage from './pages/legal/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/legal/TermsOfServicePage';
 import AnalyticsLogin from './pages/admin/AnalyticsLogin';
 import AnalyticsDashboard from './pages/admin/AnalyticsDashboard';
+import { MobileErrorBoundary, NetworkStatusProvider } from './components/mobile';
 import './App.css';
+import './styles/mobile.css';
 
 // Orange.ai 主题配置
 const orangeTheme = {
@@ -196,9 +198,11 @@ function App() {
   return (
     <ConfigProvider theme={orangeTheme}>
       <Router>
-        <div className="App">
-          <RouteTracker />
-          <Routes>
+        <MobileErrorBoundary>
+          <NetworkStatusProvider>
+            <div className="App">
+              <RouteTracker />
+              <Routes>
             <Route path="/" element={<LandingPage />} />
             <Route path="/home" element={<LandingPage />} />
             <Route path="/auth/login" element={<LoginPage />} />
@@ -230,7 +234,9 @@ function App() {
             <Route path="/subscription/cancel" element={<Navigate to="/#pricing-section" replace />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </div>
+            </div>
+          </NetworkStatusProvider>
+        </MobileErrorBoundary>
       </Router>
     </ConfigProvider>
   );

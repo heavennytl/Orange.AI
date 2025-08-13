@@ -12,6 +12,7 @@ import api from '../../services/api';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { updateSubscription } from '../../store/subscriptionSlice';
 import { SubscriptionTier, SubscriptionStatus } from '../../types/subscription';
+import { useResponsive } from '../../hooks/useResponsive';
 import './ProfilePage.css';
 
 const { Title, Text, Paragraph } = Typography;
@@ -36,6 +37,7 @@ const ProfilePage: React.FC = () => {
   const location = useLocation();
   const dispatch = useDispatch();
   const authState = useSelector((state: RootState) => state.auth);
+  const { isMobile } = useResponsive();
   
   // 基础状态
   const [subscriptionInfo, setSubscriptionInfo] = useState<SubscriptionInfo | null>(null);
@@ -408,10 +410,10 @@ const ProfilePage: React.FC = () => {
     <PageLayout>
       <div className="profile-page">
         <div className="profile-container">
-          <Row gutter={32} style={{ height: '100%' }}>
-            {/* 左侧面板 */}
-            <Col xs={24} lg={8} style={{ marginBottom: 24 }}>
-              <Space direction="vertical" size="large" style={{ width: '100%' }}>
+          <Row gutter={isMobile ? [0, 16] : 32} style={{ height: '100%' }}>
+            {/* 左侧面板 - 移动端全宽，桌面端1/3宽 */}
+            <Col xs={24} lg={8} style={{ marginBottom: isMobile ? 16 : 24 }}>
+              <Space direction="vertical" size={isMobile ? "middle" : "large"} style={{ width: '100%' }}>
                 {/* 个人信息面板 */}
                 <Card className="info-panel user-info-panel">
                   <div className="panel-header">
@@ -420,11 +422,11 @@ const ProfilePage: React.FC = () => {
                   </div>
                   <div className="user-profile-section">
                     <Avatar
-                      size={80}
+                      size={isMobile ? 64 : 80}
                       icon={<UserOutlined />}
-                      style={{ 
+                      style={{
                         backgroundColor: '#FF8C00',
-                        marginBottom: 16 
+                        marginBottom: isMobile ? 12 : 16
                       }}
                     />
                     <Title level={4} style={{ color: 'white', margin: '0 0 8px 0' }}>
@@ -528,18 +530,22 @@ const ProfilePage: React.FC = () => {
               </Space>
             </Col>
 
-            {/* 右侧作品展示区 */}
+            {/* 右侧作品展示区 - 移动端全宽，桌面端2/3宽 */}
             <Col xs={24} lg={16}>
               <Card className="works-gallery-container">
-                <div className="works-header-simple">
+                <div className="works-header-simple" style={{
+                  flexDirection: isMobile ? 'column' : 'row',
+                  alignItems: isMobile ? 'flex-start' : 'center',
+                  gap: isMobile ? '12px' : '0'
+                }}>
                   <div className="works-title-simple">
                     <TrophyOutlined style={{ color: '#FF8C00', marginRight: 8, fontSize: 18 }} />
-                    <Title level={3} style={{ color: 'white', margin: 0 }}>
+                    <Title level={isMobile ? 4 : 3} style={{ color: 'white', margin: 0 }}>
                       {t('profile.myVideos')}
                     </Title>
-                                          <Text style={{ color: '#8c8c8c', marginLeft: 12, fontSize: 14 }}>
-                        {totalWorks} {t('profile.totalVideos')}
-                      </Text>
+                    <Text style={{ color: '#8c8c8c', marginLeft: 12, fontSize: 14 }}>
+                      {totalWorks} {t('profile.totalVideos')}
+                    </Text>
                   </div>
                   <Button
                     type="primary"
@@ -548,7 +554,9 @@ const ProfilePage: React.FC = () => {
                     style={{
                       backgroundColor: '#FF8C00',
                       borderColor: '#FF8C00',
-                      fontWeight: 'bold'
+                      fontWeight: 'bold',
+                      height: isMobile ? 40 : 'auto',
+                      width: isMobile ? '100%' : 'auto'
                     }}
                   >
                     {t('profile.createVideo')}

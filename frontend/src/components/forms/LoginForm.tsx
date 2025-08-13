@@ -3,6 +3,7 @@ import { Form, Input, Button, Typography, message } from 'antd';
 import { LockOutlined, MailOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { useResponsive } from '../../hooks/useResponsive';
 
 const { Title, Text } = Typography;
 
@@ -13,6 +14,7 @@ interface LoginFormProps {
 
 const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
   const { t } = useTranslation();
+  const { isMobile } = useResponsive();
   const [form] = Form.useForm();
 
   const handleSubmit = async (values: any) => {
@@ -35,8 +37,13 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
   };
 
   return (
-    <div style={{ maxWidth: 400, margin: '0 auto', padding: '24px' }}>
-      <div style={{ textAlign: 'center', marginBottom: 32 }}>
+    <div style={{
+      maxWidth: 400,
+      margin: '0 auto',
+      padding: isMobile ? '16px' : '24px',
+      width: isMobile ? '100%' : 'auto'
+    }}>
+      <div style={{ textAlign: 'center', marginBottom: isMobile ? 24 : 32 }}>
         <Title level={2} style={{ color: '#FF8C00', marginBottom: 8 }}>
           {t('auth.loginTitle')}
         </Title>
@@ -64,6 +71,11 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
             prefix={<MailOutlined />}
             placeholder={t('auth.email')}
             autoComplete="email"
+            style={isMobile ? {
+              height: 48,
+              fontSize: 16,
+              borderRadius: 8
+            } : {}}
           />
         </Form.Item>
 
@@ -79,6 +91,11 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
             prefix={<LockOutlined />}
             placeholder={t('auth.password')}
             autoComplete="current-password"
+            style={isMobile ? {
+              height: 48,
+              fontSize: 16,
+              borderRadius: 8
+            } : {}}
           />
         </Form.Item>
 
@@ -96,13 +113,14 @@ const LoginForm: React.FC<LoginFormProps> = ({ onSubmit, loading = false }) => {
             htmlType="submit"
             loading={loading}
             block
-            style={{ 
+            style={{
               height: 48,
               backgroundColor: '#FF8C00',
               borderColor: '#FF8C00',
               fontSize: 16,
               color: '#ffffff',
-              fontWeight: 'bold'
+              fontWeight: 'bold',
+              borderRadius: isMobile ? 8 : 6
             }}
           >
             {t('auth.signIn')}
