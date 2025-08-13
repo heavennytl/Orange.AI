@@ -359,10 +359,10 @@ const MobileNavContent: React.FC<any> = ({
         >
           <Menu.Item
             key="home"
-            icon={<HomeOutlined />}
+            icon={<HomeOutlined style={{ color: getActiveMenuItem() === 'home' ? '#1a1a1a' : '#ffffff' }} />}
             onClick={() => handleNavigate('home')}
             style={{
-              color: '#ffffff',
+              color: getActiveMenuItem() === 'home' ? '#1a1a1a' : '#ffffff',
               height: 48,
               lineHeight: '48px',
               margin: '4px 16px',
@@ -373,10 +373,10 @@ const MobileNavContent: React.FC<any> = ({
           </Menu.Item>
           <Menu.Item
             key="workspace"
-            icon={<DashboardOutlined />}
+            icon={<DashboardOutlined style={{ color: getActiveMenuItem() === 'workspace' ? '#1a1a1a' : '#ffffff' }} />}
             onClick={() => handleNavigate('workspace')}
             style={{
-              color: '#ffffff',
+              color: getActiveMenuItem() === 'workspace' ? '#1a1a1a' : '#ffffff',
               height: 48,
               lineHeight: '48px',
               margin: '4px 16px',
@@ -387,10 +387,10 @@ const MobileNavContent: React.FC<any> = ({
           </Menu.Item>
           <Menu.Item
             key="pricing"
-            icon={<DollarOutlined />}
+            icon={<DollarOutlined style={{ color: getActiveMenuItem() === 'pricing' ? '#1a1a1a' : '#ffffff' }} />}
             onClick={() => handleNavigate('pricing')}
             style={{
-              color: '#ffffff',
+              color: getActiveMenuItem() === 'pricing' ? '#1a1a1a' : '#ffffff',
               height: 48,
               lineHeight: '48px',
               margin: '4px 16px',
@@ -403,10 +403,10 @@ const MobileNavContent: React.FC<any> = ({
             <>
               <Menu.Item
                 key="profile"
-                icon={<UserOutlined />}
+                icon={<UserOutlined style={{ color: getActiveMenuItem() === 'profile' ? '#1a1a1a' : '#ffffff' }} />}
                 onClick={() => handleNavigate('profile')}
                 style={{
-                  color: '#ffffff',
+                  color: getActiveMenuItem() === 'profile' ? '#1a1a1a' : '#ffffff',
                   height: 48,
                   lineHeight: '48px',
                   margin: '4px 16px',

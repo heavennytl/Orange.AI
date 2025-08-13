@@ -269,12 +269,13 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="primary-cta-btn"
                   style={isMobile ? {
-                    height: 48,
-                    fontSize: 16,
+                    height: 52,
+                    fontSize: 18,
                     fontWeight: 600,
                     padding: '0 24px',
                     width: '100%',
-                    maxWidth: 280
+                    maxWidth: 280,
+                    borderRadius: 26
                   } : {}}
                 >
                   {t('home.startCreating')}
@@ -309,9 +310,9 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
               </Paragraph>
             </div>
             
-            <Row gutter={isMobile ? [16, 16] : [32, 32]} className="features-grid">
+            <Row gutter={isMobile ? [12, 12] : [32, 32]} className="features-grid">
               {features.map((feature, index) => (
-                <Col key={index} xs={24} sm={12} lg={6}>
+                <Col key={index} xs={12} sm={12} lg={6}>
                   <Card className="feature-card" variant="outlined"
                         styles={{ body: { border: 'none' } }}>
                     <div className="feature-content">
@@ -406,9 +407,10 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                       icon={paymentLoading === plan.name ? <LoadingOutlined /> : (plan.name !== 'Free' ? <CreditCardOutlined /> : undefined)}
                       style={{
                         ...(isMobile ? {
-                          height: 48,
-                          fontSize: 16,
-                          fontWeight: 600
+                          height: 52,
+                          fontSize: 18,
+                          fontWeight: 600,
+                          borderRadius: 26
                         } : {}),
                         ...(plan.popular ? {
                           background: `linear-gradient(135deg, ${plan.color}, #ff7a00)`,
@@ -445,12 +447,17 @@ export const LandingPage: React.FC<LandingPageProps> = () => {
                   onClick={handleGetStarted}
                   className="cta-primary-btn"
                   style={isMobile ? {
-                    height: 48,
-                    fontSize: 16,
+                    height: 52,
+                    fontSize: 18,
                     fontWeight: 600,
                     padding: '0 24px',
                     width: '100%',
-                    maxWidth: 280
+                    maxWidth: 280,
+                    borderRadius: 26,
+                    background: 'white',
+                    color: '#ff8c00',
+                    border: 'none',
+                    boxShadow: '0 4px 16px rgba(0, 0, 0, 0.2)'
                   } : {}}
                 >
                   {t('home.startCreating')}
