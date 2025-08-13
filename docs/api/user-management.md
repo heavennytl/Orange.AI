@@ -40,7 +40,7 @@
 **字段说明**:
 - `id`: 用户唯一标识
 - `email`: 邮箱地址
-- `full_name`: 用户姓名
+- `full_name`: 用户昵称
 - `avatar_url`: 头像URL
 - `email_verified`: 邮箱是否已验证
 - `phone`: 手机号码（脱敏显示）
@@ -72,7 +72,7 @@
 ```
 
 **参数说明**:
-- `full_name`: 用户姓名，可选
+- `full_name`: 用户昵称，可选
 - `phone`: 手机号码，可选
 - `timezone`: 时区设置，可选
 - `language`: 界面语言，可选值：`zh-CN`, `en-US`
