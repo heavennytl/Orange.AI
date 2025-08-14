@@ -119,6 +119,7 @@
     "workspace": "Workspace",
     "pricing": "Pricing",
     "profile": "Profile",
+    "blog": "Blog",
     "myWorks": "My Works",
     "subscription": "Subscription",
     "help": "Help",
@@ -127,6 +128,22 @@
     "credits": "Credits",
     "login": "Login",
     "register": "Register"
+  },
+  "blog": {
+    "title": "AI Video Generation Blog",
+    "description": "Explore the latest AI video generation technology, tutorials, and tips",
+    "searchPlaceholder": "Search articles...",
+    "readMore": "Read More",
+    "minRead": "min read",
+    "loading": "Loading...",
+    "error": "Error",
+    "postNotFound": "Article not found",
+    "backToList": "Back to Blog",
+    "noSearchResults": "No articles found containing \"{{query}}\"",
+    "noPosts": "No articles available",
+    "ctaTitle": "Start Creating Your AI Videos",
+    "ctaDescription": "Experience the powerful AI video generation features of Orange.ai",
+    "ctaButton": "Get Started Free"
   },
   "workspace": {
     "title": "Video Generation Workspace",

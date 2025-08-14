@@ -6,7 +6,8 @@ import {
   LogoutOutlined,
   CrownOutlined,
   DashboardOutlined,
-  DollarOutlined
+  DollarOutlined,
+  BookOutlined
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -83,6 +84,7 @@ const Header: React.FC<HeaderProps> = ({
     if (path === '/' || path === '/home') return 'home';
     if (path === '/workspace') return 'workspace';
     if (path === '/profile') return 'profile';
+    if (path.startsWith('/blog')) return 'blog';
     return '';
   };
 
@@ -224,6 +226,22 @@ const Header: React.FC<HeaderProps> = ({
             }}
           >
             {t('nav.workspace')}
+          </Button>
+
+          <Button
+            type="text"
+            icon={<BookOutlined />}
+            onClick={() => navigate('/blog')}
+            style={{
+              color: getActiveMenuItem() === 'blog' ? '#FF8C00' : '#ffffff',
+              fontSize: 16,
+              fontWeight: getActiveMenuItem() === 'blog' ? 'bold' : 'normal',
+              height: 40,
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            {t('nav.blog')}
           </Button>
           
           <Button

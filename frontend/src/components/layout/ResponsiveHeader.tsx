@@ -7,7 +7,8 @@ import {
   UserOutlined,
   LogoutOutlined,
   DollarOutlined,
-  CloseOutlined
+  CloseOutlined,
+  BookOutlined
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
@@ -86,6 +87,7 @@ export const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
     if (path === '/' || path === '/home') return 'home';
     if (path === '/workspace') return 'workspace';
     if (path === '/profile') return 'profile';
+    if (path.startsWith('/blog')) return 'blog';
     return '';
   };
 
@@ -386,6 +388,20 @@ const MobileNavContent: React.FC<any> = ({
             {t('nav.workspace')}
           </Menu.Item>
           <Menu.Item
+            key="blog"
+            icon={<BookOutlined style={{ color: getActiveMenuItem() === 'blog' ? '#1a1a1a' : '#ffffff' }} />}
+            onClick={() => handleNavigate('blog')}
+            style={{
+              color: getActiveMenuItem() === 'blog' ? '#1a1a1a' : '#ffffff',
+              height: 48,
+              lineHeight: '48px',
+              margin: '4px 16px',
+              borderRadius: 8
+            }}
+          >
+            {t('nav.blog')}
+          </Menu.Item>
+          <Menu.Item
             key="pricing"
             icon={<DollarOutlined style={{ color: getActiveMenuItem() === 'pricing' ? '#1a1a1a' : '#ffffff' }} />}
             onClick={() => handleNavigate('pricing')}
@@ -579,6 +595,22 @@ const DesktopHeader: React.FC<any> = ({
             }}
           >
             {t('nav.workspace')}
+          </Button>
+
+          <Button
+            type="text"
+            icon={<BookOutlined />}
+            onClick={() => navigate('/blog')}
+            style={{
+              color: getActiveMenuItem() === 'blog' ? '#FF8C00' : '#ffffff',
+              fontSize: 16,
+              fontWeight: getActiveMenuItem() === 'blog' ? 'bold' : 'normal',
+              height: 40,
+              display: 'flex',
+              alignItems: 'center'
+            }}
+          >
+            {t('nav.blog')}
           </Button>
 
           <Button

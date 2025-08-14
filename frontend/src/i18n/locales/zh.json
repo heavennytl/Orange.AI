@@ -119,6 +119,7 @@
     "workspace": "工作台",
     "pricing": "套餐价格",
     "profile": "个人资料",
+    "blog": "博客",
     "myWorks": "我的作品",
     "subscription": "订阅管理",
     "help": "帮助",
@@ -127,6 +128,22 @@
     "credits": "积分",
     "login": "登录",
     "register": "注册"
+  },
+  "blog": {
+    "title": "AI视频生成博客",
+    "description": "探索AI视频生成的最新技术、教程和技巧",
+    "searchPlaceholder": "搜索文章...",
+    "readMore": "阅读更多",
+    "minRead": "分钟阅读",
+    "loading": "加载中...",
+    "error": "错误",
+    "postNotFound": "文章不存在",
+    "backToList": "返回博客列表",
+    "noSearchResults": "没有找到包含\"{{query}}\"的文章",
+    "noPosts": "暂无文章",
+    "ctaTitle": "开始创建您的AI视频",
+    "ctaDescription": "立即体验Orange.ai的强大AI视频生成功能",
+    "ctaButton": "免费开始"
   },
   "workspace": {
     "title": "视频生成工作台",
