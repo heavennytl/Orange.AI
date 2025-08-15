@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Layout, Button, Drawer, Menu, Avatar, Space, Typography } from 'antd';
+import { Layout, Button, Drawer, Menu, Avatar, Space, Typography, Dropdown } from 'antd';
 import {
   MenuOutlined,
   HomeOutlined,
@@ -159,6 +159,7 @@ export const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
       finalCredits={finalCredits}
       handleHomeClick={handleHomeClick}
       handlePricingClick={handlePricingClick}
+      handleLogout={handleLogout}
       getActiveMenuItem={getActiveMenuItem}
       navigate={navigate}
       t={t}
@@ -507,12 +508,11 @@ const DesktopHeader: React.FC<any> = ({
   finalCredits,
   handleHomeClick,
   handlePricingClick,
+  handleLogout,
   getActiveMenuItem,
   navigate,
   t
 }) => {
-
-
   return (
     <AntHeader style={{
       backgroundColor: '#1a1a1a',
@@ -662,62 +662,78 @@ const DesktopHeader: React.FC<any> = ({
 
         {/* 用户菜单或登录按钮 */}
         {finalAuthStatus ? (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            cursor: 'pointer',
-            padding: '8px 12px',
-            borderRadius: 8,
-            backgroundColor: '#2a2a2a',
-            border: '1px solid #404040',
-            height: 44,
-            minWidth: 120,
-            maxWidth: 180
-          }}
-          onClick={() => navigate('/profile')}
-          >
-            <Avatar
-              size={28}
-              icon={<UserOutlined />}
-              style={{
-                backgroundColor: '#FF8C00',
-                marginRight: 10,
-                flexShrink: 0
-              }}
-            />
+          <Dropdown menu={{ items: [
+            {
+              key: 'profile',
+              icon: <UserOutlined />,
+              label: t('nav.profile'),
+              onClick: () => navigate('/profile')
+            },
+            {
+              type: 'divider'
+            },
+            {
+              key: 'logout',
+              icon: <LogoutOutlined />,
+              label: t('nav.logout'),
+              onClick: handleLogout
+            }
+          ]}} placement="bottomRight" trigger={['hover', 'click']}>
             <div style={{
-              color: '#ffffff',
-              overflow: 'hidden',
-              flex: 1,
-              minWidth: 0
+              display: 'flex',
+              alignItems: 'center',
+              cursor: 'pointer',
+              padding: '8px 12px',
+              borderRadius: 8,
+              backgroundColor: '#2a2a2a',
+              border: '1px solid #404040',
+              height: 44,
+              minWidth: 120,
+              maxWidth: 180
             }}>
+              <Avatar
+                size={28}
+                icon={<UserOutlined />}
+                style={{
+                  backgroundColor: '#FF8C00',
+                  marginRight: 10,
+                  flexShrink: 0
+                }}
+              />
               <div style={{
-                fontSize: 13,
-                fontWeight: 'bold',
-                lineHeight: '16px',
-                whiteSpace: 'nowrap',
+                color: '#ffffff',
                 overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                marginBottom: 2
+                flex: 1,
+                minWidth: 0
               }}>
-                {finalUser?.fullName || 'User'}
-              </div>
-              <div style={{
-                fontSize: 11,
-                color: '#999',
-                lineHeight: '14px',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis'
-              }}>
-                {finalUser?.email ? (
-                  finalUser.email.length > 15 ?
-                    `${finalUser.email.substring(0, 15)}...` :
-                    finalUser.email
-                ) : 'user@example.com'}
+                <div style={{
+                  fontSize: 13,
+                  fontWeight: 'bold',
+                  lineHeight: '16px',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  marginBottom: 2
+                }}>
+                  {finalUser?.fullName || 'User'}
+                </div>
+                <div style={{
+                  fontSize: 11,
+                  color: '#999',
+                  lineHeight: '14px',
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis'
+                }}>
+                  {finalUser?.email ? (
+                    finalUser.email.length > 15 ?
+                      `${finalUser.email.substring(0, 15)}...` :
+                      finalUser.email
+                  ) : 'user@example.com'}
+                </div>
               </div>
             </div>
-          </div>
+          </Dropdown>
         ) : (
           <Space size="small" style={{ height: '100%', alignItems: 'center' }}>
             <Button
