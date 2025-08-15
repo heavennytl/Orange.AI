@@ -69,11 +69,47 @@ interface HourlyStats {
   }>;
 }
 
+interface UserStats {
+  total_users: number;
+  today_registrations: number;
+  yesterday_registrations: number;
+  registration_growth: number;
+  verified_users: number;
+  verification_rate: number;
+  daily_registrations: Array<{
+    date: string;
+    count: number;
+  }>;
+  last_updated: string;
+}
+
+interface UserListData {
+  users: Array<{
+    id: number;
+    email: string;
+    full_name: string | null;
+    email_verified: boolean;
+    language: string;
+    created_at: string | null;
+    updated_at: string | null;
+  }>;
+  pagination: {
+    total: number;
+    page: number;
+    per_page: number;
+    total_pages: number;
+    has_next: boolean;
+    has_prev: boolean;
+  };
+}
+
 const AnalyticsDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [overview, setOverview] = useState<OverviewStats | null>(null);
   const [weeklyStats, setWeeklyStats] = useState<WeeklyStats | null>(null);
   const [hourlyStats, setHourlyStats] = useState<HourlyStats | null>(null);
+  const [userStats, setUserStats] = useState<UserStats | null>(null);
+  const [userList, setUserList] = useState<UserListData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
@@ -89,10 +125,12 @@ const AnalyticsDashboard: React.FC = () => {
   // 获取统计数据
   const fetchAnalyticsData = async () => {
     try {
-      const [overviewRes, weeklyRes, hourlyRes] = await Promise.all([
+      const [overviewRes, weeklyRes, hourlyRes, userStatsRes, userListRes] = await Promise.all([
         fetch('/api/v1/analytics/overview', { credentials: 'include' }),
         fetch('/api/v1/analytics/weekly', { credentials: 'include' }),
-        fetch('/api/v1/analytics/hourly', { credentials: 'include' })
+        fetch('/api/v1/analytics/hourly', { credentials: 'include' }),
+        fetch('/api/v1/analytics/users/overview', { credentials: 'include' }),
+        fetch('/api/v1/analytics/users/list?page=1&per_page=10', { credentials: 'include' })
       ]);
 
       if (overviewRes.status === 401) {
@@ -100,15 +138,19 @@ const AnalyticsDashboard: React.FC = () => {
         return;
       }
 
-      const [overviewData, weeklyData, hourlyData] = await Promise.all([
+      const [overviewData, weeklyData, hourlyData, userStatsData, userListData] = await Promise.all([
         overviewRes.json(),
         weeklyRes.json(),
-        hourlyRes.json()
+        hourlyRes.json(),
+        userStatsRes.json(),
+        userListRes.json()
       ]);
 
       if (overviewData.success) setOverview(overviewData.data);
       if (weeklyData.success) setWeeklyStats(weeklyData.data);
       if (hourlyData.success) setHourlyStats(hourlyData.data);
+      if (userStatsData.success) setUserStats(userStatsData.data);
+      if (userListData.success) setUserList(userListData.data);
 
     } catch (err) {
       setError('获取数据失败');
@@ -308,6 +350,59 @@ const AnalyticsDashboard: React.FC = () => {
         </div>
       )}
 
+      {/* 用户统计概览卡片 */}
+      {userStats && (
+        <div className="stats-overview">
+          <div className="stat-card">
+            <div className="stat-icon users">
+              <i className="fas fa-user-plus"></i>
+            </div>
+            <div className="stat-content">
+              <h3>注册用户总量</h3>
+              <p className="stat-number">{formatNumber(userStats.total_users)}</p>
+              <span className="growth-label">累计注册</span>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon registration">
+              <i className="fas fa-user-check"></i>
+            </div>
+            <div className="stat-content">
+              <h3>今日注册</h3>
+              <p className="stat-number">{formatNumber(userStats.today_registrations)}</p>
+              <span className={`growth ${userStats.registration_growth >= 0 ? 'positive' : 'negative'}`}>
+                {formatGrowth(userStats.registration_growth)}
+              </span>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon verified">
+              <i className="fas fa-shield-check"></i>
+            </div>
+            <div className="stat-content">
+              <h3>邮箱验证率</h3>
+              <p className="stat-number">{userStats.verification_rate.toFixed(1)}%</p>
+              <span className="growth-label">{formatNumber(userStats.verified_users)} 已验证</span>
+            </div>
+          </div>
+
+          <div className="stat-card">
+            <div className="stat-icon trend">
+              <i className="fas fa-chart-line"></i>
+            </div>
+            <div className="stat-content">
+              <h3>7日注册趋势</h3>
+              <p className="stat-number">
+                {userStats.daily_registrations.reduce((sum, day) => sum + day.count, 0)}
+              </p>
+              <span className="growth-label">最近一周</span>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 图表区域 */}
       <div className="charts-container">
         <div className="chart-card">
@@ -382,6 +477,54 @@ const AnalyticsDashboard: React.FC = () => {
             <div className="no-data">
               <i className="fas fa-inbox"></i>
               <p>暂无访问记录</p>
+            </div>
+          )}
+        </div>
+
+        {/* 用户明细表 */}
+        <div className="detail-card">
+          <h3>
+            <i className="fas fa-users"></i>
+            注册用户明细
+          </h3>
+          {userList && userList.users.length > 0 ? (
+            <div className="users-table">
+              <div className="table-header">
+                <div className="header-cell">邮箱</div>
+                <div className="header-cell">注册时间</div>
+                <div className="header-cell">验证状态</div>
+              </div>
+              <div className="table-body">
+                {userList.users.map((user) => (
+                  <div key={user.id} className="table-row">
+                    <div className="table-cell email">
+                      <i className="fas fa-envelope"></i>
+                      {user.email}
+                    </div>
+                    <div className="table-cell date">
+                      {user.created_at ? new Date(user.created_at).toLocaleString('zh-CN') : '未知'}
+                    </div>
+                    <div className="table-cell status">
+                      <span className={`verification-badge ${user.email_verified ? 'verified' : 'unverified'}`}>
+                        <i className={`fas ${user.email_verified ? 'fa-check-circle' : 'fa-clock'}`}></i>
+                        {user.email_verified ? '已验证' : '未验证'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {userList.pagination.total > userList.pagination.per_page && (
+                <div className="table-footer">
+                  <p>
+                    显示 {userList.users.length} 条，共 {formatNumber(userList.pagination.total)} 条记录
+                  </p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="no-data">
+              <i className="fas fa-inbox"></i>
+              <p>暂无用户数据</p>
             </div>
           )}
         </div>

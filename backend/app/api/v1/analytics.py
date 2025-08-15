@@ -76,11 +76,12 @@ async def admin_login(request: LoginRequest):
                 }
             )
             # 设置HttpOnly Cookie
+            from app.config import settings
             response.set_cookie(
                 key="analytics_session",
                 value=session_token,
                 httponly=True,
-                secure=True,  # 生产环境使用HTTPS
+                secure=settings.ENVIRONMENT == "production",  # 仅在生产环境使用HTTPS
                 samesite="lax",
                 max_age=24 * 3600  # 24小时
             )
@@ -333,6 +334,44 @@ async def get_recent_page_visits(
     except Exception as e:
         logger.error(f"获取最近页面访问记录失败: {e}")
         raise HTTPException(status_code=500, detail="获取数据失败")
+
+
+# 用户统计API端点
+@router.get("/analytics/users/overview", response_model=StatsResponse)
+async def get_users_overview(
+    current_user: Dict[str, Any] = Depends(verify_admin_auth)
+):
+    """获取用户统计概览数据"""
+    try:
+        from app.services.user_analytics_service import UserAnalyticsService
+        data = await UserAnalyticsService.get_users_overview()
+        return StatsResponse(success=True, data=data)
+    except Exception as e:
+        logger.error(f"获取用户概览数据失败: {e}")
+        raise HTTPException(status_code=500, detail="获取用户数据失败")
+
+
+@router.get("/analytics/users/list", response_model=StatsResponse)
+async def get_users_list(
+    page: int = 1,
+    per_page: int = 20,
+    current_user: Dict[str, Any] = Depends(verify_admin_auth)
+):
+    """获取用户明细列表"""
+    try:
+        if page < 1:
+            raise HTTPException(status_code=400, detail="页码必须大于0")
+        if per_page < 1 or per_page > 100:
+            raise HTTPException(status_code=400, detail="每页数量必须在1-100之间")
+
+        from app.services.user_analytics_service import UserAnalyticsService
+        data = await UserAnalyticsService.get_users_list(page, per_page)
+        return StatsResponse(success=True, data=data)
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"获取用户列表失败: {e}")
+        raise HTTPException(status_code=500, detail="获取用户列表失败")
 
 
 # 前端页面访问统计API端点
