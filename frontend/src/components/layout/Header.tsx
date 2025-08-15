@@ -84,7 +84,7 @@ const Header: React.FC<HeaderProps> = ({
     if (path === '/' || path === '/home') return 'home';
     if (path === '/workspace') return 'workspace';
     if (path === '/profile') return 'profile';
-    if (path.startsWith('/blog')) return 'blog';
+    if (path.startsWith('/faq')) return 'faq';
     return '';
   };
 
@@ -231,17 +231,17 @@ const Header: React.FC<HeaderProps> = ({
           <Button
             type="text"
             icon={<BookOutlined />}
-            onClick={() => navigate('/blog')}
+            onClick={() => navigate('/faq')}
             style={{
-              color: getActiveMenuItem() === 'blog' ? '#FF8C00' : '#ffffff',
+              color: getActiveMenuItem() === 'faq' ? '#FF8C00' : '#ffffff',
               fontSize: 16,
-              fontWeight: getActiveMenuItem() === 'blog' ? 'bold' : 'normal',
+              fontWeight: getActiveMenuItem() === 'faq' ? 'bold' : 'normal',
               height: 40,
               display: 'flex',
               alignItems: 'center'
             }}
           >
-            {t('nav.blog')}
+            {t('nav.faq')}
           </Button>
           
           <Button

@@ -1,0 +1,281 @@
+/* FAQ列表页样式 */
+.faq-list-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.faq-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* 页面头部 */
+.faq-header {
+  text-align: center;
+  padding: 60px 0 40px;
+  color: white;
+}
+
+.faq-header-content {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.faq-title {
+  color: white !important;
+  font-size: 3rem !important;
+  font-weight: 700 !important;
+  margin-bottom: 20px !important;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+.faq-description {
+  color: rgba(255, 255, 255, 0.9) !important;
+  font-size: 1.2rem !important;
+  line-height: 1.6 !important;
+  margin-bottom: 0 !important;
+}
+
+/* 搜索和过滤控件 */
+.faq-controls {
+  background: white;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  margin-bottom: 30px;
+}
+
+.faq-search {
+  width: 100%;
+}
+
+.faq-search .ant-input-affix-wrapper {
+  border-radius: 8px;
+  border: 2px solid #f0f0f0;
+  transition: all 0.3s ease;
+}
+
+.faq-search .ant-input-affix-wrapper:hover,
+.faq-search .ant-input-affix-wrapper:focus {
+  border-color: #FF8C00;
+  box-shadow: 0 0 0 2px rgba(255, 140, 0, 0.2);
+}
+
+/* FAQ内容区域 */
+.faq-content {
+  background: white;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  margin-bottom: 30px;
+}
+
+/* FAQ卡片 */
+.faq-card {
+  border-radius: 8px;
+  border: 1px solid #f0f0f0;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.faq-card:hover {
+  border-color: #FF8C00;
+  box-shadow: 0 4px 12px rgba(255, 140, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.faq-card-content {
+  padding: 4px 0;
+}
+
+.faq-question {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.faq-icon {
+  color: #FF8C00;
+  font-size: 20px;
+  margin-top: 4px;
+  flex-shrink: 0;
+}
+
+.faq-title {
+  color: #1a1a1a !important;
+  font-size: 1.1rem !important;
+  font-weight: 600 !important;
+  margin: 0 !important;
+  line-height: 1.4 !important;
+}
+
+.faq-preview {
+  color: #666 !important;
+  margin: 0 0 16px 32px !important;
+  line-height: 1.5 !important;
+}
+
+.faq-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-left: 32px;
+}
+
+.faq-arrow {
+  color: #FF8C00;
+  transition: transform 0.3s ease;
+}
+
+.faq-card:hover .faq-arrow {
+  transform: translateX(4px);
+}
+
+/* 折叠面板样式 */
+.faq-collapse {
+  border: none;
+  background: transparent;
+}
+
+.faq-collapse .ant-collapse-item {
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.faq-collapse .ant-collapse-header {
+  background: #fafafa;
+  border-radius: 8px 8px 0 0;
+  padding: 16px 20px;
+}
+
+.faq-collapse .ant-collapse-content {
+  border-top: 1px solid #f0f0f0;
+}
+
+.faq-collapse .ant-collapse-content-box {
+  padding: 0;
+}
+
+.faq-category-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.faq-category-content {
+  padding: 16px;
+}
+
+/* 搜索结果 */
+.faq-results {
+  /* 继承faq-card样式 */
+}
+
+/* 底部CTA */
+.faq-cta {
+  margin-top: 40px;
+}
+
+.faq-cta-card {
+  background: linear-gradient(135deg, #FF8C00 0%, #FF6B35 100%);
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.faq-cta-card .ant-card-body {
+  padding: 40px;
+  text-align: center;
+}
+
+.faq-cta-content h3 {
+  color: white !important;
+  font-size: 1.8rem !important;
+  margin-bottom: 16px !important;
+}
+
+.faq-cta-content .ant-typography {
+  color: rgba(255, 255, 255, 0.9) !important;
+  font-size: 1.1rem !important;
+  margin-bottom: 24px !important;
+}
+
+.faq-cta-content .ant-btn {
+  background: white;
+  color: #FF8C00;
+  border: none;
+  font-weight: 600;
+  height: 48px;
+  padding: 0 32px;
+  font-size: 16px;
+}
+
+.faq-cta-content .ant-btn:hover {
+  background: rgba(255, 255, 255, 0.9);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* 响应式设计 */
+@media (max-width: 768px) {
+  .faq-container {
+    padding: 15px;
+  }
+  
+  .faq-title {
+    font-size: 2rem !important;
+  }
+  
+  .faq-description {
+    font-size: 1rem !important;
+  }
+  
+  .faq-controls {
+    padding: 16px;
+  }
+  
+  .faq-content {
+    padding: 16px;
+  }
+  
+  .faq-meta {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .faq-cta-card .ant-card-body {
+    padding: 24px 16px;
+  }
+  
+  .faq-cta-content h3 {
+    font-size: 1.4rem !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .faq-header {
+    padding: 40px 0 30px;
+  }
+  
+  .faq-title {
+    font-size: 1.8rem !important;
+  }
+  
+  .faq-question {
+    gap: 8px;
+  }
+  
+  .faq-preview {
+    margin-left: 24px !important;
+  }
+  
+  .faq-meta {
+    margin-left: 24px;
+  }
+}

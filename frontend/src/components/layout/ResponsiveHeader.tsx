@@ -87,7 +87,7 @@ export const ResponsiveHeader: React.FC<ResponsiveHeaderProps> = ({
     if (path === '/' || path === '/home') return 'home';
     if (path === '/workspace') return 'workspace';
     if (path === '/profile') return 'profile';
-    if (path.startsWith('/blog')) return 'blog';
+    if (path.startsWith('/faq')) return 'faq';
     return '';
   };
 
@@ -388,18 +388,18 @@ const MobileNavContent: React.FC<any> = ({
             {t('nav.workspace')}
           </Menu.Item>
           <Menu.Item
-            key="blog"
-            icon={<BookOutlined style={{ color: getActiveMenuItem() === 'blog' ? '#1a1a1a' : '#ffffff' }} />}
-            onClick={() => handleNavigate('blog')}
+            key="faq"
+            icon={<BookOutlined style={{ color: getActiveMenuItem() === 'faq' ? '#1a1a1a' : '#ffffff' }} />}
+            onClick={() => handleNavigate('faq')}
             style={{
-              color: getActiveMenuItem() === 'blog' ? '#1a1a1a' : '#ffffff',
+              color: getActiveMenuItem() === 'faq' ? '#1a1a1a' : '#ffffff',
               height: 48,
               lineHeight: '48px',
               margin: '4px 16px',
               borderRadius: 8
             }}
           >
-            {t('nav.blog')}
+            {t('nav.faq')}
           </Menu.Item>
           <Menu.Item
             key="pricing"
@@ -600,17 +600,17 @@ const DesktopHeader: React.FC<any> = ({
           <Button
             type="text"
             icon={<BookOutlined />}
-            onClick={() => navigate('/blog')}
+            onClick={() => navigate('/faq')}
             style={{
-              color: getActiveMenuItem() === 'blog' ? '#FF8C00' : '#ffffff',
+              color: getActiveMenuItem() === 'faq' ? '#FF8C00' : '#ffffff',
               fontSize: 16,
-              fontWeight: getActiveMenuItem() === 'blog' ? 'bold' : 'normal',
+              fontWeight: getActiveMenuItem() === 'faq' ? 'bold' : 'normal',
               height: 40,
               display: 'flex',
               alignItems: 'center'
             }}
           >
-            {t('nav.blog')}
+            {t('nav.faq')}
           </Button>
 
           <Button

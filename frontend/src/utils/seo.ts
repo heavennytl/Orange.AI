@@ -134,6 +134,14 @@ export const SEO_CONFIGS = {
     description: 'Orange.ai terms of service and user agreement.',
     keywords: 'terms of service, user agreement, legal terms',
   },
+  faq: {
+    title: 'FAQ - Orange.ai',
+    description: 'Frequently asked questions about Orange.ai AI video generation platform. Get answers about features, pricing, and technical support.',
+    keywords: 'faq, frequently asked questions, help, support, ai video generation',
+    ogTitle: 'Orange.ai FAQ - Get Help & Answers',
+    ogDescription: 'Find answers to common questions about Orange.ai AI video generation platform.',
+    twitterCard: 'summary' as const,
+  },
 };
 
 /**
@@ -147,6 +155,7 @@ export const setAutoSEO = (pathname: string, language: string = 'en') => {
   
   if (pathname.includes('/workspace')) pageType = 'workspace';
   else if (pathname.includes('/profile')) pageType = 'profile';
+  else if (pathname.includes('/faq')) pageType = 'faq';
   else if (pathname.includes('/auth/login')) pageType = 'login';
   else if (pathname.includes('/auth/register')) pageType = 'register';
   else if (pathname.includes('/privacy')) pageType = 'privacy';

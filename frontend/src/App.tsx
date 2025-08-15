@@ -47,8 +47,8 @@ import PrivacyPolicyPage from './pages/legal/PrivacyPolicyPage';
 import TermsOfServicePage from './pages/legal/TermsOfServicePage';
 import AnalyticsLogin from './pages/admin/AnalyticsLogin';
 import AnalyticsDashboard from './pages/admin/AnalyticsDashboard';
-import SimpleBlogPage from './pages/blog/SimpleBlogPage';
-import BlogDetailPage from './pages/blog/BlogDetailPage';
+import FAQListPage from './pages/faq/FAQListPage';
+import FAQDetailPage from './pages/faq/FAQDetailPage';
 import { MobileErrorBoundary, NetworkStatusProvider } from './components/mobile';
 import './App.css';
 import './styles/mobile.css';
@@ -216,8 +216,8 @@ function App() {
             <Route path="/auth/forgot-password" element={<ResetPasswordPage />} />
             <Route path="/workspace" element={<WorkspacePage />} />
             <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/blog" element={<SimpleBlogPage />} />
-            <Route path="/blog/:slug" element={<BlogDetailPage />} />
+            <Route path="/faq" element={<FAQListPage />} />
+            <Route path="/faq/:slug" element={<FAQDetailPage />} />
             {/* 🔥 简化后的支付流程路由 */}
             <Route path="/payment/success" element={<PaymentSuccessPage />} />
             {/* PayPal取消支付直接重定向到定价页面，无需专门页面 */}

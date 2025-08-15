@@ -71,5 +71,15 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://orangeai.me/terms" />
     <xhtml:link rel="alternate" hreflang="zh" href="https://orangeai.me/terms" />
   </url>
-  
+
+  <!-- FAQ页面 -->
+  <url>
+    <loc>https://orangeai.me/faq</loc>
+    <lastmod>2024-08-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://orangeai.me/faq" />
+    <xhtml:link rel="alternate" hreflang="zh" href="https://orangeai.me/faq" />
+  </url>
+
 </urlset>

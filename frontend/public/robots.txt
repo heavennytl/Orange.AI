@@ -8,6 +8,7 @@ Allow: /auth/register
 Allow: /profile
 Allow: /privacy
 Allow: /terms
+Allow: /faq
 
 # 禁止访问私有和管理页面
 Disallow: /admin/
