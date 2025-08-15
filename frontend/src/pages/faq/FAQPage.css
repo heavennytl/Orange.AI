@@ -140,24 +140,47 @@
 }
 
 .faq-collapse .ant-collapse-item {
-  border: 1px solid #f0f0f0;
-  border-radius: 8px;
+  border: 1px solid #e8e8e8;
+  border-radius: 12px;
   margin-bottom: 16px;
   overflow: hidden;
+  background: white;
 }
 
 .faq-collapse .ant-collapse-header {
-  background: #fafafa;
-  border-radius: 8px 8px 0 0;
-  padding: 16px 20px;
+  background: white;
+  border-radius: 12px 12px 0 0;
+  padding: 20px 24px;
+  color: #1890ff !important;
+  font-weight: 600;
+}
+
+.faq-collapse .ant-collapse-header:hover {
+  background: #f8f9ff !important;
 }
 
 .faq-collapse .ant-collapse-content {
   border-top: 1px solid #f0f0f0;
+  background: white;
 }
 
 .faq-collapse .ant-collapse-content-box {
-  padding: 0;
+  padding: 24px;
+  color: #666 !important;
+  line-height: 1.6;
+}
+
+/* 确保问题文字可见 */
+.faq-collapse .ant-collapse-header .ant-collapse-header-text {
+  color: #1890ff !important;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* 确保答案文字可见 */
+.faq-collapse .ant-collapse-content p {
+  color: #666 !important;
+  margin: 0;
 }
 
 .faq-category-header {
@@ -173,7 +196,9 @@
 
 /* 搜索结果 */
 .faq-results {
-  /* 继承faq-card样式 */
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
 }
 
 /* 底部CTA */
