@@ -14,6 +14,7 @@ class Settings:
     APP_NAME: str = "Orange.ai"
     VERSION: str = "1.0.0"
     DEBUG: bool = os.getenv("DEBUG", "false").lower() == "true"
+    ENVIRONMENT: str = os.getenv("ENVIRONMENT", "production")  # 生产环境默认
 
     # 服务器配置
     HOST: str = os.getenv("HOST", "0.0.0.0")
