@@ -311,7 +311,12 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
 
                 if subscription:
                     logger.info(f"检测到订阅升级场景，用户 {payment.user_id}")
-                    # 更新订阅的PayPal ID为新的subscription_id
+                    # 🔥 立即更新订阅的PayPal ID到数据库，确保后续查询能找到记录
+                    db.query(Subscription).filter(
+                        Subscription.id == subscription.id
+                    ).update({"paypal_subscription_id": subscription_id})
+                    db.flush()  # 立即同步到数据库，但不提交事务
+                    # 同时更新对象属性，保持一致性
                     subscription.paypal_subscription_id = subscription_id
                 else:
                     logger.warning(f"升级场景但未找到用户 {payment.user_id} 的订阅")
@@ -348,8 +353,9 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
 
                 # 🔥 更新订阅信息 - 保持原订阅周期不变，只升级套餐
                 # 🔥 保持原来的会员时间周期不变
+                # 使用subscription.id而不是paypal_subscription_id，确保能找到记录
                 db.query(Subscription).filter(
-                    Subscription.paypal_subscription_id == subscription_id
+                    Subscription.id == subscription.id
                 ).update(
                     {
                         "status": SubscriptionStatus.ACTIVE,
@@ -429,9 +435,9 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
                         )
                         db.add(transaction)
 
-                # 更新支付状态
+                # 更新支付状态 - 使用payment.id确保能找到记录
                 db.query(Payment).filter(
-                    Payment.paypal_subscription_id == subscription_id
+                    Payment.id == payment.id
                 ).update(
                     {
                         "status": PaymentStatus.COMPLETED,
@@ -445,16 +451,30 @@ async def _handle_subscription_activated(event: Dict[str, Any], db: Session):
                 )
             else:
                 # 普通激活，只更新状态
-                db.query(Subscription).filter(
-                    Subscription.paypal_subscription_id == subscription_id
-                ).update({"status": SubscriptionStatus.ACTIVE})
+                # 🔥 如果subscription对象存在，使用subscription.id查询
+                if subscription:
+                    db.query(Subscription).filter(
+                        Subscription.id == subscription.id
+                    ).update({"status": SubscriptionStatus.ACTIVE})
+                else:
+                    # 如果没有subscription对象，使用paypal_subscription_id查询
+                    db.query(Subscription).filter(
+                        Subscription.paypal_subscription_id == subscription_id
+                    ).update({"status": SubscriptionStatus.ACTIVE})
                 db.commit()
                 logger.info(f"订阅 {subscription_id} 已激活")
         else:
             # 没有找到支付记录，只激活订阅
-            db.query(Subscription).filter(
-                Subscription.paypal_subscription_id == subscription_id
-            ).update({"status": SubscriptionStatus.ACTIVE})
+            # 🔥 如果subscription对象存在，使用subscription.id查询
+            if subscription:
+                db.query(Subscription).filter(
+                    Subscription.id == subscription.id
+                ).update({"status": SubscriptionStatus.ACTIVE})
+            else:
+                # 如果没有subscription对象，使用paypal_subscription_id查询
+                db.query(Subscription).filter(
+                    Subscription.paypal_subscription_id == subscription_id
+                ).update({"status": SubscriptionStatus.ACTIVE})
             db.commit()
             logger.info(f"订阅 {subscription_id} 已激活")
 
